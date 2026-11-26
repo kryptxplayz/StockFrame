@@ -19,8 +19,15 @@ import java.util.Deque;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -222,9 +229,10 @@ public final class DevShots {
         cmd("fill " + (x + 7) + " " + y + " " + z + " " + (x + 8) + " " + (y + 1) + " " + z + " stockframe:flat_note_screen[orientation=south_up]");
         cmd("setblock " + (x + 10) + " " + (y + 1) + " " + z + " " + note);
         pause(10);
-        notes(board, NoteText.parse("# &6Oritech Room\n&a[ ] Restock fluxite\n[x] Fix the reactor\n[ ] &cCheck the pipes\nPlain note line", false));
-        notes(sign, NoteText.parse("# &bWelcome\nKryptx's base\n&7Please wipe your feet", true));
-        notes(panel, NoteText.parse("# Shopping\n[ ] Glass\n[ ] Iron\n[x] Coal", false));
+        notes(board, NoteText.parse("# &6Oritech Room\n&a[ ] Restock fluxite\n[x] Fix the reactor\n[ ] &cCheck the pipes\nPlain note line", false, false));
+        notes(sign, NoteText.parse("# &bWelcome\nKryptx's base\n&7Please wipe your feet", true, false));
+        // Checklist mode: items typed WITHOUT markers must still render as to-dos.
+        notes(panel, NoteText.parse("# Shopping\nGlass\nIron\n[x] Coal", false, true));
 
         cmd("tp @s " + (x + 5) + ".5 " + y + " " + (z + 7) + ".5 180 0");
         pause(50);
@@ -238,6 +246,24 @@ public final class DevShots {
         steps.add(new Action(() -> clickNoteLine(board, 0, true)));
         pause(20);
         shot("e-3-editor");
+        steps.add(new Action(() -> logEditor("editor opened")));
+
+        // The to-do helpers, driven by REAL mouse clicks on the widgets and real typed characters.
+        steps.add(new Action(() -> clickWidget("screen.stockframe.notes.checklist")));
+        pause(3);
+        steps.add(new Action(() -> logEditor("after Checklist on")));
+        shot("e-4-checklist");
+        steps.add(new Action(() -> clickWidget("screen.stockframe.notes.add_todo")));
+        steps.add(new Action(() -> typeText("Sand")));
+        pause(3);
+        steps.add(new Action(() -> logEditor("after + Add to-do, typed Sand")));
+        steps.add(new Action(() -> clickWidget("screen.stockframe.notes.clear_done")));
+        pause(3);
+        steps.add(new Action(() -> logEditor("after Clear done")));
+        shot("e-5-edited");
+        steps.add(new Action(() -> clickWidget("gui.done")));
+        pause(30);
+        shot("e-6-saved");
         steps.add(new Action(() -> Minecraft.getInstance().setScreen(null)));
 
         cmd("fill " + (x - 1) + " " + (y - 1) + " " + (z - 1) + " " + (x + 11) + " " + (y + 2) + " " + (z + 8) + " minecraft:air");
@@ -267,6 +293,49 @@ public final class DevShots {
         BlockPos hitBlock = BlockPos.containing(point.subtract(Vec3.atLowerCornerOf(front.getUnitVec3i()).scale(0.01)));
         LOG.info("[devshot] clicking line {} at {} (block {}, origin {}), sneaking={}", line, point, hitBlock, origin, sneaking);
         NoteInteractions.client().use(hitBlock, new BlockHitResult(point, front, hitBlock, false), sneaking);
+    }
+
+    /** Left-clicks the centre of the open screen's widget labelled {@code key}, through the screen's own click handling. */
+    private static void clickWidget(String key) {
+        Screen screen = Minecraft.getInstance().screen;
+        if (screen == null) {
+            LOG.warn("[devshot] no screen open to click '{}'", key);
+            return;
+        }
+        for (GuiEventListener child : screen.children()) {
+            if (child instanceof AbstractWidget widget
+                    && widget.getMessage().getContents() instanceof TranslatableContents label
+                    && label.getKey().equals(key)) {
+                double x = widget.getX() + widget.getWidth() / 2.0;
+                double y = widget.getY() + widget.getHeight() / 2.0;
+                MouseButtonEvent event = new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0));
+                boolean handled = screen.mouseClicked(event, false);
+                screen.mouseReleased(event);
+                LOG.info("[devshot] clicked '{}' at ({}, {}): handled={}", key, x, y, handled);
+                return;
+            }
+        }
+        LOG.warn("[devshot] no widget '{}' on {}", key, screen.getClass().getSimpleName());
+    }
+
+    /** Types into whatever the open screen has focused, one character event per code point, like a keyboard. */
+    private static void typeText(String text) {
+        Screen screen = Minecraft.getInstance().screen;
+        text.codePoints().forEach(cp -> screen.charTyped(new CharacterEvent(cp)));
+    }
+
+    private static void logEditor(String label) {
+        Screen screen = Minecraft.getInstance().screen;
+        if (screen == null) {
+            LOG.info("[devshot] {}: no screen open", label);
+            return;
+        }
+        for (GuiEventListener child : screen.children()) {
+            if (child instanceof MultiLineEditBox box) {
+                LOG.info("[devshot] {}: editor focused={}, text=[{}]", label, screen.getFocused() == box,
+                        box.getValue().replace("\n", " | "));
+            }
+        }
     }
 
     static String at(BlockPos pos) {

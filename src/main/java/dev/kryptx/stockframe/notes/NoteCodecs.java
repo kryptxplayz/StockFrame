@@ -22,6 +22,7 @@ public final class NoteCodecs {
                     Codec.STRING.optionalFieldOf("title", "").forGetter(NoteContent::title),
                     Codec.INT.optionalFieldOf("title_color", NoteContent.DEFAULT_COLOR).forGetter(NoteContent::titleColor),
                     Codec.BOOL.optionalFieldOf("centered", false).forGetter(NoteContent::centered),
+                    Codec.BOOL.optionalFieldOf("checklist", false).forGetter(NoteContent::checklist),
                     LINE.listOf().optionalFieldOf("lines", java.util.List.of()).forGetter(NoteContent::lines))
             .apply(instance, NoteContent::new));
 
@@ -36,6 +37,7 @@ public final class NoteCodecs {
             ByteBufCodecs.stringUtf8(NoteContent.MAX_TITLE_LENGTH * 4), NoteContent::title,
             ByteBufCodecs.VAR_INT, NoteContent::titleColor,
             ByteBufCodecs.BOOL, NoteContent::centered,
+            ByteBufCodecs.BOOL, NoteContent::checklist,
             LINE_STREAM.apply(ByteBufCodecs.list(NoteContent.MAX_LINES)), NoteContent::lines,
             NoteContent::new);
 }

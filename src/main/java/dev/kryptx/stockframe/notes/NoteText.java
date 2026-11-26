@@ -13,13 +13,15 @@ import java.util.List;
  * Just a note             plain text
  * </pre>
  *
- * Blank lines are kept (they space a board out). Anything beyond the limits is cut, never rejected.
+ * <p><b>Checklist mode</b> (the editor's "Checklist" switch): every non-blank line is a to-do, so a player just types
+ * one item per line; "[x]" still marks a done item, and the "[ ]" marker is optional. Blank lines stay blank in both
+ * modes (they space a board out); a to-do with no text is dropped. Anything beyond the limits is cut, never rejected.
  */
 public final class NoteText {
 
     private NoteText() {}
 
-    public static NoteContent parse(String text, boolean centered) {
+    public static NoteContent parse(String text, boolean centered, boolean checklist) {
         String title = "";
         int titleColor = NoteContent.DEFAULT_COLOR;
         boolean haveTitle = false;
@@ -59,12 +61,21 @@ public final class NoteText {
             if (after[0] >= 0) {
                 color = after[0];
             }
+            if (checklist && !line.isEmpty()) {
+                todo = true;
+            }
+            if (todo && line.isEmpty()) {
+                continue; // an empty to-do (e.g. a fresh "+ Add to-do" line left blank) is not an item
+            }
             lines.add(new NoteContent.Line(todo, checked, color, line));
         }
-        return new NoteContent(title, titleColor, centered, lines).sanitized();
+        return new NoteContent(title, titleColor, centered, checklist, lines).sanitized();
     }
 
-    /** Back to editor text; parse(format(c)) == c for any sanitized content. */
+    /**
+     * Back to editor text; parse(format(c), c.centered(), c.checklist()) == c for any parsed content. In checklist mode
+     * open to-dos need no marker; ticked ones keep "[x]".
+     */
     public static String format(NoteContent content) {
         StringBuilder out = new StringBuilder();
         if (!content.title().isEmpty()) {
@@ -72,8 +83,10 @@ public final class NoteText {
         }
         for (NoteContent.Line line : content.lines()) {
             out.append(colorPrefix(line.color()));
-            if (line.todo()) {
-                out.append(line.checked() ? "[x] " : "[ ] ");
+            if (line.todo() && line.checked()) {
+                out.append("[x] ");
+            } else if (line.todo() && !content.checklist()) {
+                out.append("[ ] ");
             }
             out.append(line.text()).append('\n');
         }

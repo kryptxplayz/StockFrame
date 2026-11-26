@@ -3,11 +3,12 @@ package dev.kryptx.stockframe.notes;
 import java.util.List;
 
 /**
- * What a Note Screen shows: an optional title, a list of lines (plain text or to-do items) and whether text is centred
- * (sign style). Colours are Minecraft's 16 chat colours by index (0-15, as in "&0".."&f"). Pure Java, so parsing and
- * limits are unit-tested directly.
+ * What a Note Screen shows: an optional title, a list of lines (plain text or to-do items), whether text is centred
+ * (sign style) and whether the note is a checklist (every line a to-do, so the editor needs no "[ ]" markers).
+ * Colours are Minecraft's 16 chat colours by index (0-15, as in "&0".."&f"). Pure Java, so parsing and limits are
+ * unit-tested directly.
  */
-public record NoteContent(String title, int titleColor, boolean centered, List<Line> lines) {
+public record NoteContent(String title, int titleColor, boolean centered, boolean checklist, List<Line> lines) {
 
     public static final int MAX_LINES = 32;
     public static final int MAX_TITLE_LENGTH = 48;
@@ -15,7 +16,7 @@ public record NoteContent(String title, int titleColor, boolean centered, List<L
     /** White, the default text colour. */
     public static final int DEFAULT_COLOR = 15;
 
-    public static final NoteContent EMPTY = new NoteContent("", DEFAULT_COLOR, false, List.of());
+    public static final NoteContent EMPTY = new NoteContent("", DEFAULT_COLOR, false, false, List.of());
 
     public NoteContent {
         title = title == null ? "" : title;
@@ -34,6 +35,17 @@ public record NoteContent(String title, int titleColor, boolean centered, List<L
         }
     }
 
+    /** The same note with the checklist switch set (the editor re-formats its text with this). */
+    public NoteContent withChecklist(boolean on) {
+        return new NoteContent(title, titleColor, centered, on, lines);
+    }
+
+    /** The same note without ticked to-dos ("Clear done" in the editor). */
+    public NoteContent withoutDone() {
+        return new NoteContent(title, titleColor, centered, checklist,
+                lines.stream().filter(line -> !(line.todo() && line.checked())).toList());
+    }
+
     public boolean isEmpty() {
         return title.isEmpty() && lines.isEmpty();
     }
@@ -45,7 +57,7 @@ public record NoteContent(String title, int titleColor, boolean centered, List<L
         }
         List<Line> copy = new java.util.ArrayList<>(lines);
         copy.set(index, lines.get(index).toggled());
-        return new NoteContent(title, titleColor, centered, copy);
+        return new NoteContent(title, titleColor, centered, checklist, copy);
     }
 
     /** Enforces every limit, so nothing a client sends can exceed them. */
@@ -54,7 +66,7 @@ public record NoteContent(String title, int titleColor, boolean centered, List<L
                 .limit(MAX_LINES)
                 .map(line -> new Line(line.todo(), line.todo() && line.checked(), NoteColors.clamp(line.color()), clip(line.text(), MAX_LINE_LENGTH)))
                 .toList();
-        return new NoteContent(clip(title, MAX_TITLE_LENGTH), NoteColors.clamp(titleColor), centered, clean);
+        return new NoteContent(clip(title, MAX_TITLE_LENGTH), NoteColors.clamp(titleColor), centered, checklist, clean);
     }
 
     private static String clip(String text, int max) {

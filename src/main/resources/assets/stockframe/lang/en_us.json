@@ -49,10 +49,13 @@
   "block.stockframe.flat_note_screen": "Flat Note Screen",
   "message.stockframe.note_not_linkable": "Note screens show your own text. Use a Display Monitor for storage.",
   "screen.stockframe.notes.title": "Note Screen",
-  "screen.stockframe.notes.placeholder": "# A title on the first line, then one line per row",
-  "screen.stockframe.notes.center": "Centre text (sign style)",
-  "screen.stockframe.notes.legend1": "# Title   [ ] to-do   [x] done   blank lines are kept",
-  "screen.stockframe.notes.legend2": "Colours: &a green, &e yellow, &c red, &b aqua, &6 gold",
+  "screen.stockframe.notes.placeholder": "Type your note here. Tick Checklist for a to-do list.",
+  "screen.stockframe.notes.center": "Centre text",
+  "screen.stockframe.notes.legend1": "Checklist: every line becomes a to-do. [x] = done.",
+  "screen.stockframe.notes.legend2": "# Title on line one. Colours: &a green, &c red, &e yellow",
   "screen.stockframe.notes.legend3": "In the world: click a to-do to tick it, sneak-click to edit.",
-  "screen.stockframe.notes.empty": "Click to write"
+  "screen.stockframe.notes.empty": "Click to write",
+  "screen.stockframe.notes.checklist": "Checklist",
+  "screen.stockframe.notes.add_todo": "+ Add to-do",
+  "screen.stockframe.notes.clear_done": "Clear done"
 }
