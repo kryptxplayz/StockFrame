@@ -7,6 +7,7 @@ import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
 import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.storage.ResourceKind;
 import dev.kryptx.stockframe.storage.SelectedItem;
+import dev.kryptx.stockframe.storage.StorageReader;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -16,8 +17,12 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -122,8 +127,120 @@ public final class DevShots {
             case "m3" -> planM3(player);
             case "m4" -> planM4(player);
             case "a" -> planPhaseA(player);
+            case "b" -> planPhaseB(player);
             default -> LOG.warn("[devshot] unknown scene '{}', nothing to do", scene);
         }
+    }
+
+    /**
+     * Phase B: AE2. Builds a real powered ME network (controller + creative energy cell + drive with a 4k item cell and
+     * a 4k fluid cell), inserts items and fluids through AE2's own storage API, then links screens to THREE different
+     * blocks of that network: each must show the whole network. Also logs whether the Linker accepts AE2 blocks.
+     */
+    private void planPhaseB(BlockPos player) {
+        int x = player.getX() - 6;
+        int y = player.getY() + 40;
+        int z = player.getZ();
+        BlockPos controller = new BlockPos(x - 3, y, z - 3);
+        BlockPos energyCell = new BlockPos(x - 4, y, z - 3);
+        BlockPos drive = new BlockPos(x - 2, y, z - 3);
+        String monitor = "stockframe:display_monitor[facing=south]";
+
+        cmd("time set noon");
+        cmd("weather clear");
+        cmd("fill " + (x + 4) + " " + y + " " + (z + 8) + " " + (x + 6) + " " + y + " " + (z + 10) + " minecraft:glass");
+        cmd("setblock " + at(energyCell) + " ae2:creative_energy_cell");
+        cmd("setblock " + at(controller) + " ae2:controller");
+        cmd("setblock " + at(drive) + " ae2:drive");
+        steps.add(new Wait(10));
+        onServer(level -> {
+            if (level.getBlockEntity(drive) instanceof appeng.blockentity.storage.DriveBlockEntity driveEntity) {
+                driveEntity.getInternalInventory().addItems(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("ae2:item_storage_cell_4k"))));
+                driveEntity.getInternalInventory().addItems(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("ae2:fluid_storage_cell_4k"))));
+                LOG.info("[devshot] AE2 drive: cells inserted");
+            } else {
+                LOG.warn("[devshot] AE2 drive block entity NOT found at {}", drive);
+            }
+        });
+        steps.add(new Wait(60)); // let the network boot and see the cells
+        onServer(level -> {
+            // AE2 only returns a node for a side it is EXPOSED on; asking with a null side always returns null
+            // (IGridConnectedBlockEntity.getGridNode checks isExposedOnSide). Same lookup as Ae2NetworkAdapter.
+            appeng.api.networking.IGrid grid = null;
+            if (level.getBlockEntity(controller) instanceof appeng.api.networking.IInWorldGridNodeHost host) {
+                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                    if (host.getGridNode(side) != null) {
+                        grid = host.getGridNode(side).getGrid();
+                        break;
+                    }
+                }
+            }
+            if (grid == null) {
+                LOG.warn("[devshot] AE2 grid NOT formed");
+                return;
+            }
+            var storage = grid.getStorageService().getInventory();
+            var source = appeng.api.networking.security.IActionSource.empty();
+            var mode = appeng.api.config.Actionable.MODULATE;
+            long iron = storage.insert(appeng.api.stacks.AEItemKey.of(Items.IRON_INGOT), 1500, mode, source);
+            long gold = storage.insert(appeng.api.stacks.AEItemKey.of(Items.GOLD_INGOT), 300, mode, source);
+            long redstone = storage.insert(appeng.api.stacks.AEItemKey.of(Items.REDSTONE), 2000, mode, source);
+            long diamond = storage.insert(appeng.api.stacks.AEItemKey.of(Items.DIAMOND), 42, mode, source);
+            long water = storage.insert(appeng.api.stacks.AEFluidKey.of(Fluids.WATER), 64_000, mode, source);
+            long lava = storage.insert(appeng.api.stacks.AEFluidKey.of(Fluids.LAVA), 12_000, mode, source);
+            LOG.info("[devshot] AE2 inserted iron={} gold={} redstone={} diamond={} water={} lava={} (grid size {})",
+                    iron, gold, redstone, diamond, water, lava, grid.size());
+            LOG.info("[devshot] Linker accepts controller={} drive={} energyCell={}",
+                    StorageReader.hasAnyStorage(level, controller), StorageReader.hasAnyStorage(level, drive),
+                    StorageReader.hasAnyStorage(level, energyCell));
+        });
+
+        cmd("fill " + x + " " + y + " " + z + " " + (x + 3) + " " + (y + 2) + " " + z + " " + monitor + link(controller));       // A: controller
+        cmd("fill " + (x + 5) + " " + (y + 1) + " " + z + " " + (x + 8) + " " + (y + 2) + " " + z + " " + monitor + link(drive));  // B: drive, picks
+        cmd("fill " + (x + 10) + " " + (y + 1) + " " + z + " " + (x + 12) + " " + (y + 2) + " " + z + " " + monitor + link(energyCell)); // C: energy cell
+        steps.add(new Wait(10));
+        configure(new BlockPos(x + 5, y + 2, z), List.of(
+                new SelectedItem(ResourceKind.ITEM, id("iron_ingot"), "Iron (ME)"),
+                new SelectedItem(ResourceKind.FLUID, id("water"), ""),
+                new SelectedItem(ResourceKind.ITEM, id("diamond"), ""),
+                new SelectedItem(ResourceKind.ITEM, id("netherite_ingot"), "")), CountStyle.GROUPED);
+
+        cmd("tp @s " + (x + 5) + ".5 " + (y + 1) + " " + (z + 9) + ".5 180 0");
+        steps.add(new Wait(60));
+        steps.add(new Shot("b-1-ae2"));
+
+        // Clean up: take the cells out first so breaking the drive drops nothing, then clear the scene.
+        onServer(level -> {
+            if (level.getBlockEntity(drive) instanceof appeng.blockentity.storage.DriveBlockEntity driveEntity) {
+                for (int slot = 0; slot < driveEntity.getInternalInventory().size(); slot++) {
+                    driveEntity.getInternalInventory().setItemDirect(slot, ItemStack.EMPTY);
+                }
+            }
+        });
+        steps.add(new Wait(5));
+        cmd("fill " + (x - 5) + " " + (y - 1) + " " + (z - 4) + " " + (x + 13) + " " + (y + 3) + " " + (z + 11) + " minecraft:air");
+        cmd("kill @e[type=item,x=" + x + ",y=" + y + ",z=" + z + ",distance=..30]");
+        cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
+        steps.add(new Wait(40));
+        steps.add(new Quit());
+        LOG.info("[devshot] planned {} steps around {}", steps.size(), player);
+    }
+
+    private static String at(BlockPos pos) {
+        return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+    }
+
+    private static String link(BlockPos pos) {
+        return "{Linked:[I;" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + "]}";
+    }
+
+    /** Runs code on the server thread against the overworld, in step order. */
+    private void onServer(java.util.function.Consumer<net.minecraft.server.level.ServerLevel> work) {
+        steps.add(new Action(() -> {
+            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            server.execute(() -> work.accept(server.overworld()));
+        }));
+        steps.add(new Wait(2));
     }
 
     /**

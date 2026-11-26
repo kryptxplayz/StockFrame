@@ -2,7 +2,9 @@ package dev.kryptx.stockframe.storage;
 
 import dev.kryptx.stockframe.StockFrame;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -27,17 +29,37 @@ public final class StorageReader {
     /** The id energy rows and picks use (energy has no registry entry of its own). */
     public static final Identifier ENERGY_ID = Identifier.fromNamespaceAndPath(StockFrame.MODID, "energy");
 
+    /** Network adapters (AE2, Refined Storage...), registered at startup only for installed mods. */
+    private static final List<NetworkAdapter> ADAPTERS = new CopyOnWriteArrayList<>();
+
     private StorageReader() {}
 
-    /** True if the block exposes items, fluids or energy: what the Monitor Linker accepts. */
+    public static void registerAdapter(NetworkAdapter adapter) {
+        ADAPTERS.add(adapter);
+    }
+
+    /** True if the block is part of a known network or exposes items, fluids or energy: what the Linker accepts. */
     public static boolean hasAnyStorage(Level level, BlockPos pos) {
+        for (NetworkAdapter adapter : ADAPTERS) {
+            if (adapter.handles(level, pos)) {
+                return true;
+            }
+        }
         return find(Capabilities.Item.BLOCK, level, pos) != null
                 || find(Capabilities.Fluid.BLOCK, level, pos) != null
                 || find(Capabilities.Energy.BLOCK, level, pos) != null;
     }
 
-    /** Everything the block holds right now, or null if it exposes no storage at all. */
+    /** Everything the block (or the network it belongs to) holds right now, or null if it has no storage at all. */
     public static StorageSnapshot read(Level level, BlockPos pos) {
+        for (NetworkAdapter adapter : ADAPTERS) {
+            if (adapter.handles(level, pos)) {
+                StorageSnapshot snapshot = adapter.read(level, pos);
+                if (snapshot != null) {
+                    return snapshot;
+                }
+            }
+        }
         ResourceHandler<ItemResource> items = find(Capabilities.Item.BLOCK, level, pos);
         ResourceHandler<FluidResource> fluids = find(Capabilities.Fluid.BLOCK, level, pos);
         EnergyHandler energy = find(Capabilities.Energy.BLOCK, level, pos);

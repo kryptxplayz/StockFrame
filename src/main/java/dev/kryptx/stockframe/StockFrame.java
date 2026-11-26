@@ -1,10 +1,12 @@
 package dev.kryptx.stockframe;
 
 import com.mojang.logging.LogUtils;
+import dev.kryptx.stockframe.compat.ae2.Ae2Compat;
 import dev.kryptx.stockframe.network.ModNetwork;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -24,6 +26,17 @@ public class StockFrame {
         container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
         modEventBus.addListener(StockFrame::addToCreativeTabs);
         modEventBus.addListener(ModNetwork::register);
+        registerOptionalIntegrations();
+    }
+
+    /**
+     * Network adapters for optional mods. Each compat class is only touched inside its isLoaded check, so the JVM never
+     * loads a class that references a missing mod.
+     */
+    private static void registerOptionalIntegrations() {
+        if (ModList.get().isLoaded(Ae2Compat.MOD_ID)) {
+            Ae2Compat.register();
+        }
     }
 
     private static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {

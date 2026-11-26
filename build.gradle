@@ -40,7 +40,7 @@ neoForge {
             sourceSet = sourceSets.devtools
             programArguments.addAll('--quickPlaySingleplayer', 'Test World Mod Test')
             // Pick the scene with -Pscene=m2 (default: the newest milestone's scene).
-            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('a'))
+            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('b'))
         }
     }
 
@@ -67,6 +67,13 @@ dependencies {
     // NO compile-time dependency on Functional Storage. These jars are never committed or shipped.
     runtimeOnly files(project.dev_functionalstorage_jar, project.dev_titanium_jar)
     devtoolsRuntimeOnly files(project.dev_functionalstorage_jar, project.dev_titanium_jar)
+
+    // AE2 integration (phase B): compiled against the real AE2 jar, but OPTIONAL at runtime: the adapter is only
+    // registered when AE2 is installed. AE2 needs GuideME to load. Both jars are dev-only, never shipped.
+    compileOnly files(project.dev_ae2_jar)
+    devtoolsCompileOnly files(project.dev_ae2_jar)
+    runtimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
+    devtoolsRuntimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
