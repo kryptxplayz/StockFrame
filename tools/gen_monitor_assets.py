@@ -17,7 +17,7 @@ from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent / "src" / "main" / "resources" / "assets" / "stockframe"
+ROOT = Path(__file__).resolve().parent.parent / "neoforge-26.1.2" / "src" / "main" / "resources" / "assets" / "stockframe"
 TEXTURES = ROOT / "textures" / "block"
 MODELS = ROOT / "models" / "block"
 BLOCKSTATES = ROOT / "blockstates"

@@ -9,3 +9,7 @@ plugins {
 }
 
 rootProject.name = 'stock-frame'
+
+// One folder per Minecraft version. Each one compiles its own code PLUS the shared plain-Java code in common/
+// (see common/README.md), so shared logic is written and tested once and used by every version.
+include 'neoforge-26.1.2'

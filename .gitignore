@@ -17,8 +17,9 @@ bin/
 .project
 .settings/
 
-# Dev-only runtime mods (Functional Storage, Titanium). Third-party binaries: NEVER commit or ship them.
-libs-dev/*.jar
+# Dev-only runtime mods (Functional Storage, Titanium, AE2, RS, Mekanism, Ars...). Third-party binaries: NEVER commit
+# or ship them. "**/" so it matches inside every version folder (a bare "libs-dev/*.jar" only matches the repo root).
+**/libs-dev/*.jar
 
 # Logs and OS noise
 *.log
