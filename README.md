@@ -1,16 +1,46 @@
 # StockFrame
 
 Digital wall screens for Minecraft (NeoForge) that link wirelessly to your storage and show what you choose as text
-rows with amounts: items, fluids and energy, from any block that exposes NeoForge's standard storage, and from whole
-AE2 and Refined Storage networks. Screens placed side by side merge into one big display; flat panels go on walls,
-floors and ceilings; Note Screens hold signs and to-do lists.
+rows with amounts. Built for Potter's FTB Evolution 2 base; planned for public release on CurseForge.
 
-| Minecraft | NeoForge | Folder | Status |
+## What it does
+
+- **Display Monitors** link to a storage block with the Monitor Linker and show its contents as rows: name and amount.
+  Monitors placed side by side merge into one big screen (up to 16x16); the text sizes itself to fit.
+- **Pick what shows:** an empty-hand click opens a menu to choose rows, order them, label them and set the number
+  style. Nothing picked = everything, largest first. Picks show even at 0, so you can plan before you produce.
+- **Flat Monitors** (2-pixel panels) for walls, floors and ceilings.
+- **Note Screens** for signs and to-do lists: a title, colours, and a Checklist switch so players just type one item
+  per line; click an item in the world to tick it.
+- Backlit faces that read in the dark; server-side refresh at most once a second, only sending changes.
+
+## What it can read
+
+| Source | How | 26.1.2 | 1.21.1 |
 | --- | --- | --- | --- |
-| 26.1.2 (FTB Evolution 2) | 26.1.2.126 | `neoforge-26.1.2/` | Phases A-E done; AE2 + Refined Storage |
-| 1.21.1 | 21.1.251 | `neoforge-1.21.1/` | Port done; AE2 + Refined Storage; Mekanism chemicals; Ars Nouveau source |
+| Items, fluids (mB), energy (FE) | NeoForge's standard storage: chests, drawers, tanks, batteries and the many mods that expose them | yes | yes |
+| Whole AE2 networks | link any ME block | yes | yes |
+| Whole Refined Storage networks (+ network energy) | link any RS block | yes | yes |
+| Mekanism chemicals (mB) | chemical tanks and machines | no Mekanism 26.x | yes |
+| Ars Nouveau source | Source Jars and source machines | no Ars 26.x | yes |
 
-Shared plain-Java code lives in `common/` and is compiled into both. Build both: `gradlew build`.
+Every integration is optional: StockFrame loads and works without any of them.
 
-Plan: [docs/plan-V2.md](docs/plan-V2.md). Built for Potter's FTB Evolution 2 base; planned for public release on
-CurseForge.
+## Versions
+
+| Minecraft | NeoForge | Folder |
+| --- | --- | --- |
+| 26.1.2 (FTB Evolution 2) | 26.1.2.126 | `neoforge-26.1.2/` |
+| 1.21.1 | 21.1.251 | `neoforge-1.21.1/` |
+
+Shared plain-Java code lives in `common/` and is compiled into both.
+
+## Build and check
+
+```powershell
+.\gradlew build                         # both jars: neoforge-<mc>/build/libs/stockframe-<version>+<mc>.jar
+py -X utf8 tools\check_all.py           # every scene, every without-a-mod boot, a real dedicated server: both versions
+```
+
+The check writes `build/check/summary.md` plus each run's log, screenshots and a contact sheet. Details for working on
+the code are in `CLAUDE.md`; the plan is [docs/plan-V2.md](docs/plan-V2.md).

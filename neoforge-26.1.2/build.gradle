@@ -48,6 +48,16 @@ neoForge {
             // Pick the scene with -Pscene=m2 (default: the newest milestone's scene).
             systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('e'))
         }
+        // gradlew :<folder>:runDevserver: a REAL dedicated server in run-server/ (Mojang EULA accepted there by Kryptx,
+        // 2026-11-26) that builds a chest + linked screen + note screen, checks them server-side, logs
+        // "[servercheck] PASS" or "FAIL" and stops (devtools DevServerCheck). Catches client-only code on a server.
+        devserver {
+            server()
+            sourceSet = sourceSets.devtools
+            gameDirectory = project.file('run-server')
+            programArguments.add('--nogui')
+            systemProperty('stockframe.servercheck', 'true')
+        }
     }
 
     mods {

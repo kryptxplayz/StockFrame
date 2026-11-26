@@ -4,6 +4,9 @@ build/
 out/
 run/
 runs/
+run-server/
+# Release jars handed out (to Potter, later CurseForge): kept out of build/ so a clean never deletes them.
+output/
 repo/
 bin/
 
