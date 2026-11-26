@@ -28,6 +28,12 @@ class ResourceKindTest {
     }
 
     @Test
+    void infiniteEnergyShowsJustInfinity() {
+        assertEquals("∞ FE", ResourceKind.ENERGY.formatAmount(CountStyle.EXACT, Long.MAX_VALUE, Long.MAX_VALUE));
+        assertEquals("1.23M FE", ResourceKind.ENERGY.formatAmount(CountStyle.EXACT, 1_234_567, Long.MAX_VALUE));
+    }
+
+    @Test
     void fluidsNeverShowACapacity() {
         // A storage's fluid capacity is shared between fluids, so a per-fluid capacity would be misleading.
         assertEquals("100 mB", ResourceKind.FLUID.formatAmount(CountStyle.EXACT, 100, 64_000));

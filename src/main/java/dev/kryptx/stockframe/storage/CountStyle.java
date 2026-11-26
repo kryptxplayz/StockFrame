@@ -19,9 +19,28 @@ public enum CountStyle {
     GROUPED,
     SHORT;
 
+    /**
+     * Amounts at or above this are "infinite": creative blocks report {@code Long.MAX_VALUE} (Refined Storage's creative
+     * controller does), and 9.2 quintillion as digits is both meaningless and so wide it shrinks a whole screen.
+     */
+    public static final long INFINITE = Long.MAX_VALUE / 2;
+
+    public static boolean isInfinite(long count) {
+        return count >= INFINITE;
+    }
+
     public String format(long count) {
         if (count < 0) {
             return "-" + format(-count);
+        }
+        if (isInfinite(count)) {
+            return "∞";
+        }
+        if (count >= 1_000_000_000_000_000L) {
+            return scaled(count, 1_000_000_000_000_000L, "Q");
+        }
+        if (count >= 1_000_000_000_000L) {
+            return scaled(count, 1_000_000_000_000L, "T");
         }
         if (count >= 1_000_000_000L) {
             return scaled(count, 1_000_000_000L, "B");

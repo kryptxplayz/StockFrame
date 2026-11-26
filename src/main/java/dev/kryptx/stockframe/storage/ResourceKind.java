@@ -24,7 +24,8 @@ public enum ResourceKind {
      */
     public String formatAmount(CountStyle style, long amount, long capacity) {
         String value = style.format(amount);
-        if (this == ENERGY && capacity > 0) {
+        // An infinite (creative) capacity adds nothing: "∞ FE" or "1.2M FE", never "... / ∞ FE".
+        if (this == ENERGY && capacity > 0 && !CountStyle.isInfinite(capacity)) {
             return value + " / " + style.format(capacity) + unit;
         }
         return value + unit;

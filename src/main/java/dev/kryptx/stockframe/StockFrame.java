@@ -2,6 +2,7 @@ package dev.kryptx.stockframe;
 
 import com.mojang.logging.LogUtils;
 import dev.kryptx.stockframe.compat.ae2.Ae2Compat;
+import dev.kryptx.stockframe.compat.rs.RsCompat;
 import dev.kryptx.stockframe.network.ModNetwork;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
@@ -36,6 +37,9 @@ public class StockFrame {
     private static void registerOptionalIntegrations() {
         if (ModList.get().isLoaded(Ae2Compat.MOD_ID)) {
             Ae2Compat.register();
+        }
+        if (ModList.get().isLoaded(RsCompat.MOD_ID)) {
+            RsCompat.register();
         }
     }
 

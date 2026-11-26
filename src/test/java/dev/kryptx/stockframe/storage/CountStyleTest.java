@@ -52,6 +52,24 @@ class CountStyleTest {
     }
 
     @Test
+    void trillionsAndQuadrillionsForHugeEnergyStores() {
+        assertEquals("1.5T", CountStyle.EXACT.format(1_500_000_000_000L));
+        assertEquals("999B", CountStyle.SHORT.format(999_999_999_999L));
+        assertEquals("2.25Q", CountStyle.GROUPED.format(2_250_000_000_000_000L));
+    }
+
+    @Test
+    void creativeAmountsAreInfinite() {
+        // Refined Storage's creative controller reports Long.MAX_VALUE; it once rendered as "9223372036B".
+        for (CountStyle style : CountStyle.values()) {
+            assertEquals("∞", style.format(Long.MAX_VALUE));
+            assertEquals("∞", style.format(CountStyle.INFINITE));
+        }
+        // Just below the threshold is still a (huge) number, not infinity.
+        assertEquals("4611Q", CountStyle.EXACT.format(CountStyle.INFINITE - 1));
+    }
+
+    @Test
     void parseFallsBackToExactForUnknownNames() {
         assertEquals(CountStyle.SHORT, CountStyle.parse("SHORT"));
         assertEquals(CountStyle.EXACT, CountStyle.parse("nonsense"));

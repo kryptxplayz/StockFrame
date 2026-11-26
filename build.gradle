@@ -40,7 +40,7 @@ neoForge {
             sourceSet = sourceSets.devtools
             programArguments.addAll('--quickPlaySingleplayer', 'Test World Mod Test')
             // Pick the scene with -Pscene=m2 (default: the newest milestone's scene).
-            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('b'))
+            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('c'))
         }
     }
 
@@ -76,6 +76,14 @@ dependencies {
     if (!providers.gradleProperty('noAe2').isPresent()) {
         runtimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
         devtoolsRuntimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
+    }
+
+    // Refined Storage integration (phase C): same pattern. -PnoRs leaves it out of dev runs.
+    compileOnly files(project.dev_rs_jar)
+    devtoolsCompileOnly files(project.dev_rs_jar)
+    if (!providers.gradleProperty('noRs').isPresent()) {
+        runtimeOnly files(project.dev_rs_jar)
+        devtoolsRuntimeOnly files(project.dev_rs_jar)
     }
 }
 

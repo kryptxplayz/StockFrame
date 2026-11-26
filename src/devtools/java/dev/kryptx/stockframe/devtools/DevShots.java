@@ -135,6 +135,13 @@ public final class DevShots {
                     LOG.warn("[devshot] scene 'b' needs AE2, which is not loaded");
                 }
             }
+            case "c" -> {
+                if (ModList.get().isLoaded("refinedstorage")) {
+                    DevRsScene.plan(this, player); // the only reference; DevRsScene holds every RS type
+                } else {
+                    LOG.warn("[devshot] scene 'c' needs Refined Storage, which is not loaded");
+                }
+            }
             default -> LOG.warn("[devshot] unknown scene '{}', nothing to do", scene);
         }
     }
