@@ -1,6 +1,7 @@
 package dev.kryptx.stockframe.block;
 
 import dev.kryptx.stockframe.Config;
+import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.storage.SelectedItem;
 import java.util.ArrayDeque;
@@ -73,6 +74,7 @@ public final class MonitorGroups {
         BlockPos link = null;
         List<SelectedItem> picks = List.of();
         CountStyle style = CountStyle.EXACT;
+        NoteContent notes = NoteContent.EMPTY;
         for (int dy = 0; dy < height; dy++) {
             for (int dx = 0; dx < width; dx++) {
                 if (level.getBlockEntity(frame.step(origin, dx, dy)) instanceof DisplayMonitorBlockEntity monitor) {
@@ -85,6 +87,9 @@ public final class MonitorGroups {
                     }
                     if (style == CountStyle.EXACT) {
                         style = monitor.getCountStyle();
+                    }
+                    if (notes.isEmpty()) {
+                        notes = monitor.getNotes();
                     }
                 }
             }
@@ -106,7 +111,7 @@ public final class MonitorGroups {
                     level.setBlock(pos, connected, Block.UPDATE_CLIENTS);
                 }
                 if (level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity monitor) {
-                    monitor.joinScreen(dx, dy, width, height, link, picks, style);
+                    monitor.joinScreen(dx, dy, width, height, link, picks, style, notes);
                 }
             }
         }

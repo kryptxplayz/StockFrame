@@ -44,5 +44,15 @@
   "stockframe.configuration.maxScreenSize": "Max screen size (blocks)",
   "stockframe.configuration.maxScreenSize.tooltip": "Largest screen in either direction. Bigger walls split into several screens.",
   "screen.stockframe.energy": "Energy",
-  "block.stockframe.flat_monitor": "Flat Monitor"
+  "block.stockframe.flat_monitor": "Flat Monitor",
+  "block.stockframe.note_screen": "Note Screen",
+  "block.stockframe.flat_note_screen": "Flat Note Screen",
+  "message.stockframe.note_not_linkable": "Note screens show your own text. Use a Display Monitor for storage.",
+  "screen.stockframe.notes.title": "Note Screen",
+  "screen.stockframe.notes.placeholder": "# A title on the first line, then one line per row",
+  "screen.stockframe.notes.center": "Centre text (sign style)",
+  "screen.stockframe.notes.legend1": "# Title   [ ] to-do   [x] done   blank lines are kept",
+  "screen.stockframe.notes.legend2": "Colours: &a green, &e yellow, &c red, &b aqua, &6 gold",
+  "screen.stockframe.notes.legend3": "In the world: click a to-do to tick it, sneak-click to edit.",
+  "screen.stockframe.notes.empty": "Click to write"
 }

@@ -1,0 +1,64 @@
+package dev.kryptx.stockframe.notes;
+
+import java.util.List;
+
+/**
+ * What a Note Screen shows: an optional title, a list of lines (plain text or to-do items) and whether text is centred
+ * (sign style). Colours are Minecraft's 16 chat colours by index (0-15, as in "&0".."&f"). Pure Java, so parsing and
+ * limits are unit-tested directly.
+ */
+public record NoteContent(String title, int titleColor, boolean centered, List<Line> lines) {
+
+    public static final int MAX_LINES = 32;
+    public static final int MAX_TITLE_LENGTH = 48;
+    public static final int MAX_LINE_LENGTH = 64;
+    /** White, the default text colour. */
+    public static final int DEFAULT_COLOR = 15;
+
+    public static final NoteContent EMPTY = new NoteContent("", DEFAULT_COLOR, false, List.of());
+
+    public NoteContent {
+        title = title == null ? "" : title;
+        lines = lines == null ? List.of() : List.copyOf(lines);
+    }
+
+    /** One line: plain text, or a to-do item (ticked or not). */
+    public record Line(boolean todo, boolean checked, int color, String text) {
+
+        public Line {
+            text = text == null ? "" : text;
+        }
+
+        public Line toggled() {
+            return new Line(todo, !checked, color, text);
+        }
+    }
+
+    public boolean isEmpty() {
+        return title.isEmpty() && lines.isEmpty();
+    }
+
+    /** A copy with to-do line {@code index} ticked or unticked; unchanged if it is not a to-do line. */
+    public NoteContent toggle(int index) {
+        if (index < 0 || index >= lines.size() || !lines.get(index).todo()) {
+            return this;
+        }
+        List<Line> copy = new java.util.ArrayList<>(lines);
+        copy.set(index, lines.get(index).toggled());
+        return new NoteContent(title, titleColor, centered, copy);
+    }
+
+    /** Enforces every limit, so nothing a client sends can exceed them. */
+    public NoteContent sanitized() {
+        List<Line> clean = lines.stream()
+                .limit(MAX_LINES)
+                .map(line -> new Line(line.todo(), line.todo() && line.checked(), NoteColors.clamp(line.color()), clip(line.text(), MAX_LINE_LENGTH)))
+                .toList();
+        return new NoteContent(clip(title, MAX_TITLE_LENGTH), NoteColors.clamp(titleColor), centered, clean);
+    }
+
+    private static String clip(String text, int max) {
+        String clean = text.replace("§", "").replace("\n", " ").replace("\r", "").strip();
+        return clean.length() > max ? clean.substring(0, max) : clean;
+    }
+}

@@ -3,6 +3,12 @@ package dev.kryptx.stockframe.devtools;
 import com.mojang.logging.LogUtils;
 import dev.kryptx.stockframe.StockFrame;
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
+import dev.kryptx.stockframe.notes.NoteText;
+import dev.kryptx.stockframe.notes.NoteInteractions;
+import dev.kryptx.stockframe.notes.NoteContent;
+import dev.kryptx.stockframe.client.ClientNoteInteractions;
 import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
 import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.storage.ResourceKind;
@@ -129,6 +135,7 @@ public final class DevShots {
             case "m4" -> planM4(player);
             case "a" -> planPhaseA(player);
             case "d" -> planPhaseD(player);
+            case "e" -> planPhaseE(player);
             case "b" -> {
                 if (ModList.get().isLoaded("ae2")) {
                     DevAe2Scene.plan(this, player); // the only reference; DevAe2Scene holds every AE2 type
@@ -190,6 +197,76 @@ public final class DevShots {
         cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 15) + " " + (y + 6) + " " + (z + 7) + " minecraft:air");
         cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
         finish(player);
+    }
+
+    /**
+     * Phase E: note screens. A 3x2 to-do board with a coloured title, a centred 2x1 sign, a flat 2x2 to-do panel and an
+     * empty one. Then a real click on the first to-do of the board, built exactly like a player's: a hit point on that
+     * row (on a NON-origin block of the screen), passed through the actual client click handler, the packet, the server
+     * and the renderer. Then a sneak-click, which must open the editor.
+     */
+    private void planPhaseE(BlockPos player) {
+        int x = player.getX() - 6;
+        int y = player.getY() + 40;
+        int z = player.getZ();
+        BlockPos board = new BlockPos(x, y + 1, z);
+        BlockPos sign = new BlockPos(x + 4, y + 1, z);
+        BlockPos panel = new BlockPos(x + 7, y + 1, z);
+        String note = "stockframe:note_screen[facing=south]";
+
+        cmd("time set noon");
+        cmd("weather clear");
+        cmd("setblock " + (x + 5) + " " + (y - 1) + " " + (z + 7) + " minecraft:glass");
+        cmd("fill " + x + " " + y + " " + z + " " + (x + 2) + " " + (y + 1) + " " + z + " " + note);
+        cmd("fill " + (x + 4) + " " + (y + 1) + " " + z + " " + (x + 5) + " " + (y + 1) + " " + z + " " + note);
+        cmd("fill " + (x + 7) + " " + y + " " + z + " " + (x + 8) + " " + (y + 1) + " " + z + " stockframe:flat_note_screen[orientation=south_up]");
+        cmd("setblock " + (x + 10) + " " + (y + 1) + " " + z + " " + note);
+        pause(10);
+        notes(board, NoteText.parse("# &6Oritech Room\n&a[ ] Restock fluxite\n[x] Fix the reactor\n[ ] &cCheck the pipes\nPlain note line", false));
+        notes(sign, NoteText.parse("# &bWelcome\nKryptx's base\n&7Please wipe your feet", true));
+        notes(panel, NoteText.parse("# Shopping\n[ ] Glass\n[ ] Iron\n[x] Coal", false));
+
+        cmd("tp @s " + (x + 5) + ".5 " + y + " " + (z + 7) + ".5 180 0");
+        pause(50);
+        shot("e-1-notes");
+
+        // A real click on to-do line 0 ("Restock fluxite"): middle of that row, which lies on the board's MIDDLE block.
+        steps.add(new Action(() -> clickNoteLine(board, 0, false)));
+        pause(30);
+        shot("e-2-ticked");
+
+        steps.add(new Action(() -> clickNoteLine(board, 0, true)));
+        pause(20);
+        shot("e-3-editor");
+        steps.add(new Action(() -> Minecraft.getInstance().setScreen(null)));
+
+        cmd("fill " + (x - 1) + " " + (y - 1) + " " + (z - 1) + " " + (x + 11) + " " + (y + 2) + " " + (z + 8) + " minecraft:air");
+        cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
+        finish(player);
+    }
+
+    /** Writes note content directly on the server (the editor's network path is exercised by the Done button). */
+    private void notes(BlockPos origin, NoteContent content) {
+        onServer(level -> {
+            if (level.getBlockEntity(origin) instanceof DisplayMonitorBlockEntity screen) {
+                screen.configureNotes(content);
+            }
+        });
+    }
+
+    /** Clicks content line {@code line} of the note screen whose top-left block is {@code origin}, like a player. */
+    private static void clickNoteLine(BlockPos origin, int line, boolean sneaking) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.level.getBlockEntity(origin) instanceof DisplayMonitorBlockEntity screen)) {
+            LOG.warn("[devshot] note screen not found at {}", origin);
+            return;
+        }
+        var front = screen.frame().front();
+        Vec3 point = ClientNoteInteractions.pointOfLine(screen, screen.getNotes(), line);
+        // The block actually under the cursor: step a hair back into the screen from the face.
+        BlockPos hitBlock = BlockPos.containing(point.subtract(Vec3.atLowerCornerOf(front.getUnitVec3i()).scale(0.01)));
+        LOG.info("[devshot] clicking line {} at {} (block {}, origin {}), sneaking={}", line, point, hitBlock, origin, sneaking);
+        NoteInteractions.client().use(hitBlock, new BlockHitResult(point, front, hitBlock, false), sneaking);
     }
 
     static String at(BlockPos pos) {

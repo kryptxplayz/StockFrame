@@ -45,6 +45,10 @@ public class LinkToolItem extends Item {
         }
         Player player = context.getPlayer();
 
+        if (level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity note && note.isNoteScreen()) {
+            tell(player, Component.translatable("message.stockframe.note_not_linkable"));
+            return InteractionResult.SUCCESS;
+        }
         if (level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity monitor) {
             GlobalPos stored = stack.get(ModRegistry.LINKED_STORAGE.get());
             if (stored == null) {

@@ -1,6 +1,7 @@
 package dev.kryptx.stockframe.block;
 
 import dev.kryptx.stockframe.ModRegistry;
+import dev.kryptx.stockframe.notes.NoteInteractions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +33,11 @@ public abstract class AbstractScreenBlock extends BaseEntityBlock {
 
     protected AbstractScreenBlock(BlockBehaviour.Properties properties) {
         super(properties);
+    }
+
+    /** True for Note Screens (player-written content); false for storage screens. */
+    public boolean isNoteScreen() {
+        return false;
     }
 
     /** Which way this screen faces and which way its text runs. */
@@ -69,13 +75,21 @@ public abstract class AbstractScreenBlock extends BaseEntityBlock {
     }
 
     /**
-     * Empty hand: open the item-picking menu. Holding anything: do nothing here, so the held item acts normally (above
-     * all, a monitor in hand still places against this one, which is how walls get built).
+     * Empty hand on a storage screen: open the item-picking menu. Empty hand on a note screen: tick the clicked to-do,
+     * or open the note editor (sneaking, or not on a to-do); that is decided on the client (see NoteInteractions).
+     * Holding anything: do nothing here, so the held item acts normally (above all, a monitor in hand still places
+     * against this one, which is how walls get built).
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
+        }
+        if (isNoteScreen()) {
+            if (level.isClientSide()) {
+                NoteInteractions.client().use(pos, hitResult, player.isShiftKeyDown());
+            }
+            return InteractionResult.SUCCESS;
         }
         if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity monitor) {
             monitor.openConfig(serverPlayer);

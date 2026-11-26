@@ -3,6 +3,8 @@ package dev.kryptx.stockframe.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
 import dev.kryptx.stockframe.block.ScreenFrame;
+import dev.kryptx.stockframe.notes.NoteColors;
+import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.storage.StockEntry;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,6 +18,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -36,7 +39,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
     /** Font units per row: the 9-unit font line plus 1 unit of spacing. */
     private static final int ROW_HEIGHT = 10;
     /** Bezel width in blocks (1 pixel of the 16x16 texture) around the outside of a screen. */
-    private static final float BEZEL = 1F / 16F;
+    private static final float BEZEL = ScreenGeometry.BEZEL;
     /** Pushes the text just off the face so it never z-fights with the block texture. */
     private static final float FACE_OFFSET = 0.0025F;
     /** Smallest text: 8 rows on a single block (the milestone 1 size). Largest: rows about half a block tall. */
@@ -78,6 +81,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         state.screenHeight = monitor.getScreenHeight();
         state.status = monitor.getStatus();
         state.style = monitor.getCountStyle();
+        state.notes = state.origin && monitor.isNoteScreen() ? monitor.getNotes() : null;
         if (!state.origin) {
             state.rows = List.of();
             return;
@@ -135,7 +139,9 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         poseStack.mulPose(orientation(state.frame));
         poseStack.translate(-0.5F + BEZEL, 0.5F - BEZEL, state.faceOffset + FACE_OFFSET);
 
-        if (state.status != DisplayMonitorBlockEntity.Status.OK) {
+        if (state.notes != null) {
+            drawNotes(collector, poseStack, state.notes, areaWidth, areaHeight);
+        } else if (state.status != DisplayMonitorBlockEntity.Status.OK) {
             drawMessage(collector, poseStack, Component.translatable(state.status.translationKey()), areaWidth, areaHeight);
         } else if (state.rows.isEmpty()) {
             drawMessage(collector, poseStack, Component.translatable("screen.stockframe.empty"), areaWidth, areaHeight);
@@ -203,12 +209,54 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             SubmitNodeCollector collector, PoseStack poseStack, DisplayMonitorRenderState.Row row, float x, float y, float width) {
         int amountWidth = font.width(row.count());
         float amountX = x + width - PADDING - amountWidth;
-        String name = fit(row.name(), (int) (amountX - x - PADDING - NAME_GAP));
+        // +0.01: when the scale was chosen so the widest row fits EXACTLY, float rounding gives e.g. 114.999 and the
+        // (int) cast would shave a unit off, cutting the last letters of a name that fits (found on a note sign).
+        String name = fit(row.name(), (int) (amountX - x - PADDING - NAME_GAP + 0.01F));
         text(collector, poseStack, x + PADDING, y, FormattedCharSequence.forward(name, Style.EMPTY), NAME_COLOR);
         text(collector, poseStack, amountX, y, FormattedCharSequence.forward(row.count(), Style.EMPTY), row.countColor());
     }
 
     /** A status line, centred, as large as the screen allows within the text size limits. */
+    /**
+     * A note screen: centred underlined title, then text and to-do lines (☐ / ☑; ticked ones dimmed and struck through),
+     * left-aligned or centred (sign style). Layout from {@link NoteLayout}, the same one the click handler uses.
+     */
+    private void drawNotes(SubmitNodeCollector collector, PoseStack poseStack, NoteContent notes, float areaWidth, float areaHeight) {
+        if (notes.isEmpty()) {
+            drawMessage(collector, poseStack, Component.translatable("screen.stockframe.notes.empty"), areaWidth, areaHeight);
+            return;
+        }
+        NoteLayout layout = NoteLayout.compute(notes, areaWidth, areaHeight, font);
+        float scale = layout.scale();
+        float widthUnits = areaWidth / scale;
+        int maxText = (int) (widthUnits - 2 * NoteLayout.PADDING + 0.01F); // see drawRow: exact fits must not lose a unit
+        poseStack.pushPose();
+        poseStack.scale(scale, -scale, scale);
+        int row = 0;
+        if (layout.hasTitle()) {
+            String title = fit(notes.title(), maxText);
+            float x = (widthUnits - font.width(title)) / 2F;
+            text(collector, poseStack, x, 1, FormattedCharSequence.forward(title, Style.EMPTY.withUnderlined(true)),
+                    NoteColors.argb(notes.titleColor()));
+            row++;
+        }
+        for (NoteContent.Line line : notes.lines()) {
+            if (row >= layout.rowsFit()) {
+                break;
+            }
+            String shown = fit(NoteLayout.prefix(line) + line.text(), maxText);
+            float x = notes.centered() ? (widthUnits - font.width(shown)) / 2F : NoteLayout.PADDING;
+            Style style = line.checked() ? Style.EMPTY.withStrikethrough(true) : Style.EMPTY;
+            int color = NoteColors.argb(line.color());
+            if (line.checked()) {
+                color = ARGB.scaleRGB(color, 0.55F);
+            }
+            text(collector, poseStack, x, row * ROW_HEIGHT + 1, FormattedCharSequence.forward(shown, style), color);
+            row++;
+        }
+        poseStack.popPose();
+    }
+
     private void drawMessage(SubmitNodeCollector collector, PoseStack poseStack, Component message, float areaWidth, float areaHeight) {
         FormattedCharSequence line = message.getVisualOrderText();
         int width = Math.max(1, font.width(line) + 2 * PADDING);

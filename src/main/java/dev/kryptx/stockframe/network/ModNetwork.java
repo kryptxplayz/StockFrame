@@ -23,7 +23,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
 
     private ModNetwork() {}
 
@@ -31,6 +31,8 @@ public final class ModNetwork {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
         registrar.playToClient(OpenMonitorConfigPayload.TYPE, OpenMonitorConfigPayload.STREAM_CODEC);
         registrar.playToServer(SaveMonitorConfigPayload.TYPE, SaveMonitorConfigPayload.STREAM_CODEC, ModNetwork::onSave);
+        registrar.playToServer(SaveNotesPayload.TYPE, SaveNotesPayload.STREAM_CODEC, ModNetwork::onSaveNotes);
+        registrar.playToServer(ToggleTodoPayload.TYPE, ToggleTodoPayload.STREAM_CODEC, ModNetwork::onToggleTodo);
     }
 
     /** Never trust the client: it must be close to a real monitor, and every pick is checked and trimmed. */
@@ -46,6 +48,36 @@ public final class ModNetwork {
                 monitor.configureScreen(sanitize(payload.selection()), payload.style());
             }
         });
+    }
+
+    /** Note editor Done: anyone may edit a note screen (co-op), but they must be close to a real one. */
+    private static void onSaveNotes(SaveNotesPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            DisplayMonitorBlockEntity screen = noteScreenInReach(context, payload.pos());
+            if (screen != null) {
+                screen.configureNotes(payload.content().sanitized());
+            }
+        });
+    }
+
+    /** A click on a to-do line: the client picked the line (it knows the layout); the server only flips it. */
+    private static void onToggleTodo(ToggleTodoPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            DisplayMonitorBlockEntity screen = noteScreenInReach(context, payload.pos());
+            if (screen != null) {
+                screen.toggleTodo(payload.line());
+            }
+        });
+    }
+
+    private static DisplayMonitorBlockEntity noteScreenInReach(IPayloadContext context, net.minecraft.core.BlockPos pos) {
+        if (!(context.player() instanceof ServerPlayer player)) {
+            return null;
+        }
+        if (!player.level().isLoaded(pos) || !player.isWithinBlockInteractionRange(pos, 4.0)) {
+            return null;
+        }
+        return player.level().getBlockEntity(pos) instanceof DisplayMonitorBlockEntity screen && screen.isNoteScreen() ? screen : null;
     }
 
     private static List<SelectedItem> sanitize(List<SelectedItem> picks) {

@@ -3,6 +3,7 @@ package dev.kryptx.stockframe.client;
 import dev.kryptx.stockframe.StockFrame;
 import dev.kryptx.stockframe.ModRegistry;
 import dev.kryptx.stockframe.network.OpenMonitorConfigPayload;
+import dev.kryptx.stockframe.notes.NoteInteractions;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -22,6 +23,8 @@ public class StockFrameClient {
         modEventBus.addListener(StockFrameClient::registerPayloadHandlers);
         // A "Config" button in the Mods list, generated from the config spec.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        // Clicks on note screens are decided here on the client (the layout needs the font).
+        NoteInteractions.setClientHandler(new ClientNoteInteractions());
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

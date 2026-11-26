@@ -4,6 +4,8 @@ import dev.kryptx.stockframe.Config;
 import dev.kryptx.stockframe.ModRegistry;
 import dev.kryptx.stockframe.network.Codecs;
 import dev.kryptx.stockframe.network.OpenMonitorConfigPayload;
+import dev.kryptx.stockframe.notes.NoteCodecs;
+import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.storage.SelectedItem;
 import dev.kryptx.stockframe.storage.StockEntry;
@@ -66,6 +68,8 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
     private BlockPos linkedPos;
     private List<SelectedItem> selection = List.of();
     private CountStyle countStyle = CountStyle.EXACT;
+    /** Note Screens only: the player-written content (title, text, to-dos). */
+    private NoteContent notes = NoteContent.EMPTY;
     private Status status = Status.NOT_LINKED;
     private List<StockEntry> entries = List.of();
 
@@ -80,13 +84,17 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DisplayMonitorBlockEntity monitor) {
+        if (monitor.isNoteScreen()) {
+            return; // note screens show their own text; nothing to read
+        }
         if (monitor.isOrigin() && Math.floorMod(level.getGameTime() + pos.hashCode(), Config.refreshTicks()) == 0) {
             monitor.refresh(level, false);
         }
     }
 
     /** Called by {@link MonitorGroups} when screens are (re)formed. Server side. */
-    void joinScreen(int column, int row, int width, int height, BlockPos link, List<SelectedItem> picks, CountStyle style) {
+    void joinScreen(
+            int column, int row, int width, int height, BlockPos link, List<SelectedItem> picks, CountStyle style, NoteContent notes) {
         this.column = column;
         this.row = row;
         this.screenWidth = width;
@@ -94,6 +102,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         this.linkedPos = link;
         this.selection = picks;
         this.countStyle = style;
+        this.notes = notes;
         if (level == null) {
             return;
         }
@@ -114,6 +123,21 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
     }
 
     /** Sets the item picks and number style of the whole screen (picks already validated). Server side. */
+    /** Replaces the whole screen's note content (already sanitized by the network handler). Server side. */
+    public void configureNotes(NoteContent content) {
+        forEachMember(member -> member.notes = content);
+        DisplayMonitorBlockEntity origin = originMonitor();
+        origin.sync();
+    }
+
+    /** Ticks or unticks one to-do line on the whole screen. Server side. */
+    public void toggleTodo(int lineIndex) {
+        NoteContent toggled = originMonitor().notes.toggle(lineIndex);
+        if (toggled != originMonitor().notes) {
+            configureNotes(toggled);
+        }
+    }
+
     public void configureScreen(List<SelectedItem> picks, CountStyle style) {
         List<SelectedItem> copy = List.copyOf(picks);
         forEachMember(member -> {
@@ -145,6 +169,15 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     public boolean isOrigin() {
         return column == 0 && row == 0;
+    }
+
+    public NoteContent getNotes() {
+        return notes;
+    }
+
+    /** True for Note Screens (player-written content) rather than storage screens. */
+    public boolean isNoteScreen() {
+        return getBlockState().getBlock() instanceof AbstractScreenBlock block && block.isNoteScreen();
     }
 
     public BlockPos getLinkedPos() {
@@ -198,11 +231,13 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
                 Math.max(origin.getX(), far.getX()) + 1, Math.max(origin.getY(), far.getY()) + 1, Math.max(origin.getZ(), far.getZ()) + 1);
     }
 
-    private BlockPos originPos() {
+    /** The top-left block of the screen this monitor belongs to. */
+    public BlockPos originPos() {
         return frame().step(worldPosition, -column, -row);
     }
 
-    private DisplayMonitorBlockEntity originMonitor() {
+    /** The screen's top-left monitor (this one if it cannot be found). */
+    public DisplayMonitorBlockEntity originMonitor() {
         if (level != null && level.getBlockEntity(originPos()) instanceof DisplayMonitorBlockEntity origin) {
             return origin;
         }
@@ -284,6 +319,9 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         }
         output.store("Selection", SelectedItem.LIST_CODEC, selection);
         output.store("Numbers", Codecs.COUNT_STYLE, countStyle);
+        if (!notes.isEmpty()) {
+            output.store("Notes", NoteCodecs.CONTENT, notes);
+        }
         output.putString("Status", status.name());
         output.store("Entries", StockEntry.LIST_CODEC, entries);
         output.putInt("Column", column);
@@ -303,6 +341,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         // monitor into a stray 1x1 screen drawn over its real screen, or wipe the screen's picks.
         input.read("Selection", SelectedItem.LIST_CODEC).ifPresent(value -> selection = List.copyOf(value));
         input.read("Numbers", Codecs.COUNT_STYLE).ifPresent(value -> countStyle = value);
+        input.read("Notes", NoteCodecs.CONTENT).ifPresent(value -> notes = value);
         input.getInt("Column").ifPresent(value -> column = value);
         input.getInt("Row").ifPresent(value -> row = value);
         input.getInt("Width").ifPresent(value -> screenWidth = Math.max(1, value));

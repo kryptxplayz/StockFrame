@@ -42,7 +42,7 @@ neoForge {
             sourceSet = sourceSets.devtools
             programArguments.addAll('--quickPlaySingleplayer', 'Test World Mod Test')
             // Pick the scene with -Pscene=m2 (default: the newest milestone's scene).
-            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('d'))
+            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('e'))
         }
     }
 

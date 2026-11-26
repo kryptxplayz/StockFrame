@@ -2,6 +2,7 @@ package dev.kryptx.stockframe.client;
 
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
 import dev.kryptx.stockframe.block.ScreenFrame;
+import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.storage.CountStyle;
 import java.util.List;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -18,6 +19,8 @@ public class DisplayMonitorRenderState extends BlockEntityRenderState {
     public DisplayMonitorBlockEntity.Status status = DisplayMonitorBlockEntity.Status.NOT_LINKED;
     public CountStyle style = CountStyle.EXACT;
     public List<Row> rows = List.of();
+    /** Note screens only (origin): the content to draw; null for storage screens. */
+    public NoteContent notes;
 
     /** A display-ready row: localized item name and formatted amount. */
     public record Row(String name, String count, int countColor) {}
