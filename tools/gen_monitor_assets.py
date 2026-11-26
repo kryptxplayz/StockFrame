@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent / "src" / "main" / "resources" / "assets" / "drawerscreen"
+ROOT = Path(__file__).resolve().parent.parent / "src" / "main" / "resources" / "assets" / "stockframe"
 TEXTURES = ROOT / "textures" / "block"
 MODELS = ROOT / "models" / "block"
 BLOCKSTATES = ROOT / "blockstates"
@@ -48,9 +48,9 @@ def model(mask: int) -> dict:
     return {
         "parent": "minecraft:block/block",
         "textures": {
-            "particle": "drawerscreen:block/display_monitor_side",
-            "side": "drawerscreen:block/display_monitor_side",
-            "front": f"drawerscreen:block/display_monitor_front_{mask}",
+            "particle": "stockframe:block/display_monitor_side",
+            "side": "stockframe:block/display_monitor_side",
+            "front": f"stockframe:block/display_monitor_front_{mask}",
         },
         "elements": [
             {
@@ -94,7 +94,7 @@ def main() -> None:
                 f"right={'true' if mask & RIGHT else 'false'}",
                 f"up={'true' if mask & UP else 'false'}",
             ])
-            variant = {"model": f"drawerscreen:block/display_monitor_{mask}"}
+            variant = {"model": f"stockframe:block/display_monitor_{mask}"}
             if y:
                 variant["y"] = y
             variants[key] = variant
