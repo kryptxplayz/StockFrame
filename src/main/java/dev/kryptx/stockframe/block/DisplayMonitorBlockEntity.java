@@ -8,20 +8,18 @@ import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.storage.SelectedItem;
 import dev.kryptx.stockframe.storage.StockEntry;
 import dev.kryptx.stockframe.storage.StorageReader;
+import dev.kryptx.stockframe.storage.StorageSnapshot;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -30,8 +28,6 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /**
  * One monitor block. Every monitor knows its place in its screen (column, row, screen width and height) and keeps a
@@ -133,9 +129,9 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         List<StockEntry> available = List.of();
         if (origin.linkedPos != null && level != null && level.isLoaded(origin.linkedPos)
                 && origin.linkedPos.closerThan(origin.worldPosition, Config.linkRange())) {
-            ResourceHandler<ItemResource> handler = StorageReader.find(level, origin.linkedPos);
-            if (handler != null) {
-                available = StorageReader.totals(handler, OpenMonitorConfigPayload.MAX_AVAILABLE);
+            StorageSnapshot snapshot = StorageReader.read(level, origin.linkedPos);
+            if (snapshot != null) {
+                available = snapshot.rows(OpenMonitorConfigPayload.MAX_AVAILABLE);
             }
         }
         PacketDistributor.sendToPlayer(player, new OpenMonitorConfigPayload(
@@ -236,12 +232,12 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         } else if (!level.isLoaded(linkedPos)) {
             newStatus = Status.NOT_LOADED;
         } else {
-            ResourceHandler<ItemResource> handler = StorageReader.find(level, linkedPos);
-            if (handler == null) {
+            StorageSnapshot snapshot = StorageReader.read(level, linkedPos);
+            if (snapshot == null) {
                 newStatus = Status.NO_STORAGE;
             } else {
                 newStatus = Status.OK;
-                newEntries = selection.isEmpty() ? StorageReader.totals(handler, MAX_ENTRIES) : picked(handler);
+                newEntries = selection.isEmpty() ? snapshot.rows(MAX_ENTRIES) : picked(snapshot);
             }
         }
         if (forceSync || newStatus != status || !newEntries.equals(entries)) {
@@ -251,13 +247,16 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         }
     }
 
-    /** The picked items in the chosen order, with labels; items the storage has none of show as 0. */
-    private List<StockEntry> picked(ResourceHandler<ItemResource> handler) {
-        Map<Item, Long> counts = StorageReader.countAll(handler);
+    /** The picks in the chosen order, with labels; anything the storage has none of shows as 0. */
+    private List<StockEntry> picked(StorageSnapshot snapshot) {
         return selection.stream()
                 .limit(MAX_ENTRIES)
                 .map(pick -> new StockEntry(
-                        pick.item(), counts.getOrDefault(BuiltInRegistries.ITEM.getValue(pick.item()), 0L), pick.label()))
+                        pick.kind(),
+                        pick.item(),
+                        snapshot.amountOf(pick.kind(), pick.item()),
+                        snapshot.capacityOf(pick.kind()),
+                        pick.label()))
                 .toList();
     }
 

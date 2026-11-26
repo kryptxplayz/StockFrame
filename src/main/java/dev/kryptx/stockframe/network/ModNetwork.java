@@ -1,7 +1,9 @@
 package dev.kryptx.stockframe.network;
 
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
+import dev.kryptx.stockframe.storage.ResourceKind;
 import dev.kryptx.stockframe.storage.SelectedItem;
+import dev.kryptx.stockframe.storage.StorageReader;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -10,6 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -47,21 +50,30 @@ public final class ModNetwork {
 
     private static List<SelectedItem> sanitize(List<SelectedItem> picks) {
         List<SelectedItem> clean = new ArrayList<>();
-        Set<Identifier> seen = new HashSet<>();
+        Set<String> seen = new HashSet<>();
         for (SelectedItem pick : picks) {
             if (clean.size() >= SelectedItem.MAX_SELECTED) {
                 break;
             }
             Identifier id = pick.item();
-            if (!BuiltInRegistries.ITEM.containsKey(id) || BuiltInRegistries.ITEM.getValue(id) == Items.AIR || !seen.add(id)) {
+            if (!exists(pick.kind(), id) || !seen.add(pick.kind() + "|" + id)) {
                 continue;
             }
             String label = pick.label().replace("§", "").strip();
             if (label.length() > SelectedItem.MAX_LABEL_LENGTH) {
                 label = label.substring(0, SelectedItem.MAX_LABEL_LENGTH);
             }
-            clean.add(new SelectedItem(id, label));
+            clean.add(new SelectedItem(pick.kind(), id, label));
         }
         return clean;
+    }
+
+    /** A pick must name a real item, a real fluid, or energy. */
+    private static boolean exists(ResourceKind kind, Identifier id) {
+        return switch (kind) {
+            case ITEM -> BuiltInRegistries.ITEM.containsKey(id) && BuiltInRegistries.ITEM.getValue(id) != Items.AIR;
+            case FLUID -> BuiltInRegistries.FLUID.containsKey(id) && BuiltInRegistries.FLUID.getValue(id) != Fluids.EMPTY;
+            case ENERGY -> StorageReader.ENERGY_ID.equals(id);
+        };
     }
 }

@@ -18,5 +18,5 @@ public class DisplayMonitorRenderState extends BlockEntityRenderState {
     public List<Row> rows = List.of();
 
     /** A display-ready row: localized item name and formatted amount. */
-    public record Row(String name, String count) {}
+    public record Row(String name, String count, int countColor) {}
 }

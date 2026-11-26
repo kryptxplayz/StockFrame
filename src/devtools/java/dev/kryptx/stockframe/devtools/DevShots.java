@@ -5,6 +5,7 @@ import dev.kryptx.stockframe.StockFrame;
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
 import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
 import dev.kryptx.stockframe.storage.CountStyle;
+import dev.kryptx.stockframe.storage.ResourceKind;
 import dev.kryptx.stockframe.storage.SelectedItem;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -60,6 +61,8 @@ public final class DevShots {
     private boolean planned;
 
     public DevShots(IEventBus modEventBus) {
+        // The dev test block is always registered in dev runs (devtools never ships), so test worlds stay loadable.
+        DevBlocks.register(modEventBus);
         this.scene = System.getProperty("stockframe.devshot");
         if (scene == null) {
             return;
@@ -118,8 +121,80 @@ public final class DevShots {
             case "m2" -> planM2(player);
             case "m3" -> planM3(player);
             case "m4" -> planM4(player);
+            case "a" -> planPhaseA(player);
             default -> LOG.warn("[devshot] unknown scene '{}', nothing to do", scene);
         }
+    }
+
+    /**
+     * Phase A: fluids and energy. The dev storage block exposes items, fluids and energy at once. A: auto mode (energy
+     * first, lava summed across two tanks, iron across two slots). B: picks mixing all three kinds, with labels and a
+     * fluid that is absent (0 mB). C: a vanilla lava cauldron (NeoForge's cauldron wrapper). Then the menu.
+     */
+    private void planPhaseA(BlockPos player) {
+        int x = player.getX() - 6;
+        int y = player.getY() + 40;
+        int z = player.getZ();
+        String storage = (x - 2) + " " + y + " " + (z - 2);
+        String cauldron = (x + 11) + " " + y + " " + (z - 2);
+        String storageLink = "{Linked:[I;" + (x - 2) + "," + y + "," + (z - 2) + "]}";
+        String cauldronLink = "{Linked:[I;" + (x + 11) + "," + y + "," + (z - 2) + "]}";
+        String monitor = "stockframe:display_monitor[facing=south]";
+
+        cmd("time set noon");
+        cmd("weather clear");
+        cmd("fill " + (x + 4) + " " + y + " " + (z + 8) + " " + (x + 6) + " " + y + " " + (z + 10) + " minecraft:glass");
+        cmd("setblock " + storage + " stockframe:dev_storage");
+        cmd("setblock " + cauldron + " minecraft:lava_cauldron");
+        cmd("fill " + x + " " + y + " " + z + " " + (x + 3) + " " + (y + 2) + " " + z + " " + monitor + storageLink);              // A
+        cmd("fill " + (x + 5) + " " + (y + 1) + " " + z + " " + (x + 8) + " " + (y + 2) + " " + z + " " + monitor + storageLink);  // B
+        cmd("fill " + (x + 10) + " " + (y + 1) + " " + z + " " + (x + 11) + " " + (y + 1) + " " + z + " " + monitor + cauldronLink); // C
+        steps.add(new Wait(10));
+        BlockPos pickedOrigin = new BlockPos(x + 5, y + 2, z);
+        configure(pickedOrigin, List.of(
+                new SelectedItem(ResourceKind.ENERGY, Identifier.fromNamespaceAndPath(StockFrame.MODID, "energy"), "Battery"),
+                new SelectedItem(ResourceKind.FLUID, id("lava"), ""),
+                new SelectedItem(ResourceKind.FLUID, id("water"), "Coolant"),
+                new SelectedItem(ResourceKind.ITEM, id("copper_ingot"), ""),
+                new SelectedItem(ResourceKind.FLUID, Identifier.fromNamespaceAndPath("minecraft", "flowing_lava"), "Should be 0")),
+                CountStyle.GROUPED);
+
+        cmd("tp @s " + (x + 5) + ".5 " + (y + 1) + " " + (z + 9) + ".5 180 0");
+        steps.add(new Wait(60));
+        steps.add(new Shot("a-1-screens"));
+
+        steps.add(new Action(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            MinecraftServer server = mc.getSingleplayerServer();
+            ServerPlayer serverPlayer = server.getPlayerList().getPlayer(mc.player.getUUID());
+            server.execute(() -> {
+                if (serverPlayer.level().getBlockEntity(pickedOrigin) instanceof DisplayMonitorBlockEntity screen) {
+                    screen.openConfig(serverPlayer);
+                }
+            });
+        }));
+        steps.add(new Wait(20));
+        steps.add(new Shot("a-2-menu"));
+        steps.add(new Action(() -> {
+            Screen screen = Minecraft.getInstance().screen;
+            if (screen != null) {
+                for (var child : screen.children()) {
+                    if (child instanceof EditBox box) {
+                        box.setValue("lava");
+                        break;
+                    }
+                }
+            }
+        }));
+        steps.add(new Wait(10));
+        steps.add(new Shot("a-3-menu-search"));
+        steps.add(new Action(() -> Minecraft.getInstance().setScreen(null)));
+
+        cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 12) + " " + (y + 3) + " " + (z + 11) + " minecraft:air");
+        cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
+        steps.add(new Wait(40));
+        steps.add(new Quit());
+        LOG.info("[devshot] planned {} steps around {}", steps.size(), player);
     }
 
     /**

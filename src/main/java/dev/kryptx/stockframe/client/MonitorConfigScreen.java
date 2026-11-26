@@ -3,8 +3,10 @@ package dev.kryptx.stockframe.client;
 import dev.kryptx.stockframe.network.OpenMonitorConfigPayload;
 import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
 import dev.kryptx.stockframe.storage.CountStyle;
+import dev.kryptx.stockframe.storage.ResourceKind;
 import dev.kryptx.stockframe.storage.SelectedItem;
 import dev.kryptx.stockframe.storage.StockEntry;
+import dev.kryptx.stockframe.storage.StorageReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,14 +23,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
- * The item-picking menu. Left: what can be added (the linked storage, or every item in the game). Right: what the
- * screen shows, in order, with optional labels. Nothing picked = the screen shows everything, largest first.
- * Done sends the picks to the server, which validates them.
+ * The picking menu. Left: what can be added (what the linked storage holds now, or everything in the game: every item,
+ * every fluid and energy). Right: what the screen shows, in order, with optional labels. Nothing picked = the screen
+ * shows everything (energy, fluids, items; largest first). Done sends the picks to the server, which validates them.
  */
 public class MonitorConfigScreen extends Screen {
 
@@ -44,37 +47,38 @@ public class MonitorConfigScreen extends Screen {
     private static final int SELECTED_COLOR = 0x5544AACC;
     private static final int TEXT_COLOR = 0xFFD8DEE9;
     private static final int DIM_COLOR = 0xFF8A93A6;
-    private static final int COUNT_COLOR = 0xFF5CE1E6;
     private static final int TITLE_COLOR = 0xFFFFFFFF;
 
-    private enum Source { STORAGE, ALL_ITEMS }
+    private enum Source { STORAGE, EVERYTHING }
 
     /** A pick being edited: mutable so the label box can change it in place. */
     private static final class Pick {
-        final Identifier item;
+        final ResourceKind kind;
+        final Identifier id;
         String label;
 
-        Pick(Identifier item, String label) {
-            this.item = item;
+        Pick(ResourceKind kind, Identifier id, String label) {
+            this.kind = kind;
+            this.id = id;
             this.label = label;
         }
     }
 
     /** A row in the left list. */
-    private record Candidate(Identifier item, String name, long count, boolean inStorage) {}
+    private record Candidate(ResourceKind kind, Identifier id, String name, long amount, boolean inStorage) {}
 
     private final BlockPos pos;
     private final boolean linked;
     private final BlockPos linkedPos;
     private final List<StockEntry> available;
-    private final Map<Identifier, Long> storageCounts = new HashMap<>();
+    private final Map<String, Long> storageAmounts = new HashMap<>();
     private final List<Pick> picks = new ArrayList<>();
 
     private CountStyle style;
     private Source source = Source.STORAGE;
     private String search = "";
     private List<Candidate> candidates = List.of();
-    private List<Candidate> allItemsCache;
+    private List<Candidate> everythingCache;
     private int leftScroll;
     private int rightScroll;
     private int selectedPick = -1;
@@ -83,7 +87,6 @@ public class MonitorConfigScreen extends Screen {
     private int top;
     private EditBox searchBox;
     private EditBox labelBox;
-    private Button sourceButton;
 
     public MonitorConfigScreen(OpenMonitorConfigPayload data) {
         super(Component.translatable("screen.stockframe.config.title"));
@@ -93,10 +96,10 @@ public class MonitorConfigScreen extends Screen {
         this.available = data.available();
         this.style = data.style();
         for (StockEntry entry : available) {
-            storageCounts.put(entry.item(), entry.count());
+            storageAmounts.put(key(entry.kind(), entry.id()), entry.amount());
         }
         for (SelectedItem pick : data.selection()) {
-            picks.add(new Pick(pick.item(), pick.label()));
+            picks.add(new Pick(pick.kind(), pick.item(), pick.label()));
         }
         refilter();
     }
@@ -119,15 +122,14 @@ public class MonitorConfigScreen extends Screen {
         });
         addRenderableWidget(searchBox);
 
-        sourceButton = Button.builder(sourceLabel(), button -> {
-                    source = source == Source.STORAGE ? Source.ALL_ITEMS : Source.STORAGE;
+        addRenderableWidget(Button.builder(sourceLabel(), button -> {
+                    source = source == Source.STORAGE ? Source.EVERYTHING : Source.STORAGE;
                     button.setMessage(sourceLabel());
                     leftScroll = 0;
                     refilter();
                 })
                 .bounds(leftX, top + 50, LIST_WIDTH, 16)
-                .build();
-        addRenderableWidget(sourceButton);
+                .build());
 
         int buttonY = top + 156;
         int third = (LIST_WIDTH - 4) / 3;
@@ -207,17 +209,18 @@ public class MonitorConfigScreen extends Screen {
         for (int i = leftScroll; i < Math.min(candidates.size(), leftScroll + visible); i++) {
             Candidate candidate = candidates.get(i);
             int y = y0 + (i - leftScroll) * ROW;
-            boolean picked = indexOfPick(candidate.item()) >= 0;
+            boolean picked = indexOfPick(candidate.kind(), candidate.id()) >= 0;
             if (mouseX >= x && mouseX < x + LIST_WIDTH && mouseY >= y && mouseY < y + ROW && mouseY < y1) {
                 graphics.fill(x, y, x + LIST_WIDTH, y + ROW, HOVER_COLOR);
             }
-            graphics.item(new ItemStack(BuiltInRegistries.ITEM.getValue(candidate.item())), x + 1, y + 1);
-            String count = candidate.inStorage() ? Long.toString(candidate.count()) : "";
-            int countWidth = font.width(count);
-            String name = fit(candidate.name(), LIST_WIDTH - 22 - countWidth - 6);
+            graphics.item(ResourceDisplay.icon(candidate.kind(), candidate.id()), x + 1, y + 1);
+            // Short style keeps the column narrow: "48K mB", "1.23M FE".
+            String amount = candidate.inStorage() ? candidate.kind().formatAmount(CountStyle.SHORT, candidate.amount(), 0) : "";
+            int amountWidth = font.width(amount);
+            String name = fit(candidate.name(), LIST_WIDTH - 22 - amountWidth - 6);
             graphics.text(font, name, x + 20, y + 5, picked ? DIM_COLOR : TEXT_COLOR, false);
-            if (!count.isEmpty()) {
-                graphics.text(font, count, x + LIST_WIDTH - 3 - countWidth, y + 5, COUNT_COLOR, false);
+            if (!amount.isEmpty()) {
+                graphics.text(font, amount, x + LIST_WIDTH - 3 - amountWidth, y + 5, ResourceDisplay.amountColor(candidate.kind()), false);
             }
         }
         graphics.disableScissor();
@@ -241,8 +244,8 @@ public class MonitorConfigScreen extends Screen {
             } else if (mouseX >= x && mouseX < x + LIST_WIDTH && mouseY >= y && mouseY < y + ROW && mouseY < y1) {
                 graphics.fill(x, y, x + LIST_WIDTH, y + ROW, HOVER_COLOR);
             }
-            graphics.item(new ItemStack(BuiltInRegistries.ITEM.getValue(pick.item)), x + 1, y + 1);
-            String name = pick.label.isBlank() ? itemName(pick.item) : pick.label;
+            graphics.item(ResourceDisplay.icon(pick.kind, pick.id), x + 1, y + 1);
+            String name = pick.label.isBlank() ? ResourceDisplay.name(pick.kind, pick.id) : pick.label;
             graphics.text(font, fit((i + 1) + ". " + name, LIST_WIDTH - 24), x + 20, y + 5, TEXT_COLOR, false);
         }
         graphics.disableScissor();
@@ -272,7 +275,8 @@ public class MonitorConfigScreen extends Screen {
         if (mx >= leftX && mx < leftX + LIST_WIDTH && my >= leftListTop() && my < leftListBottom()) {
             int index = leftScroll + (int) ((my - leftListTop()) / ROW);
             if (index >= 0 && index < candidates.size()) {
-                addPick(candidates.get(index).item());
+                Candidate candidate = candidates.get(index);
+                addPick(candidate.kind(), candidate.id());
             }
             return true;
         }
@@ -308,8 +312,8 @@ public class MonitorConfigScreen extends Screen {
 
     // ---------------------------------------------------------------- actions
 
-    private void addPick(Identifier item) {
-        int existing = indexOfPick(item);
+    private void addPick(ResourceKind kind, Identifier id) {
+        int existing = indexOfPick(kind, id);
         if (existing >= 0) {
             selectPick(existing);
             return;
@@ -317,7 +321,7 @@ public class MonitorConfigScreen extends Screen {
         if (picks.size() >= SelectedItem.MAX_SELECTED) {
             return;
         }
-        picks.add(new Pick(item, ""));
+        picks.add(new Pick(kind, id, ""));
         selectPick(picks.size() - 1);
         int rows = rowsIn(rightListTop(), rightListBottom());
         rightScroll = Math.max(0, picks.size() - rows);
@@ -351,7 +355,7 @@ public class MonitorConfigScreen extends Screen {
     private void save() {
         List<SelectedItem> selection = new ArrayList<>();
         for (Pick pick : picks) {
-            selection.add(new SelectedItem(pick.item, pick.label.strip()));
+            selection.add(new SelectedItem(pick.kind, pick.id, pick.label.strip()));
         }
         ClientPacketDistributor.sendToServer(new SaveMonitorConfigPayload(pos, selection, style));
         onClose();
@@ -365,17 +369,17 @@ public class MonitorConfigScreen extends Screen {
         if (source == Source.STORAGE) {
             pool = new ArrayList<>();
             for (StockEntry entry : available) {
-                pool.add(new Candidate(entry.item(), itemName(entry.item()), entry.count(), true));
+                pool.add(new Candidate(entry.kind(), entry.id(), ResourceDisplay.name(entry.kind(), entry.id()), entry.amount(), true));
             }
         } else {
-            pool = allItems();
+            pool = everything();
         }
         if (query.isEmpty()) {
             candidates = pool;
         } else {
             List<Candidate> matches = new ArrayList<>();
             for (Candidate candidate : pool) {
-                if (candidate.name().toLowerCase(Locale.ROOT).contains(query) || candidate.item().toString().contains(query)) {
+                if (candidate.name().toLowerCase(Locale.ROOT).contains(query) || candidate.id().toString().contains(query)) {
                     matches.add(candidate);
                 }
             }
@@ -383,41 +387,58 @@ public class MonitorConfigScreen extends Screen {
         }
     }
 
-    /** Every item in the game (built once, sorted by name), marked with the storage count where it has some. */
-    private List<Candidate> allItems() {
-        if (allItemsCache == null) {
+    /**
+     * Energy, every source fluid and every item in the game (built once, each group sorted by name), marked with the
+     * storage amount where the linked storage has some. This is how a player picks something before it is produced.
+     */
+    private List<Candidate> everything() {
+        if (everythingCache == null) {
             List<Candidate> all = new ArrayList<>();
-            for (Item item : BuiltInRegistries.ITEM) {
-                if (item == Items.AIR) {
-                    continue;
+            all.add(candidate(ResourceKind.ENERGY, StorageReader.ENERGY_ID));
+            List<Candidate> fluids = new ArrayList<>();
+            for (Fluid fluid : BuiltInRegistries.FLUID) {
+                if (fluid != Fluids.EMPTY && fluid.isSource(fluid.defaultFluidState())) {
+                    fluids.add(candidate(ResourceKind.FLUID, BuiltInRegistries.FLUID.getKey(fluid)));
                 }
-                Identifier id = BuiltInRegistries.ITEM.getKey(item);
-                Long count = storageCounts.get(id);
-                all.add(new Candidate(id, itemName(id), count == null ? 0 : count, count != null));
             }
-            all.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
-            allItemsCache = all;
+            fluids.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+            all.addAll(fluids);
+            List<Candidate> items = new ArrayList<>();
+            for (Item item : BuiltInRegistries.ITEM) {
+                if (item != Items.AIR) {
+                    items.add(candidate(ResourceKind.ITEM, BuiltInRegistries.ITEM.getKey(item)));
+                }
+            }
+            items.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+            all.addAll(items);
+            everythingCache = all;
         }
-        return allItemsCache;
+        return everythingCache;
     }
 
-    private int indexOfPick(Identifier item) {
+    private Candidate candidate(ResourceKind kind, Identifier id) {
+        Long amount = storageAmounts.get(key(kind, id));
+        return new Candidate(kind, id, ResourceDisplay.name(kind, id), amount == null ? 0 : amount, amount != null);
+    }
+
+    private int indexOfPick(ResourceKind kind, Identifier id) {
         for (int i = 0; i < picks.size(); i++) {
-            if (picks.get(i).item.equals(item)) {
+            Pick pick = picks.get(i);
+            if (pick.kind == kind && pick.id.equals(id)) {
                 return i;
             }
         }
         return -1;
     }
 
+    private static String key(ResourceKind kind, Identifier id) {
+        return kind + "|" + id;
+    }
+
     private Component sourceLabel() {
         return Component.translatable(source == Source.STORAGE
                 ? "screen.stockframe.config.source_storage"
                 : "screen.stockframe.config.source_all");
-    }
-
-    private static String itemName(Identifier id) {
-        return new ItemStack(BuiltInRegistries.ITEM.getValue(id)).getHoverName().getString();
     }
 
     private String fit(String text, int maxWidth) {

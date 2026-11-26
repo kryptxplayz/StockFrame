@@ -60,7 +60,7 @@ public class LinkToolItem extends Item {
             return InteractionResult.SUCCESS;
         }
 
-        if (StorageReader.find(level, pos) != null) {
+        if (StorageReader.hasAnyStorage(level, pos)) {
             stack.set(ModRegistry.LINKED_STORAGE.get(), GlobalPos.of(level.dimension(), pos.immutable()));
             stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
             tell(player, Component.translatable(

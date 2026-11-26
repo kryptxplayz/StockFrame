@@ -13,11 +13,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -49,7 +47,6 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
     private static final float COLUMN_GAP = 0.25F;
 
     private static final int NAME_COLOR = 0xFFD8DEE9;
-    private static final int COUNT_COLOR = 0xFF5CE1E6;
     private static final int STATUS_COLOR = 0xFFFFB347;
 
     private final Font font;
@@ -91,14 +88,19 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             order.add(i);
         }
         if (monitor.getSelection().isEmpty()) {
-            // Auto mode: largest first; equal amounts alphabetically in THIS player's language (the server only knows
-            // item ids, so it cannot do this part).
-            order.sort(Comparator.<Integer>comparingLong(i -> -entries.get(i).count())
+            // Auto mode: energy, then fluids, then items; each largest first; equal amounts alphabetically in THIS
+            // player's language (the server only knows ids, so it cannot do this part).
+            order.sort(Comparator.<Integer>comparingInt(i -> entries.get(i).kind().ordinal())
+                    .thenComparingLong(i -> -entries.get(i).amount())
                     .thenComparing(i -> names.get(i), String.CASE_INSENSITIVE_ORDER));
         }
         List<DisplayMonitorRenderState.Row> rows = new ArrayList<>(order.size());
         for (int i : order) {
-            rows.add(new DisplayMonitorRenderState.Row(names.get(i), state.style.format(entries.get(i).count())));
+            StockEntry entry = entries.get(i);
+            rows.add(new DisplayMonitorRenderState.Row(
+                    names.get(i),
+                    entry.kind().formatAmount(state.style, entry.amount(), entry.capacity()),
+                    ResourceDisplay.amountColor(entry.kind())));
         }
         state.rows = rows;
     }
@@ -198,7 +200,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         float amountX = x + width - PADDING - amountWidth;
         String name = fit(row.name(), (int) (amountX - x - PADDING - NAME_GAP));
         text(collector, poseStack, x + PADDING, y, FormattedCharSequence.forward(name, Style.EMPTY), NAME_COLOR);
-        text(collector, poseStack, amountX, y, FormattedCharSequence.forward(row.count(), Style.EMPTY), COUNT_COLOR);
+        text(collector, poseStack, amountX, y, FormattedCharSequence.forward(row.count(), Style.EMPTY), row.countColor());
     }
 
     /** A status line, centred, as large as the screen allows within the text size limits. */
@@ -227,12 +229,12 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         return cut.stripTrailing() + "..";
     }
 
-    /** The player's custom label if they set one, otherwise the item's name in this player's language. */
+    /** The player's custom label if they set one, otherwise the resource's name in this player's language. */
     private static String displayName(StockEntry entry) {
         if (!entry.label().isBlank()) {
             return entry.label();
         }
-        return new ItemStack(BuiltInRegistries.ITEM.getValue(entry.item())).getHoverName().getString();
+        return ResourceDisplay.name(entry.kind(), entry.id());
     }
 
 }

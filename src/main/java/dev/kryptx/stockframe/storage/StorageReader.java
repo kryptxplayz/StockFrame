@@ -1,35 +1,65 @@
 package dev.kryptx.stockframe.storage;
 
-import java.util.Comparator;
+import dev.kryptx.stockframe.StockFrame;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /**
- * Reads item counts through NeoForge's standard item capability. A Functional Storage Storage Controller or
- * Controller Access Point exposes every connected drawer this way, and so do chests and most modded storage,
- * so the mod needs no compile-time dependency on any storage mod.
+ * Reads a storage block through NeoForge's STANDARD capabilities: items, fluids and energy. Anything that exposes them
+ * works with no extra code: Functional Storage drawers and fluid drawers (via a Storage Controller or Controller Access
+ * Point), Sophisticated Storage, chests, tanks, cauldrons, batteries and energy cells. Storage NETWORKS (AE2, Refined
+ * Storage) and special resources (Mekanism chemicals, Ars Nouveau source) get dedicated adapters in later phases.
  */
 public final class StorageReader {
 
+    /** The id energy rows and picks use (energy has no registry entry of its own). */
+    public static final Identifier ENERGY_ID = Identifier.fromNamespaceAndPath(StockFrame.MODID, "energy");
+
     private StorageReader() {}
 
-    /** The item storage at {@code pos}, trying the unsided view first, then each face. Null if there is none. */
-    public static ResourceHandler<ItemResource> find(Level level, BlockPos pos) {
-        ResourceHandler<ItemResource> handler = level.getCapability(Capabilities.Item.BLOCK, pos, null);
+    /** True if the block exposes items, fluids or energy: what the Monitor Linker accepts. */
+    public static boolean hasAnyStorage(Level level, BlockPos pos) {
+        return find(Capabilities.Item.BLOCK, level, pos) != null
+                || find(Capabilities.Fluid.BLOCK, level, pos) != null
+                || find(Capabilities.Energy.BLOCK, level, pos) != null;
+    }
+
+    /** Everything the block holds right now, or null if it exposes no storage at all. */
+    public static StorageSnapshot read(Level level, BlockPos pos) {
+        ResourceHandler<ItemResource> items = find(Capabilities.Item.BLOCK, level, pos);
+        ResourceHandler<FluidResource> fluids = find(Capabilities.Fluid.BLOCK, level, pos);
+        EnergyHandler energy = find(Capabilities.Energy.BLOCK, level, pos);
+        if (items == null && fluids == null && energy == null) {
+            return null;
+        }
+        return new StorageSnapshot(
+                items == null ? Map.of() : itemTotals(items),
+                fluids == null ? Map.of() : fluidTotals(fluids),
+                energy != null,
+                energy == null ? 0 : energy.getAmountAsLong(),
+                energy == null ? 0 : energy.getCapacityAsLong());
+    }
+
+    /** The unsided view first, then each face; null if the block has none. */
+    private static <T> T find(BlockCapability<T, Direction> capability, Level level, BlockPos pos) {
+        T handler = level.getCapability(capability, pos, null);
         if (handler != null) {
             return handler;
         }
         for (Direction side : Direction.values()) {
-            handler = level.getCapability(Capabilities.Item.BLOCK, pos, side);
+            handler = level.getCapability(capability, pos, side);
             if (handler != null) {
                 return handler;
             }
@@ -37,33 +67,29 @@ public final class StorageReader {
         return null;
     }
 
-    /**
-     * Total amount per item type across every slot (one drawer can be several slots; the same item in several
-     * drawers is summed). Item components are ignored: totals are per item type.
-     */
-    public static Map<Item, Long> countAll(ResourceHandler<ItemResource> handler) {
+    /** Per item type across every slot (one drawer can be several slots; the same item in several drawers is summed). */
+    private static Map<Item, Long> itemTotals(ResourceHandler<ItemResource> handler) {
         Map<Item, Long> totals = new HashMap<>();
-        int size = handler.size();
-        for (int index = 0; index < size; index++) {
+        for (int index = 0; index < handler.size(); index++) {
             ItemResource resource = handler.getResource(index);
-            if (resource.isEmpty()) {
-                continue;
-            }
             long amount = handler.getAmountAsLong(index);
-            if (amount > 0) {
+            if (!resource.isEmpty() && amount > 0) {
                 totals.merge(resource.getItem(), amount, Long::sum);
             }
         }
         return totals;
     }
 
-    /** Every item in the storage as rows, largest first (ties by item id), capped at {@code max}. */
-    public static List<StockEntry> totals(ResourceHandler<ItemResource> handler, int max) {
-        Comparator<StockEntry> largestFirst = Comparator.comparingLong(StockEntry::count).reversed();
-        return countAll(handler).entrySet().stream()
-                .map(entry -> new StockEntry(BuiltInRegistries.ITEM.getKey(entry.getKey()), entry.getValue()))
-                .sorted(largestFirst.thenComparing(entry -> entry.item().toString()))
-                .limit(max)
-                .toList();
+    /** Per fluid across every tank, in mB. */
+    private static Map<Fluid, Long> fluidTotals(ResourceHandler<FluidResource> handler) {
+        Map<Fluid, Long> totals = new HashMap<>();
+        for (int index = 0; index < handler.size(); index++) {
+            FluidResource resource = handler.getResource(index);
+            long amount = handler.getAmountAsLong(index);
+            if (!resource.isEmpty() && amount > 0) {
+                totals.merge(resource.getFluid(), amount, Long::sum);
+            }
+        }
+        return totals;
     }
 }
