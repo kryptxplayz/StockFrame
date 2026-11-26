@@ -26,3 +26,18 @@ signs and to-do lists.
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
+
+# Optional integrations: StockFrame works without them and reads their networks when they are installed.
+[[dependencies.${mod_id}]]
+    modId="ae2"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="refinedstorage"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

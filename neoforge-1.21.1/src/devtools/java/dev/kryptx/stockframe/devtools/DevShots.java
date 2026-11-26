@@ -175,7 +175,20 @@ public final class DevShots {
             case "a" -> planPhaseA(player);
             case "d" -> planPhaseD(player);
             case "e" -> planPhaseE(player);
-            // 1.21.1: the AE2 ('b') and Refined Storage ('c') scenes arrive with their adapters in phase F2.
+            case "b" -> {
+                if (ModList.get().isLoaded("ae2")) {
+                    DevAe2Scene.plan(this, player); // the only reference; DevAe2Scene holds every AE2 type
+                } else {
+                    LOG.warn("[devshot] scene 'b' needs AE2, which is not loaded");
+                }
+            }
+            case "c" -> {
+                if (ModList.get().isLoaded("refinedstorage")) {
+                    DevRsScene.plan(this, player); // the only reference; DevRsScene holds every RS type
+                } else {
+                    LOG.warn("[devshot] scene 'c' needs Refined Storage, which is not loaded");
+                }
+            }
             default -> LOG.warn("[devshot] unknown scene '{}', nothing to do", scene);
         }
     }
