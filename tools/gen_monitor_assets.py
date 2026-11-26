@@ -4,23 +4,30 @@ Four blocks share one scheme: display_monitor (full) and flat_monitor (2-pixel p
 note_screen / flat_note_screen with a brass bezel so note boards read differently at a glance.
 
 For every combination of joined edges (up/down/left/right = 16 masks) it writes a front texture whose bezel is drawn
-only on the edges that are NOT joined, a block model using it, and each block's blockstate. Run from the repo root
-with any Python that has Pillow:
+only on the edges that are NOT joined, a block model using it, each block's blockstate and its item model. It writes
+EVERY version folder (VERSIONS below), so the versions cannot drift apart. Run from the repo root with any Python that
+has Pillow:
 
     <python with Pillow> tools/gen_monitor_assets.py
 
-Models: the body is lit normally; the front face is its own element with light_emission 15 and no shading, so the
-screen glows like a backlit panel at night. The screen fill is flat so joined blocks tile without seams.
+Models: the body is lit normally; the front face is its own element at full light with no shading, so the screen glows
+like a backlit panel at night. The screen fill is flat so joined blocks tile without seams. The two versions differ in
+only two ways: how an element is made to glow (26.1: vanilla "light_emission"; 1.21.1: NeoForge's "neoforge_data"
+block/sky light, since 1.21.1's vanilla models have no light_emission) and how an item gets its model (26.1: an
+items/<id>.json definition; 1.21.1: a models/item/<id>.json parent).
 """
 import json
 from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent / "neoforge-26.1.2" / "src" / "main" / "resources" / "assets" / "stockframe"
-TEXTURES = ROOT / "textures" / "block"
-MODELS = ROOT / "models" / "block"
-BLOCKSTATES = ROOT / "blockstates"
+REPO = Path(__file__).resolve().parent.parent
+
+# version folder -> (keys that make the front element glow, item model style)
+VERSIONS = {
+    "neoforge-26.1.2": ({"light_emission": 15}, "definition"),
+    "neoforge-1.21.1": ({"neoforge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
+}
 
 SCREEN = (0x10, 0x1A, 0x26, 255)      # dark navy: reads as a lit panel at full brightness
 
@@ -66,7 +73,7 @@ def textures(front: str) -> dict:
     }
 
 
-def full_model(front: str) -> dict:
+def full_model(front: str, glow: dict) -> dict:
     side = {"texture": "#side"}
     return {
         "parent": "minecraft:block/block",
@@ -76,13 +83,13 @@ def full_model(front: str) -> dict:
                 "down": dict(side, cullface="down"), "up": dict(side, cullface="up"),
                 "south": dict(side, cullface="south"), "west": dict(side, cullface="west"),
                 "east": dict(side, cullface="east")}},
-            {"from": [0, 0, 0], "to": [16, 16, 16], "shade": False, "light_emission": 15,
+            {"from": [0, 0, 0], "to": [16, 16, 16], "shade": False, **glow,
              "faces": {"north": {"texture": "#front", "cullface": "north"}}},
         ],
     }
 
 
-def flat_model(front: str) -> dict:
+def flat_model(front: str, glow: dict) -> dict:
     side = {"texture": "#side"}
     t = 16 - 2  # the panel occupies z 14..16 (the side it is mounted on)
     return {
@@ -92,7 +99,7 @@ def flat_model(front: str) -> dict:
             {"from": [0, 0, t], "to": [16, 16, 16], "faces": {
                 "down": dict(side), "up": dict(side), "west": dict(side), "east": dict(side),
                 "south": dict(side, cullface="south")}},
-            {"from": [0, 0, t], "to": [16, 16, 16], "shade": False, "light_emission": 15,
+            {"from": [0, 0, t], "to": [16, 16, 16], "shade": False, **glow,
              "faces": {"north": {"texture": "#front"}}},
         ],
     }
@@ -115,10 +122,29 @@ def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+def write_item_model(root: Path, block: str, style: str) -> None:
+    model = f"stockframe:block/{block}_0"
+    if style == "definition":
+        (root / "items").mkdir(parents=True, exist_ok=True)
+        write_json(root / "items" / f"{block}.json", {"model": {"type": "minecraft:model", "model": model}})
+    else:
+        (root / "models" / "item").mkdir(parents=True, exist_ok=True)
+        write_json(root / "models" / "item" / f"{block}.json", {"parent": model})
+
+
 def main() -> None:
-    TEXTURES.mkdir(parents=True, exist_ok=True)
-    MODELS.mkdir(parents=True, exist_ok=True)
-    BLOCKSTATES.mkdir(parents=True, exist_ok=True)
+    for version, (glow, item_style) in VERSIONS.items():
+        print(f"== {version}")
+        generate(REPO / version / "src" / "main" / "resources" / "assets" / "stockframe", glow, item_style)
+
+
+def generate(root: Path, glow: dict, item_style: str) -> None:
+    textures_dir = root / "textures" / "block"
+    models = root / "models" / "block"
+    blockstates = root / "blockstates"
+    textures_dir.mkdir(parents=True, exist_ok=True)
+    models.mkdir(parents=True, exist_ok=True)
+    blockstates.mkdir(parents=True, exist_ok=True)
 
     families = [
         # block id, front texture prefix, bezel colours, model builder, is flat
@@ -132,8 +158,8 @@ def main() -> None:
         variants = {}
         for mask in range(16):
             if front_prefix not in written_textures:
-                front_texture(mask, colors).save(TEXTURES / f"{front_prefix}_{mask}.png")
-            write_json(MODELS / f"{block}_{mask}.json", builder(f"stockframe:block/{front_prefix}_{mask}"))
+                front_texture(mask, colors).save(textures_dir / f"{front_prefix}_{mask}.png")
+            write_json(models / f"{block}_{mask}.json", builder(f"stockframe:block/{front_prefix}_{mask}", glow))
             if flat:
                 for orientation, (x, y) in FLAT_ROTATIONS.items():
                     variant = {"model": f"stockframe:block/{block}_{mask}"}
@@ -149,8 +175,9 @@ def main() -> None:
                         variant["y"] = y
                     variants[variant_key(dict(edge_keys(mask), facing=facing))] = variant
         written_textures.add(front_prefix)
-        write_json(BLOCKSTATES / f"{block}.json", {"variants": variants})
-        print(f"{block}: 16 models, {len(variants)} blockstate variants")
+        write_json(blockstates / f"{block}.json", {"variants": variants})
+        write_item_model(root, block, item_style)
+        print(f"{block}: 16 models, {len(variants)} blockstate variants, item model")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,33 @@
+package dev.kryptx.stockframe.client;
+
+import dev.kryptx.stockframe.StockFrame;
+import dev.kryptx.stockframe.ModRegistry;
+import dev.kryptx.stockframe.network.ModNetwork;
+import dev.kryptx.stockframe.notes.NoteInteractions;
+import net.minecraft.client.Minecraft;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+
+/** Client-only entry point: never loaded on a dedicated server. */
+@Mod(value = StockFrame.MODID, dist = Dist.CLIENT)
+public class StockFrameClient {
+
+    public StockFrameClient(IEventBus modEventBus, ModContainer container) {
+        modEventBus.addListener(StockFrameClient::registerRenderers);
+        // The server's "open the item-picking menu" packet (registered in ModNetwork; 1.21.1 has no client-only event).
+        ModNetwork.setOpenConfigHandler(payload -> Minecraft.getInstance().setScreen(new MonitorConfigScreen(payload)));
+        // A "Config" button in the Mods list, generated from the config spec.
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        // Clicks on note screens are decided here on the client (the layout needs the font).
+        NoteInteractions.setClientHandler(new ClientNoteInteractions());
+    }
+
+    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModRegistry.DISPLAY_MONITOR_BE.get(), DisplayMonitorRenderer::new);
+    }
+}

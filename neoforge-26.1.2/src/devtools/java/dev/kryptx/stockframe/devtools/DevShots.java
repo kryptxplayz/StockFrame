@@ -104,6 +104,14 @@ public final class DevShots {
             planned = true;
             mc.options.hideGui = true;
         }
+        // Scenes are built 40 blocks up and the player is teleported next to them: keep them flying (creative) so they
+        // never fall away from the scene. Set EVERY tick: the game turns flight off while the player stands on the
+        // ground (as they do before the first teleport). A fall also takes the player out of reach of the server's
+        // interaction checks (found on the first 1.21.1 run: the to-do click was silently refused).
+        if (mc.player.getAbilities().mayfly && !mc.player.getAbilities().flying) {
+            mc.player.getAbilities().flying = true;
+            mc.player.onUpdateAbilities(); // tells the server
+        }
         if (waitTicks > 0) {
             waitTicks--;
             return;

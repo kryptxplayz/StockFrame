@@ -1,0 +1,108 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'idea'
+}
+
+// Jar: stockframe-<mod version>+<minecraft version>.jar, so the two version folders never produce the same file name.
+version = "${mod_version}+${minecraft_version}"
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+sourceSets {
+    // The shared plain-Java code and its tests (../common), compiled into THIS version's jar and run against it.
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+    }
+    test {
+        java.srcDir rootProject.file('common/src/test/java')
+    }
+    // DEV ONLY: the screenshot harness (src/devtools). Not part of the jar task, so it never ships.
+    devtools {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    // 1.21.1 is obfuscated in production; Parchment gives the decompiled sources real parameter names.
+    parchment {
+        minecraftVersion = '1.21.1'
+        mappingsVersion = '2024.11.17'
+    }
+
+    addModdingDependenciesTo(sourceSets.devtools)
+    // Unit tests may use plain Minecraft value types (Direction, BlockPos) that need no running game.
+    addModdingDependenciesTo(sourceSets.test)
+
+    runs {
+        client {
+            client()
+        }
+        // gradlew :neoforge-1.21.1:runDevshot: opens (or first creates) the dev test world, builds a scene,
+        // screenshots to run/screenshots/, quits.
+        devshot {
+            client()
+            sourceSet = sourceSets.devtools
+            // Pick the scene with -Pscene=m2 (default: the newest scene).
+            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('e'))
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.devtools)
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Unit tests for the pure-Java rules (number styles, screen splitting): plain JUnit, no Minecraft needed.
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Dev runs only: Functional Storage (+ its library Titanium) so the dev client has a real Storage Controller to
+    // link to. The mod reads NeoForge's standard capabilities and has NO compile-time dependency on it. Never shipped.
+    runtimeOnly files(project.dev_functionalstorage_jar, project.dev_titanium_jar)
+    devtoolsRuntimeOnly files(project.dev_functionalstorage_jar, project.dev_titanium_jar)
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
