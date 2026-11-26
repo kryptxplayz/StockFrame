@@ -70,10 +70,13 @@ dependencies {
 
     // AE2 integration (phase B): compiled against the real AE2 jar, but OPTIONAL at runtime: the adapter is only
     // registered when AE2 is installed. AE2 needs GuideME to load. Both jars are dev-only, never shipped.
+    // -PnoAe2 leaves AE2 out of dev runs, to prove StockFrame still loads without it.
     compileOnly files(project.dev_ae2_jar)
     devtoolsCompileOnly files(project.dev_ae2_jar)
-    runtimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
-    devtoolsRuntimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
+    if (!providers.gradleProperty('noAe2').isPresent()) {
+        runtimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
+        devtoolsRuntimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
+    }
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
