@@ -15,5 +15,20 @@
   "screen.drawerscreen.status.out_of_range": "Out of range",
   "screen.drawerscreen.status.not_loaded": "Not loaded",
   "screen.drawerscreen.status.no_storage": "No storage",
-  "screen.drawerscreen.empty": "Empty"
+  "screen.drawerscreen.empty": "Empty",
+  "screen.drawerscreen.config.title": "Display Monitor",
+  "screen.drawerscreen.config.linked": "Linked to the storage at %s",
+  "screen.drawerscreen.config.not_linked": "Not linked. Use a Monitor Linker on this screen.",
+  "screen.drawerscreen.config.search": "Search...",
+  "screen.drawerscreen.config.source_storage": "Showing: in storage",
+  "screen.drawerscreen.config.source_all": "Showing: all items",
+  "screen.drawerscreen.config.on_screen": "On the screen (%s)",
+  "screen.drawerscreen.config.up": "Up",
+  "screen.drawerscreen.config.down": "Down",
+  "screen.drawerscreen.config.remove": "Remove",
+  "screen.drawerscreen.config.label": "Label (optional)",
+  "screen.drawerscreen.config.clear": "Clear all",
+  "screen.drawerscreen.config.auto_hint": "Nothing picked, so the screen shows everything, largest first. Click items on the left to choose exactly what it shows.",
+  "screen.drawerscreen.config.storage_empty": "The linked storage is empty or not linked. Switch to all items to pick ahead of time.",
+  "screen.drawerscreen.config.no_match": "No items match your search."
 }

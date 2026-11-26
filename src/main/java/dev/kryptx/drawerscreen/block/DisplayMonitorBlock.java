@@ -5,6 +5,10 @@ import dev.kryptx.drawerscreen.ModRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -83,6 +87,21 @@ public class DisplayMonitorBlock extends BaseEntityBlock {
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         MonitorGroups.afterRemoval(level, pos, state.getValue(FACING));
+    }
+
+    /**
+     * Empty hand: open the item-picking menu. Holding anything: do nothing here, so the held item acts normally (above
+     * all, a monitor in hand still places against this one, which is how walls get built).
+     */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!player.getMainHandItem().isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity monitor) {
+            monitor.openConfig(serverPlayer);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override

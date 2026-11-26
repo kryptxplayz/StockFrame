@@ -1,6 +1,7 @@
 package dev.kryptx.drawerscreen;
 
 import com.mojang.logging.LogUtils;
+import dev.kryptx.drawerscreen.network.ModNetwork;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -19,6 +20,7 @@ public class DrawerScreen {
     public DrawerScreen(IEventBus modEventBus) {
         ModRegistry.register(modEventBus);
         modEventBus.addListener(DrawerScreen::addToCreativeTabs);
+        modEventBus.addListener(ModNetwork::register);
     }
 
     private static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {

@@ -1,5 +1,6 @@
 package dev.kryptx.drawerscreen.block;
 
+import dev.kryptx.drawerscreen.storage.SelectedItem;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -21,7 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * the front). A connected cluster is split into rectangles greedily: take the top-left free monitor, extend right as far
  * as possible, then extend down while the whole row is free. A full rectangle therefore always becomes one screen, and
  * odd shapes (an L, a plus) become a few rectangles. Each rectangle's top-left monitor is its origin: it holds the
- * data and draws the whole screen.
+ * data and draws the whole screen. A screen keeps the link and item picks of its origin, or of its first configured
+ * member, so merging onto a configured screen keeps the setup and breaking a screen leaves every piece configured.
  */
 public final class MonitorGroups {
 
@@ -101,14 +103,17 @@ public final class MonitorGroups {
      */
     private static void formScreen(Level level, BlockPos origin, Direction facing, int width, int height) {
         Direction right = screenRight(facing);
-        List<DisplayMonitorBlockEntity> members = new ArrayList<>();
         BlockPos link = null;
+        List<SelectedItem> picks = List.of();
         for (int dy = 0; dy < height; dy++) {
             for (int dx = 0; dx < width; dx++) {
                 if (level.getBlockEntity(origin.relative(right, dx).below(dy)) instanceof DisplayMonitorBlockEntity monitor) {
-                    members.add(monitor);
+                    // Row-major from the origin, so the origin's own link and picks win when it has them.
                     if (link == null) {
                         link = monitor.getLinkedPos();
+                    }
+                    if (picks.isEmpty()) {
+                        picks = monitor.getSelection();
                     }
                 }
             }
@@ -130,7 +135,7 @@ public final class MonitorGroups {
                     level.setBlock(pos, connected, Block.UPDATE_CLIENTS);
                 }
                 if (level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity monitor) {
-                    monitor.joinScreen(dx, dy, width, height, link);
+                    monitor.joinScreen(dx, dy, width, height, link, picks);
                 }
             }
         }

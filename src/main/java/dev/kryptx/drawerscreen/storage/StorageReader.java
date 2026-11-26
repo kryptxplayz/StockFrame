@@ -38,10 +38,10 @@ public final class StorageReader {
     }
 
     /**
-     * Totals per item across every slot (one drawer can be several slots; the same item in several drawers is
-     * summed), largest first, capped at {@code max} rows. Item components are ignored: rows are per item type.
+     * Total amount per item type across every slot (one drawer can be several slots; the same item in several
+     * drawers is summed). Item components are ignored: totals are per item type.
      */
-    public static List<StockEntry> totals(ResourceHandler<ItemResource> handler, int max) {
+    public static Map<Item, Long> countAll(ResourceHandler<ItemResource> handler) {
         Map<Item, Long> totals = new HashMap<>();
         int size = handler.size();
         for (int index = 0; index < size; index++) {
@@ -54,8 +54,13 @@ public final class StorageReader {
                 totals.merge(resource.getItem(), amount, Long::sum);
             }
         }
+        return totals;
+    }
+
+    /** Every item in the storage as rows, largest first (ties by item id), capped at {@code max}. */
+    public static List<StockEntry> totals(ResourceHandler<ItemResource> handler, int max) {
         Comparator<StockEntry> largestFirst = Comparator.comparingLong(StockEntry::count).reversed();
-        return totals.entrySet().stream()
+        return countAll(handler).entrySet().stream()
                 .map(entry -> new StockEntry(BuiltInRegistries.ITEM.getKey(entry.getKey()), entry.getValue()))
                 .sorted(largestFirst.thenComparing(entry -> entry.item().toString()))
                 .limit(max)

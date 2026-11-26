@@ -145,7 +145,9 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             scale = MIN_SCALE;
             columns = Math.max(1, Math.min(MAX_COLUMNS, (int) ((areaWidth + COLUMN_GAP) / (rowUnits * scale + COLUMN_GAP))));
         }
-        int rowsFit = Math.max(1, (int) (areaHeight / (ROW_HEIGHT * scale)));
+        // The epsilon matters: when the scale was chosen so the rows fill the height exactly, float rounding gives
+        // 8.9999995 rows and the last row (found missing in a screenshot) would be dropped.
+        int rowsFit = Math.max(1, (int) Math.floor(areaHeight / (ROW_HEIGHT * scale) + 1e-3F));
         int rowsPerColumn = Math.min(rowsFit, (count + columns - 1) / columns);
         float columnWidthUnits = (areaWidth - (columns - 1) * COLUMN_GAP) / columns / scale;
         float columnStepUnits = columnWidthUnits + COLUMN_GAP / scale;
@@ -198,7 +200,11 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         return cut.stripTrailing() + "..";
     }
 
+    /** The player's custom label if they set one, otherwise the item's name in this player's language. */
     private static String displayName(StockEntry entry) {
+        if (!entry.label().isBlank()) {
+            return entry.label();
+        }
         return new ItemStack(BuiltInRegistries.ITEM.getValue(entry.item())).getHoverName().getString();
     }
 

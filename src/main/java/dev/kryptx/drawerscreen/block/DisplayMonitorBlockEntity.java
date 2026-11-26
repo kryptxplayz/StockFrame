@@ -1,17 +1,24 @@
 package dev.kryptx.drawerscreen.block;
 
 import dev.kryptx.drawerscreen.ModRegistry;
+import dev.kryptx.drawerscreen.network.OpenMonitorConfigPayload;
+import dev.kryptx.drawerscreen.storage.SelectedItem;
 import dev.kryptx.drawerscreen.storage.StockEntry;
 import dev.kryptx.drawerscreen.storage.StorageReader;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -19,14 +26,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /**
  * One monitor block. Every monitor knows its place in its screen (column, row, screen width and height) and keeps a
- * copy of the screen's link, so a screen broken in two leaves both halves linked. Only the screen's top-left monitor
- * (the origin) reads storage and holds the rows: at most once a second, staggered so a wall of screens does not all
- * read on the same tick, and it only sends an update when something changed.
+ * copy of the screen's link and item picks, so a screen broken in two leaves both halves configured. Only the screen's
+ * top-left monitor (the origin) reads storage and holds the rows: at most once a second, staggered so a wall of
+ * screens does not all read on the same tick, and it only sends an update when something changed.
+ *
+ * <p>Two display modes: no picks = every item, largest first; picks = exactly those items in the chosen order with
+ * their labels, including items the storage currently has none of (shown as 0).
  */
 public class DisplayMonitorBlockEntity extends BlockEntity {
 
@@ -57,6 +68,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
     }
 
     private BlockPos linkedPos;
+    private List<SelectedItem> selection = List.of();
     private Status status = Status.NOT_LINKED;
     private List<StockEntry> entries = List.of();
 
@@ -77,12 +89,13 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
     }
 
     /** Called by {@link MonitorGroups} when screens are (re)formed. Server side. */
-    void joinScreen(int column, int row, int width, int height, BlockPos link) {
+    void joinScreen(int column, int row, int width, int height, BlockPos link, List<SelectedItem> picks) {
         this.column = column;
         this.row = row;
         this.screenWidth = width;
         this.screenHeight = height;
         this.linkedPos = link;
+        this.selection = picks;
         if (level == null) {
             return;
         }
@@ -97,22 +110,35 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     /** Links the whole screen this monitor belongs to, whichever monitor was clicked. Server side. */
     public void linkScreen(BlockPos target) {
-        if (level == null || level.isClientSide()) {
-            return;
-        }
-        Direction right = MonitorGroups.screenRight(facing());
-        BlockPos origin = originPos();
-        for (int dy = 0; dy < screenHeight; dy++) {
-            for (int dx = 0; dx < screenWidth; dx++) {
-                if (level.getBlockEntity(origin.relative(right, dx).below(dy)) instanceof DisplayMonitorBlockEntity member) {
-                    member.linkedPos = target.immutable();
-                    member.setChanged();
-                }
+        BlockPos link = target.immutable();
+        forEachMember(member -> member.linkedPos = link);
+        refreshOrigin();
+    }
+
+    /** Sets the item picks of the whole screen (already validated by the network handler). Server side. */
+    public void configureScreen(List<SelectedItem> picks) {
+        List<SelectedItem> copy = List.copyOf(picks);
+        forEachMember(member -> member.selection = copy);
+        refreshOrigin();
+    }
+
+    /** Sends {@code player} the item-picking menu for this monitor's screen. Server side. */
+    public void openConfig(ServerPlayer player) {
+        DisplayMonitorBlockEntity origin = originMonitor();
+        List<StockEntry> available = List.of();
+        if (origin.linkedPos != null && level != null && level.isLoaded(origin.linkedPos)
+                && origin.linkedPos.closerThan(origin.worldPosition, RANGE)) {
+            ResourceHandler<ItemResource> handler = StorageReader.find(level, origin.linkedPos);
+            if (handler != null) {
+                available = StorageReader.totals(handler, OpenMonitorConfigPayload.MAX_AVAILABLE);
             }
         }
-        if (level.getBlockEntity(origin) instanceof DisplayMonitorBlockEntity originMonitor) {
-            originMonitor.refresh(level, true);
-        }
+        PacketDistributor.sendToPlayer(player, new OpenMonitorConfigPayload(
+                origin.worldPosition,
+                origin.linkedPos != null,
+                origin.linkedPos != null ? origin.linkedPos : BlockPos.ZERO,
+                available,
+                origin.selection));
     }
 
     public boolean isOrigin() {
@@ -121,6 +147,10 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     public BlockPos getLinkedPos() {
         return linkedPos;
+    }
+
+    public List<SelectedItem> getSelection() {
+        return selection;
     }
 
     public Status getStatus() {
@@ -157,6 +187,35 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         return worldPosition.relative(MonitorGroups.screenRight(facing()), -column).above(row);
     }
 
+    private DisplayMonitorBlockEntity originMonitor() {
+        if (level != null && level.getBlockEntity(originPos()) instanceof DisplayMonitorBlockEntity origin) {
+            return origin;
+        }
+        return this;
+    }
+
+    private void forEachMember(Consumer<DisplayMonitorBlockEntity> action) {
+        if (level == null || level.isClientSide()) {
+            return;
+        }
+        Direction right = MonitorGroups.screenRight(facing());
+        BlockPos origin = originPos();
+        for (int dy = 0; dy < screenHeight; dy++) {
+            for (int dx = 0; dx < screenWidth; dx++) {
+                if (level.getBlockEntity(origin.relative(right, dx).below(dy)) instanceof DisplayMonitorBlockEntity member) {
+                    action.accept(member);
+                    member.setChanged();
+                }
+            }
+        }
+    }
+
+    private void refreshOrigin() {
+        if (level != null && !level.isClientSide()) {
+            originMonitor().refresh(level, true);
+        }
+    }
+
     private void refresh(Level level, boolean forceSync) {
         Status newStatus;
         List<StockEntry> newEntries = List.of();
@@ -172,7 +231,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
                 newStatus = Status.NO_STORAGE;
             } else {
                 newStatus = Status.OK;
-                newEntries = StorageReader.totals(handler, MAX_ENTRIES);
+                newEntries = selection.isEmpty() ? StorageReader.totals(handler, MAX_ENTRIES) : picked(handler);
             }
         }
         if (forceSync || newStatus != status || !newEntries.equals(entries)) {
@@ -180,6 +239,16 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
             entries = newEntries;
             sync();
         }
+    }
+
+    /** The picked items in the chosen order, with labels; items the storage has none of show as 0. */
+    private List<StockEntry> picked(ResourceHandler<ItemResource> handler) {
+        Map<Item, Long> counts = StorageReader.countAll(handler);
+        return selection.stream()
+                .limit(MAX_ENTRIES)
+                .map(pick -> new StockEntry(
+                        pick.item(), counts.getOrDefault(BuiltInRegistries.ITEM.getValue(pick.item()), 0L), pick.label()))
+                .toList();
     }
 
     private void sync() {
@@ -195,6 +264,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         if (linkedPos != null) {
             output.store("Linked", BlockPos.CODEC, linkedPos);
         }
+        output.store("Selection", SelectedItem.LIST_CODEC, selection);
         output.putString("Status", status.name());
         output.store("Entries", StockEntry.LIST_CODEC, entries);
         output.putInt("Column", column);
@@ -209,9 +279,10 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         linkedPos = input.read("Linked", BlockPos.CODEC).orElse(null);
         status = Status.parse(input.getStringOr("Status", Status.NOT_LINKED.name()));
         entries = input.read("Entries", StockEntry.LIST_CODEC).orElse(List.of());
-        // Keep the current screen layout when a field is absent. Partial data (a /setblock or /fill with only a link,
-        // a schematic tool, another mod) is loaded AFTER the block was placed and grouped; defaulting would reset this
-        // monitor into a stray 1x1 screen drawn over its real screen.
+        // Keep the current value when a field is absent. Partial data (a /setblock or /fill with only a link, a
+        // schematic tool, another mod) is loaded AFTER the block was placed and grouped; defaulting would reset this
+        // monitor into a stray 1x1 screen drawn over its real screen, or wipe the screen's picks.
+        input.read("Selection", SelectedItem.LIST_CODEC).ifPresent(value -> selection = List.copyOf(value));
         input.getInt("Column").ifPresent(value -> column = value);
         input.getInt("Row").ifPresent(value -> row = value);
         input.getInt("Width").ifPresent(value -> screenWidth = Math.max(1, value));
