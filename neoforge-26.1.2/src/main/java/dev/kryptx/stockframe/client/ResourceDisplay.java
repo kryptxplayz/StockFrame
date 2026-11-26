@@ -1,6 +1,7 @@
 package dev.kryptx.stockframe.client;
 
 import dev.kryptx.stockframe.storage.ResourceKind;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -16,6 +17,9 @@ public final class ResourceDisplay {
     private static final int ITEM_AMOUNT_COLOR = 0xFF5CE1E6;
     private static final int FLUID_AMOUNT_COLOR = 0xFF7FB8FF;
     private static final int ENERGY_AMOUNT_COLOR = 0xFFFFD166;
+    private static final int CHEMICAL_AMOUNT_COLOR = 0xFF9BE08A;
+    /** Menu icon for chemicals: Mekanism's Basic Chemical Tank (a glass bottle if that item is missing). */
+    private static final Identifier CHEMICAL_ICON = Identifier.fromNamespaceAndPath("mekanism", "basic_chemical_tank");
 
     private ResourceDisplay() {}
 
@@ -24,7 +28,26 @@ public final class ResourceDisplay {
             case ITEM -> new ItemStack(BuiltInRegistries.ITEM.getValue(id)).getHoverName().getString();
             case FLUID -> FluidResource.of(BuiltInRegistries.FLUID.getValue(id)).getHoverName().getString();
             case ENERGY -> Component.translatable("screen.stockframe.energy").getString();
+            case CHEMICAL -> chemicalName(id);
         };
+    }
+
+    /**
+     * A chemical's name from Mekanism's own translation ("chemical.mekanism.hydrogen" = "Hydrogen"), so no Mekanism
+     * class is needed; without a translation, the id's path in title case.
+     */
+    private static String chemicalName(Identifier id) {
+        String key = "chemical." + id.getNamespace() + "." + id.getPath();
+        if (I18n.exists(key)) {
+            return I18n.get(key);
+        }
+        StringBuilder name = new StringBuilder();
+        for (String word : id.getPath().split("_")) {
+            if (!word.isEmpty()) {
+                name.append(name.isEmpty() ? "" : " ").append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+            }
+        }
+        return name.toString();
     }
 
     /** The icon in the menu: the item itself, a fluid's bucket (a plain bucket if it has none), redstone for energy. */
@@ -37,6 +60,10 @@ public final class ResourceDisplay {
                 yield new ItemStack(bucket == Items.AIR ? Items.BUCKET : bucket);
             }
             case ENERGY -> new ItemStack(Items.REDSTONE);
+            case CHEMICAL -> {
+                Item tank = BuiltInRegistries.ITEM.getValue(CHEMICAL_ICON);
+                yield new ItemStack(tank == Items.AIR ? Items.GLASS_BOTTLE : tank);
+            }
         };
     }
 
@@ -46,6 +73,7 @@ public final class ResourceDisplay {
             case ITEM -> ITEM_AMOUNT_COLOR;
             case FLUID -> FLUID_AMOUNT_COLOR;
             case ENERGY -> ENERGY_AMOUNT_COLOR;
+            case CHEMICAL -> CHEMICAL_AMOUNT_COLOR;
         };
     }
 }

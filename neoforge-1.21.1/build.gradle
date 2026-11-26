@@ -96,6 +96,14 @@ dependencies {
         runtimeOnly files(project.dev_rs_jar)
         devtoolsRuntimeOnly files(project.dev_rs_jar)
     }
+
+    // Mekanism integration (phase F3, chemicals): same pattern. -PnoMek leaves it out of dev runs.
+    compileOnly files(project.dev_mekanism_jar)
+    devtoolsCompileOnly files(project.dev_mekanism_jar)
+    if (!providers.gradleProperty('noMek').isPresent()) {
+        runtimeOnly files(project.dev_mekanism_jar)
+        devtoolsRuntimeOnly files(project.dev_mekanism_jar)
+    }
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

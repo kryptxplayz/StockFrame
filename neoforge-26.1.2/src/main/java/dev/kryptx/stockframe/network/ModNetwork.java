@@ -23,7 +23,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "2";
+    // 3: CHEMICAL appended to ResourceKind (packets carry its ordinal). A mismatched client is refused, not confused.
+    private static final String PROTOCOL_VERSION = "3";
 
     private ModNetwork() {}
 
@@ -106,6 +107,7 @@ public final class ModNetwork {
             case ITEM -> BuiltInRegistries.ITEM.containsKey(id) && BuiltInRegistries.ITEM.getValue(id) != Items.AIR;
             case FLUID -> BuiltInRegistries.FLUID.containsKey(id) && BuiltInRegistries.FLUID.getValue(id) != Fluids.EMPTY;
             case ENERGY -> StorageReader.ENERGY_ID.equals(id);
+            case CHEMICAL -> StorageReader.isChemical(id);
         };
     }
 }

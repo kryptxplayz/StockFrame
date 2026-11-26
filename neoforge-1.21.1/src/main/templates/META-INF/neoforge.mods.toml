@@ -41,3 +41,10 @@ signs and to-do lists.
     versionRange="*"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="mekanism"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

@@ -7,6 +7,31 @@ import org.junit.jupiter.api.Test;
 class ResourceKindTest {
 
     @Test
+    void chemicalsAreInMillibucketsLikeFluids() {
+        assertEquals("64000 mB", ResourceKind.CHEMICAL.formatAmount(CountStyle.EXACT, 64_000, 0));
+        assertEquals("64K mB", ResourceKind.CHEMICAL.formatAmount(CountStyle.SHORT, 64_000, 0));
+        // A tank capacity is not shown: only energy has one meaningful capacity per storage.
+        assertEquals("64,000 mB", ResourceKind.CHEMICAL.formatAmount(CountStyle.GROUPED, 64_000, 128_000));
+    }
+
+    @Test
+    void displayOrderIsEnergyFluidsChemicalsItems() {
+        java.util.List<ResourceKind> sorted = new java.util.ArrayList<>(java.util.List.of(ResourceKind.values()));
+        sorted.sort(java.util.Comparator.comparingInt(ResourceKind::displayOrder));
+        assertEquals(java.util.List.of(ResourceKind.ENERGY, ResourceKind.FLUID, ResourceKind.CHEMICAL, ResourceKind.ITEM), sorted);
+    }
+
+    @Test
+    void newKindsAreAppendedSoOrdinalsNeverMove() {
+        // Packets send the ordinal: moving an existing kind would turn one client's fluids into another's energy.
+        assertEquals(0, ResourceKind.ENERGY.ordinal());
+        assertEquals(1, ResourceKind.FLUID.ordinal());
+        assertEquals(2, ResourceKind.ITEM.ordinal());
+        assertEquals(3, ResourceKind.CHEMICAL.ordinal());
+        assertEquals(ResourceKind.CHEMICAL, ResourceKind.parse("CHEMICAL"));
+    }
+
+    @Test
     void itemsHaveNoUnit() {
         assertEquals("5048", ResourceKind.ITEM.formatAmount(CountStyle.EXACT, 5048, 0));
         assertEquals("5,048", ResourceKind.ITEM.formatAmount(CountStyle.GROUPED, 5048, 0));
@@ -42,14 +67,7 @@ class ResourceKindTest {
     @Test
     void parseFallsBackToItem() {
         assertEquals(ResourceKind.FLUID, ResourceKind.parse("FLUID"));
-        assertEquals(ResourceKind.ITEM, ResourceKind.parse("CHEMICAL")); // not added yet
+        assertEquals(ResourceKind.ITEM, ResourceKind.parse("NOT_A_KIND")); // e.g. a save from a newer version
         assertEquals(ResourceKind.ITEM, ResourceKind.parse(""));
-    }
-
-    @Test
-    void displayOrderIsEnergyFluidsItems() {
-        assertEquals(0, ResourceKind.ENERGY.ordinal());
-        assertEquals(1, ResourceKind.FLUID.ordinal());
-        assertEquals(2, ResourceKind.ITEM.ordinal());
     }
 }

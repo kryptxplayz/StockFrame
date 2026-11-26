@@ -182,6 +182,13 @@ public final class DevShots {
                     LOG.warn("[devshot] scene 'b' needs AE2, which is not loaded");
                 }
             }
+            case "f3" -> {
+                if (ModList.get().isLoaded("mekanism")) {
+                    DevMekanismScene.plan(this, player); // the only reference; DevMekanismScene holds every Mekanism type
+                } else {
+                    LOG.warn("[devshot] scene 'f3' needs Mekanism, which is not loaded");
+                }
+            }
             case "c" -> {
                 if (ModList.get().isLoaded("refinedstorage")) {
                     DevRsScene.plan(this, player); // the only reference; DevRsScene holds every RS type
@@ -726,6 +733,44 @@ public final class DevShots {
         steps.add(new Wait(40));
         steps.add(new Quit());
         LOG.info("[devshot] planned {} steps around {}", steps.size(), player);
+    }
+
+    /** Opens the item-picking menu of the screen whose top-left block is {@code origin}, via the real server path. */
+    void openMenu(BlockPos origin) {
+        steps.add(new Action(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            MinecraftServer server = mc.getSingleplayerServer();
+            ServerPlayer serverPlayer = server.getPlayerList().getPlayer(mc.player.getUUID());
+            server.execute(() -> {
+                if (serverPlayer.level().getBlockEntity(origin) instanceof DisplayMonitorBlockEntity screen) {
+                    screen.openConfig(serverPlayer);
+                }
+            });
+        }));
+    }
+
+    /** Puts {@code text} in the open menu's search box (its first text box). */
+    void searchMenu(String text) {
+        steps.add(new Action(() -> {
+            Screen screen = Minecraft.getInstance().screen;
+            if (screen != null) {
+                for (var child : screen.children()) {
+                    if (child instanceof EditBox box) {
+                        box.setValue(text);
+                        break;
+                    }
+                }
+            }
+        }));
+    }
+
+    /** A real click on the open screen's widget labelled {@code key}, in step order. */
+    void click(String key) {
+        steps.add(new Action(() -> clickWidget(key)));
+    }
+
+    void closeScreen() {
+        steps.add(new Action(() -> Minecraft.getInstance().setScreen(null)));
     }
 
     void pause(int ticks) {

@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -33,16 +35,50 @@ public final class StorageReader {
     /** Network adapters (AE2, Refined Storage...), registered at startup only for installed mods. */
     private static final List<NetworkAdapter> ADAPTERS = new CopyOnWriteArrayList<>();
 
+    /** Extra-resource readers (Mekanism chemicals...), merged into the standard reading; installed mods only. */
+    private static final List<ResourceContributor> CONTRIBUTORS = new CopyOnWriteArrayList<>();
+
+    /**
+     * Mekanism's chemical registry, found BY NAME so that validating, naming and listing chemicals needs no Mekanism
+     * class (null without Mekanism, so always on 26.1.2, where Mekanism does not exist).
+     */
+    public static final ResourceLocation CHEMICAL_REGISTRY_ID = ResourceLocation.fromNamespaceAndPath("mekanism", "chemical");
+    private static final ResourceLocation EMPTY_CHEMICAL_ID = ResourceLocation.fromNamespaceAndPath("mekanism", "empty");
+
     private StorageReader() {}
 
     public static void registerAdapter(NetworkAdapter adapter) {
         ADAPTERS.add(adapter);
     }
 
+    public static void registerContributor(ResourceContributor contributor) {
+        CONTRIBUTORS.add(contributor);
+    }
+
+    /** True for a real (non-empty) Mekanism chemical id; false without Mekanism. */
+    public static boolean isChemical(ResourceLocation id) {
+        Registry<?> registry = BuiltInRegistries.REGISTRY.get(CHEMICAL_REGISTRY_ID);
+        return registry != null && !EMPTY_CHEMICAL_ID.equals(id) && registry.containsKey(id);
+    }
+
+    /** Every chemical id, for the menu's "everything" list (empty without Mekanism). */
+    public static List<ResourceLocation> chemicalIds() {
+        Registry<?> registry = BuiltInRegistries.REGISTRY.get(CHEMICAL_REGISTRY_ID);
+        if (registry == null) {
+            return List.of();
+        }
+        return registry.keySet().stream().filter(id -> !EMPTY_CHEMICAL_ID.equals(id)).toList();
+    }
+
     /** True if the block is part of a known network or exposes items, fluids or energy: what the Linker accepts. */
     public static boolean hasAnyStorage(Level level, BlockPos pos) {
         for (NetworkAdapter adapter : ADAPTERS) {
             if (adapter.handles(level, pos)) {
+                return true;
+            }
+        }
+        for (ResourceContributor contributor : CONTRIBUTORS) {
+            if (contributor.handles(level, pos)) {
                 return true;
             }
         }
@@ -64,15 +100,21 @@ public final class StorageReader {
         IItemHandler items = find(Capabilities.ItemHandler.BLOCK, level, pos);
         IFluidHandler fluids = find(Capabilities.FluidHandler.BLOCK, level, pos);
         IEnergyStorage energy = find(Capabilities.EnergyStorage.BLOCK, level, pos);
-        if (items == null && fluids == null && energy == null) {
-            return null;
-        }
-        return new StorageSnapshot(
+        StorageSnapshot snapshot = items == null && fluids == null && energy == null ? null : new StorageSnapshot(
                 items == null ? Map.of() : itemTotals(items),
                 fluids == null ? Map.of() : fluidTotals(fluids),
                 energy != null,
                 energy == null ? 0 : energy.getEnergyStored(),
                 energy == null ? 0 : energy.getMaxEnergyStored());
+        for (ResourceContributor contributor : CONTRIBUTORS) {
+            if (contributor.handles(level, pos)) {
+                StorageSnapshot extra = contributor.read(level, pos);
+                if (extra != null) {
+                    snapshot = snapshot == null ? extra : snapshot.merge(extra);
+                }
+            }
+        }
+        return snapshot;
     }
 
     /** The unsided view first, then each face; null if the block has none. */

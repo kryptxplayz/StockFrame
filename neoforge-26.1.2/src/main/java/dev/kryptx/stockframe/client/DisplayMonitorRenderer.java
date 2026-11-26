@@ -96,9 +96,9 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             order.add(i);
         }
         if (monitor.getSelection().isEmpty()) {
-            // Auto mode: energy, then fluids, then items; each largest first; equal amounts alphabetically in THIS
+            // Auto mode: energy, fluids, chemicals, items; each largest first; equal amounts alphabetically in THIS
             // player's language (the server only knows ids, so it cannot do this part).
-            order.sort(Comparator.<Integer>comparingInt(i -> entries.get(i).kind().ordinal())
+            order.sort(Comparator.<Integer>comparingInt(i -> entries.get(i).kind().displayOrder())
                     .thenComparingLong(i -> -entries.get(i).amount())
                     .thenComparing(i -> names.get(i), String.CASE_INSENSITIVE_ORDER));
         }

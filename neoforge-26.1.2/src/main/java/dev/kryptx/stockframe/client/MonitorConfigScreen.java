@@ -388,7 +388,7 @@ public class MonitorConfigScreen extends Screen {
     }
 
     /**
-     * Energy, every source fluid and every item in the game (built once, each group sorted by name), marked with the
+     * Energy, every source fluid, every Mekanism chemical and every item in the game (built once, each group sorted by name), marked with the
      * storage amount where the linked storage has some. This is how a player picks something before it is produced.
      */
     private List<Candidate> everything() {
@@ -403,6 +403,12 @@ public class MonitorConfigScreen extends Screen {
             }
             fluids.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
             all.addAll(fluids);
+            List<Candidate> chemicals = new ArrayList<>();
+            for (var id : StorageReader.chemicalIds()) { // Mekanism only; empty otherwise
+                chemicals.add(candidate(ResourceKind.CHEMICAL, id));
+            }
+            chemicals.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+            all.addAll(chemicals);
             List<Candidate> items = new ArrayList<>();
             for (Item item : BuiltInRegistries.ITEM) {
                 if (item != Items.AIR) {

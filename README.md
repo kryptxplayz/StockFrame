@@ -8,7 +8,7 @@ floors and ceilings; Note Screens hold signs and to-do lists.
 | Minecraft | NeoForge | Folder | Status |
 | --- | --- | --- | --- |
 | 26.1.2 (FTB Evolution 2) | 26.1.2.126 | `neoforge-26.1.2/` | Phases A-E done; AE2 + Refined Storage |
-| 1.21.1 | 21.1.251 | `neoforge-1.21.1/` | Port done; AE2 + Refined Storage; Mekanism chemicals and Ars source next |
+| 1.21.1 | 21.1.251 | `neoforge-1.21.1/` | Port done; AE2 + Refined Storage; Mekanism chemicals; Ars source next |
 
 Shared plain-Java code lives in `common/` and is compiled into both. Build both: `gradlew build`.
 

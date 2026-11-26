@@ -3,19 +3,27 @@ package dev.kryptx.stockframe.storage;
 /**
  * What a screen row counts. Pure Java (no Minecraft classes) so amount formatting is unit-tested directly.
  *
- * <p>The declaration order is the display order in auto mode: energy first, then fluids, then items. Later phases add
- * CHEMICAL (Mekanism) and SOURCE (Ars Nouveau); append them, never reorder (saved data uses the name, packets the
- * ordinal).
+ * <p>New kinds are APPENDED, never inserted or reordered: saved data uses the name, packets the ordinal. The order on
+ * screen (auto mode) is {@link #displayOrder()}: energy, fluids, chemicals, items. SOURCE (Ars Nouveau) comes next.
  */
 public enum ResourceKind {
-    ENERGY(" FE"),
-    FLUID(" mB"),
-    ITEM("");
+    ENERGY(" FE", 0),
+    FLUID(" mB", 1),
+    ITEM("", 3),
+    /** Mekanism chemicals (gases, infusions, pigments, slurries), counted in mB like fluids. 1.21.1 only. */
+    CHEMICAL(" mB", 2);
 
     private final String unit;
+    private final int displayOrder;
 
-    ResourceKind(String unit) {
+    ResourceKind(String unit, int displayOrder) {
         this.unit = unit;
+        this.displayOrder = displayOrder;
+    }
+
+    /** Where rows of this kind go in auto mode: lower first (energy, fluids, chemicals, items). */
+    public int displayOrder() {
+        return displayOrder;
     }
 
     /**
