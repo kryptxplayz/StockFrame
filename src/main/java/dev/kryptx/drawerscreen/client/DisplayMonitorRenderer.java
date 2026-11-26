@@ -2,7 +2,6 @@ package dev.kryptx.drawerscreen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.kryptx.drawerscreen.block.DisplayMonitorBlock;
 import dev.kryptx.drawerscreen.block.DisplayMonitorBlockEntity;
 import dev.kryptx.drawerscreen.storage.StockEntry;
 import java.util.Locale;
@@ -17,24 +16,35 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Draws "item name ... amount" rows on the monitor's front face, full-bright so the screen reads in the dark.
- * Milestone 1: one block = one screen with a fixed number of rows. Merged screens come in milestone 2.
+ * Draws a whole screen from its top-left (origin) monitor; the other monitors of the screen draw nothing.
+ *
+ * <p>Auto-layout: the text is made as large as possible while every row still fits, spilling into up to
+ * {@link #MAX_COLUMNS} columns on wide screens. If even the smallest text cannot fit everything, it shows as many rows
+ * as fit and shortens long names. Text is full-bright so the screen reads in the dark.
  */
 public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonitorBlockEntity, DisplayMonitorRenderState> {
 
     /** Packed light for "fully lit" (block 15, sky 15), the same value glowing sign text uses. */
     private static final int FULL_BRIGHT = 15728880;
-    private static final int ROWS = 8;
     /** Font units per row: the 9-unit font line plus 1 unit of spacing. */
     private static final int ROW_HEIGHT = 10;
-    /** Part of the face the text may use; the rest is the bezel in the block texture. */
-    private static final float SCREEN_SIZE = 14F / 16F;
+    /** Bezel width in blocks (1 pixel of the 16x16 texture) around the outside of a screen. */
+    private static final float BEZEL = 1F / 16F;
     /** Pushes the text just off the face so it never z-fights with the block texture. */
     private static final float FACE_OFFSET = 0.0025F;
+    /** Smallest text: 8 rows on a single block (the milestone 1 size). Largest: rows about half a block tall. */
+    private static final float MIN_SCALE = (14F / 16F) / (8 * ROW_HEIGHT);
+    private static final float MAX_SCALE = 0.045F;
+    private static final int MAX_COLUMNS = 4;
+    /** Font units between a name and its amount, and padding inside each column. */
+    private static final int NAME_GAP = 6;
     private static final int PADDING = 2;
+    /** Space between columns, in blocks. */
+    private static final float COLUMN_GAP = 0.25F;
 
     private static final int NAME_COLOR = 0xFFD8DEE9;
     private static final int COUNT_COLOR = 0xFF5CE1E6;
@@ -59,53 +69,120 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             Vec3 cameraPosition,
             ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(monitor, state, partialTicks, cameraPosition, breakProgress);
-        state.facing = monitor.getBlockState().getValue(DisplayMonitorBlock.FACING);
+        state.facing = monitor.facing();
+        state.origin = monitor.isOrigin();
+        state.screenWidth = monitor.getScreenWidth();
+        state.screenHeight = monitor.getScreenHeight();
         state.status = monitor.getStatus();
-        state.rows = monitor.getEntries().stream()
-                .limit(ROWS)
-                .map(entry -> new DisplayMonitorRenderState.Row(displayName(entry), formatCount(entry.count())))
-                .toList();
+        state.rows = state.origin
+                ? monitor.getEntries().stream()
+                        .map(entry -> new DisplayMonitorRenderState.Row(displayName(entry), formatCount(entry.count())))
+                        .toList()
+                : java.util.List.of();
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(DisplayMonitorBlockEntity monitor) {
+        return monitor.screenBounds();
+    }
+
+    @Override
+    public int getViewDistance() {
+        return 96;
     }
 
     @Override
     public void submit(
             DisplayMonitorRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        float scale = SCREEN_SIZE / (ROWS * ROW_HEIGHT);
-        int width = Math.round(SCREEN_SIZE / scale);
-        int height = ROWS * ROW_HEIGHT;
+        if (!state.origin) {
+            return;
+        }
+        float areaWidth = state.screenWidth - 2 * BEZEL;
+        float areaHeight = state.screenHeight - 2 * BEZEL;
 
         poseStack.pushPose();
-        // Block centre -> turn so local +Z is the front face -> step onto the face -> top-left of the screen area.
+        // Origin block centre -> turn so local +X is screen-right and +Z the front -> top-left of the whole screen.
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(Axis.YP.rotationDegrees(-state.facing.toYRot()));
-        poseStack.translate(-SCREEN_SIZE / 2F, SCREEN_SIZE / 2F, 0.5F + FACE_OFFSET);
-        poseStack.scale(scale, -scale, scale);
+        poseStack.translate(-0.5F + BEZEL, 0.5F - BEZEL, 0.5F + FACE_OFFSET);
 
         if (state.status != DisplayMonitorBlockEntity.Status.OK) {
-            drawCentered(collector, poseStack, Component.translatable(state.status.translationKey()), width, height);
+            drawMessage(collector, poseStack, Component.translatable(state.status.translationKey()), areaWidth, areaHeight);
         } else if (state.rows.isEmpty()) {
-            drawCentered(collector, poseStack, Component.translatable("screen.drawerscreen.empty"), width, height);
+            drawMessage(collector, poseStack, Component.translatable("screen.drawerscreen.empty"), areaWidth, areaHeight);
         } else {
-            for (int i = 0; i < state.rows.size(); i++) {
-                drawRow(collector, poseStack, state.rows.get(i), i * ROW_HEIGHT + 1, width);
-            }
+            drawRows(collector, poseStack, state, areaWidth, areaHeight);
         }
         poseStack.popPose();
     }
 
-    private void drawRow(SubmitNodeCollector collector, PoseStack poseStack, DisplayMonitorRenderState.Row row, int y, int width) {
-        int countWidth = font.width(row.count());
-        int countX = width - PADDING - countWidth;
-        String name = fit(row.name(), countX - PADDING - 4);
-        text(collector, poseStack, PADDING, y, FormattedCharSequence.forward(name, Style.EMPTY), NAME_COLOR);
-        text(collector, poseStack, countX, y, FormattedCharSequence.forward(row.count(), Style.EMPTY), COUNT_COLOR);
+    private void drawRows(
+            SubmitNodeCollector collector, PoseStack poseStack, DisplayMonitorRenderState state, float areaWidth, float areaHeight) {
+        int count = state.rows.size();
+        int nameWidth = 0;
+        int amountWidth = 0;
+        for (DisplayMonitorRenderState.Row row : state.rows) {
+            nameWidth = Math.max(nameWidth, font.width(row.name()));
+            amountWidth = Math.max(amountWidth, font.width(row.count()));
+        }
+        int rowUnits = PADDING + nameWidth + NAME_GAP + amountWidth + PADDING;
+
+        // Pick the column count that allows the biggest text with every row visible.
+        float scale = 0;
+        int columns = 1;
+        for (int c = 1; c <= MAX_COLUMNS; c++) {
+            int rowsPerColumn = (count + c - 1) / c;
+            float byHeight = areaHeight / (rowsPerColumn * ROW_HEIGHT);
+            float byWidth = (areaWidth - (c - 1) * COLUMN_GAP) / (c * rowUnits);
+            float candidate = Math.min(Math.min(byHeight, byWidth), MAX_SCALE);
+            if (candidate > scale + 1e-6F) {
+                scale = candidate;
+                columns = c;
+            }
+        }
+        if (scale < MIN_SCALE) {
+            // Everything cannot fit legibly: use the smallest text, as many columns as fit, and shorten names.
+            scale = MIN_SCALE;
+            columns = Math.max(1, Math.min(MAX_COLUMNS, (int) ((areaWidth + COLUMN_GAP) / (rowUnits * scale + COLUMN_GAP))));
+        }
+        int rowsFit = Math.max(1, (int) (areaHeight / (ROW_HEIGHT * scale)));
+        int rowsPerColumn = Math.min(rowsFit, (count + columns - 1) / columns);
+        float columnWidthUnits = (areaWidth - (columns - 1) * COLUMN_GAP) / columns / scale;
+        float columnStepUnits = columnWidthUnits + COLUMN_GAP / scale;
+
+        poseStack.pushPose();
+        poseStack.scale(scale, -scale, scale);
+        for (int i = 0; i < count; i++) {
+            int column = i / rowsPerColumn;
+            int line = i % rowsPerColumn;
+            if (column >= columns) {
+                break;
+            }
+            drawRow(collector, poseStack, state.rows.get(i), column * columnStepUnits, line * ROW_HEIGHT + 1, columnWidthUnits);
+        }
+        poseStack.popPose();
     }
 
-    private void drawCentered(SubmitNodeCollector collector, PoseStack poseStack, Component message, int width, int height) {
+    private void drawRow(
+            SubmitNodeCollector collector, PoseStack poseStack, DisplayMonitorRenderState.Row row, float x, float y, float width) {
+        int amountWidth = font.width(row.count());
+        float amountX = x + width - PADDING - amountWidth;
+        String name = fit(row.name(), (int) (amountX - x - PADDING - NAME_GAP));
+        text(collector, poseStack, x + PADDING, y, FormattedCharSequence.forward(name, Style.EMPTY), NAME_COLOR);
+        text(collector, poseStack, amountX, y, FormattedCharSequence.forward(row.count(), Style.EMPTY), COUNT_COLOR);
+    }
+
+    /** A status line, centred, as large as the screen allows within the text size limits. */
+    private void drawMessage(SubmitNodeCollector collector, PoseStack poseStack, Component message, float areaWidth, float areaHeight) {
         FormattedCharSequence line = message.getVisualOrderText();
-        float x = (width - font.width(line)) / 2F;
-        float y = (height - font.lineHeight) / 2F;
+        int width = Math.max(1, font.width(line) + 2 * PADDING);
+        float scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.min(areaWidth / width, areaHeight / ROW_HEIGHT)));
+        poseStack.pushPose();
+        poseStack.scale(scale, -scale, scale);
+        float x = (areaWidth / scale - font.width(line)) / 2F;
+        float y = (areaHeight / scale - font.lineHeight) / 2F;
         text(collector, poseStack, x, y, line, STATUS_COLOR);
+        poseStack.popPose();
     }
 
     private void text(SubmitNodeCollector collector, PoseStack poseStack, float x, float y, FormattedCharSequence line, int color) {

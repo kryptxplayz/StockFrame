@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/orientable",
   "textures": {
-    "front": "drawerscreen:block/display_monitor_front",
+    "front": "drawerscreen:block/display_monitor_front_7",
     "side": "drawerscreen:block/display_monitor_side",
     "top": "drawerscreen:block/display_monitor_side"
   }

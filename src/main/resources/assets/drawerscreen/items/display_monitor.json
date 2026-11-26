@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "drawerscreen:block/display_monitor"
+    "model": "drawerscreen:block/display_monitor_0"
   }
 }

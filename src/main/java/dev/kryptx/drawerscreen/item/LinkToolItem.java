@@ -53,7 +53,7 @@ public class LinkToolItem extends Item {
             } else if (!stored.pos().closerThan(pos, DisplayMonitorBlockEntity.RANGE)) {
                 tell(player, Component.translatable("message.drawerscreen.too_far", DisplayMonitorBlockEntity.RANGE));
             } else {
-                monitor.setLink(stored.pos());
+                monitor.linkScreen(stored.pos());
                 tell(player, Component.translatable("message.drawerscreen.monitor_linked", format(stored.pos())));
             }
             return InteractionResult.SUCCESS;

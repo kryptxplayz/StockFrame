@@ -9,6 +9,9 @@ import net.minecraft.core.Direction;
 public class DisplayMonitorRenderState extends BlockEntityRenderState {
 
     public Direction facing = Direction.NORTH;
+    public boolean origin = true;
+    public int screenWidth = 1;
+    public int screenHeight = 1;
     public DisplayMonitorBlockEntity.Status status = DisplayMonitorBlockEntity.Status.NOT_LINKED;
     public List<Row> rows = List.of();
 

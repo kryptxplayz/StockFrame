@@ -17,18 +17,36 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+// DEV ONLY: the screenshot harness (src/devtools). Not part of the jar task, so it never ships.
+sourceSets {
+    devtools {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
 neoForge {
     version = project.neo_version
+
+    addModdingDependenciesTo(sourceSets.devtools)
 
     runs {
         client {
             client()
+        }
+        // gradlew runDevshot: opens the dev test world, builds a scene, screenshots to run/screenshots/, quits.
+        devshot {
+            client()
+            sourceSet = sourceSets.devtools
+            programArguments.addAll('--quickPlaySingleplayer', 'Test World Mod Test')
+            systemProperty('drawerscreen.devshot', 'm2')
         }
     }
 
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.devtools)
         }
     }
 }
@@ -38,6 +56,7 @@ dependencies {
     // and Controller Access Point to link to. The mod itself reads NeoForge's standard item capability and has
     // NO compile-time dependency on Functional Storage. These jars are never committed or shipped.
     runtimeOnly files(project.dev_functionalstorage_jar, project.dev_titanium_jar)
+    devtoolsRuntimeOnly files(project.dev_functionalstorage_jar, project.dev_titanium_jar)
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

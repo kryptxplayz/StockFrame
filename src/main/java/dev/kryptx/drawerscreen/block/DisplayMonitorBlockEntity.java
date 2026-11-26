@@ -6,6 +6,7 @@ import dev.kryptx.drawerscreen.storage.StorageReader;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -17,19 +18,22 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /**
- * Holds a monitor's link and the counts it shows. The server refreshes them at most once a second (staggered per
- * monitor so a wall of screens does not all read on the same tick) and only sends an update when something changed.
+ * One monitor block. Every monitor knows its place in its screen (column, row, screen width and height) and keeps a
+ * copy of the screen's link, so a screen broken in two leaves both halves linked. Only the screen's top-left monitor
+ * (the origin) reads storage and holds the rows: at most once a second, staggered so a wall of screens does not all
+ * read on the same tick, and it only sends an update when something changed.
  */
 public class DisplayMonitorBlockEntity extends BlockEntity {
 
     /** Maximum distance in blocks between a monitor and its storage. Becomes a config value in milestone 4. */
     public static final int RANGE = 64;
-    /** Rows kept and sent to clients. A 1x1 screen shows the first few; bigger screens arrive in milestone 2. */
-    public static final int MAX_ENTRIES = 32;
+    /** Rows kept and sent to clients. Big screens show many of these at once. */
+    public static final int MAX_ENTRIES = 64;
     private static final int REFRESH_TICKS = 20;
 
     public enum Status {
@@ -56,22 +60,67 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
     private Status status = Status.NOT_LINKED;
     private List<StockEntry> entries = List.of();
 
+    // Place in the screen: column/row counted from the top-left as seen from the front.
+    private int column;
+    private int row;
+    private int screenWidth = 1;
+    private int screenHeight = 1;
+
     public DisplayMonitorBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.DISPLAY_MONITOR_BE.get(), pos, state);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DisplayMonitorBlockEntity monitor) {
-        if (Math.floorMod(level.getGameTime() + pos.hashCode(), REFRESH_TICKS) == 0) {
+        if (monitor.isOrigin() && Math.floorMod(level.getGameTime() + pos.hashCode(), REFRESH_TICKS) == 0) {
             monitor.refresh(level, false);
         }
     }
 
-    /** Points this monitor at a storage block and refreshes immediately. Server side only. */
-    public void setLink(BlockPos target) {
-        linkedPos = target.immutable();
-        if (level != null && !level.isClientSide()) {
-            refresh(level, true);
+    /** Called by {@link MonitorGroups} when screens are (re)formed. Server side. */
+    void joinScreen(int column, int row, int width, int height, BlockPos link) {
+        this.column = column;
+        this.row = row;
+        this.screenWidth = width;
+        this.screenHeight = height;
+        this.linkedPos = link;
+        if (level == null) {
+            return;
         }
+        if (isOrigin()) {
+            refresh(level, true);
+        } else {
+            status = Status.NOT_LINKED;
+            entries = List.of();
+            sync();
+        }
+    }
+
+    /** Links the whole screen this monitor belongs to, whichever monitor was clicked. Server side. */
+    public void linkScreen(BlockPos target) {
+        if (level == null || level.isClientSide()) {
+            return;
+        }
+        Direction right = MonitorGroups.screenRight(facing());
+        BlockPos origin = originPos();
+        for (int dy = 0; dy < screenHeight; dy++) {
+            for (int dx = 0; dx < screenWidth; dx++) {
+                if (level.getBlockEntity(origin.relative(right, dx).below(dy)) instanceof DisplayMonitorBlockEntity member) {
+                    member.linkedPos = target.immutable();
+                    member.setChanged();
+                }
+            }
+        }
+        if (level.getBlockEntity(origin) instanceof DisplayMonitorBlockEntity originMonitor) {
+            originMonitor.refresh(level, true);
+        }
+    }
+
+    public boolean isOrigin() {
+        return column == 0 && row == 0;
+    }
+
+    public BlockPos getLinkedPos() {
+        return linkedPos;
     }
 
     public Status getStatus() {
@@ -80,6 +129,32 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     public List<StockEntry> getEntries() {
         return entries;
+    }
+
+    public int getScreenWidth() {
+        return screenWidth;
+    }
+
+    public int getScreenHeight() {
+        return screenHeight;
+    }
+
+    public Direction facing() {
+        return getBlockState().getValue(DisplayMonitorBlock.FACING);
+    }
+
+    /** The whole screen's box, used by the renderer so a big screen is not culled when its origin is off-screen. */
+    public AABB screenBounds() {
+        Direction right = MonitorGroups.screenRight(facing());
+        BlockPos origin = originPos();
+        BlockPos far = origin.relative(right, screenWidth - 1).below(screenHeight - 1);
+        return new AABB(
+                Math.min(origin.getX(), far.getX()), Math.min(origin.getY(), far.getY()), Math.min(origin.getZ(), far.getZ()),
+                Math.max(origin.getX(), far.getX()) + 1, Math.max(origin.getY(), far.getY()) + 1, Math.max(origin.getZ(), far.getZ()) + 1);
+    }
+
+    private BlockPos originPos() {
+        return worldPosition.relative(MonitorGroups.screenRight(facing()), -column).above(row);
     }
 
     private void refresh(Level level, boolean forceSync) {
@@ -103,7 +178,13 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         if (forceSync || newStatus != status || !newEntries.equals(entries)) {
             status = newStatus;
             entries = newEntries;
-            setChanged();
+            sync();
+        }
+    }
+
+    private void sync() {
+        setChanged();
+        if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
@@ -116,6 +197,10 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         }
         output.putString("Status", status.name());
         output.store("Entries", StockEntry.LIST_CODEC, entries);
+        output.putInt("Column", column);
+        output.putInt("Row", row);
+        output.putInt("Width", screenWidth);
+        output.putInt("Height", screenHeight);
     }
 
     @Override
@@ -124,6 +209,13 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         linkedPos = input.read("Linked", BlockPos.CODEC).orElse(null);
         status = Status.parse(input.getStringOr("Status", Status.NOT_LINKED.name()));
         entries = input.read("Entries", StockEntry.LIST_CODEC).orElse(List.of());
+        // Keep the current screen layout when a field is absent. Partial data (a /setblock or /fill with only a link,
+        // a schematic tool, another mod) is loaded AFTER the block was placed and grouped; defaulting would reset this
+        // monitor into a stray 1x1 screen drawn over its real screen.
+        input.getInt("Column").ifPresent(value -> column = value);
+        input.getInt("Row").ifPresent(value -> row = value);
+        input.getInt("Width").ifPresent(value -> screenWidth = Math.max(1, value));
+        input.getInt("Height").ifPresent(value -> screenHeight = Math.max(1, value));
     }
 
     @Override
