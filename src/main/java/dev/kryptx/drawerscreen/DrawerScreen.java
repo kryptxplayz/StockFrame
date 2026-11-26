@@ -1,14 +1,13 @@
 package dev.kryptx.drawerscreen;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import org.slf4j.Logger;
 
-/**
- * Entry point. Milestone 0 only proves the mod loads next to Functional Storage in a dev client;
- * the monitor block, linking and rendering arrive in milestone 1.
- */
+/** Common entry point (both sides). Client-only setup lives in {@code client.DrawerScreenClient}. */
 @Mod(DrawerScreen.MODID)
 public class DrawerScreen {
 
@@ -18,6 +17,16 @@ public class DrawerScreen {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public DrawerScreen(IEventBus modEventBus) {
-        LOGGER.info("[{}] loaded (milestone 0 scaffold)", MODID);
+        ModRegistry.register(modEventBus);
+        modEventBus.addListener(DrawerScreen::addToCreativeTabs);
+    }
+
+    private static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            event.accept(ModRegistry.DISPLAY_MONITOR_ITEM);
+        }
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(ModRegistry.LINK_TOOL);
+        }
     }
 }

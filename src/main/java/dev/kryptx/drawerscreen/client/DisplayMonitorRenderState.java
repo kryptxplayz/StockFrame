@@ -1,0 +1,17 @@
+package dev.kryptx.drawerscreen.client;
+
+import dev.kryptx.drawerscreen.block.DisplayMonitorBlockEntity;
+import java.util.List;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.core.Direction;
+
+/** What the renderer needs for one frame, copied from the block entity on the render thread. */
+public class DisplayMonitorRenderState extends BlockEntityRenderState {
+
+    public Direction facing = Direction.NORTH;
+    public DisplayMonitorBlockEntity.Status status = DisplayMonitorBlockEntity.Status.NOT_LINKED;
+    public List<Row> rows = List.of();
+
+    /** A display-ready row: localized item name and formatted amount. */
+    public record Row(String name, String count) {}
+}

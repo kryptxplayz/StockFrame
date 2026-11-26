@@ -1,0 +1,19 @@
+{
+  "block.drawerscreen.display_monitor": "Display Monitor",
+  "item.drawerscreen.link_tool": "Monitor Linker",
+  "message.drawerscreen.tool_empty": "The Monitor Linker is empty. Right-click a storage controller first.",
+  "message.drawerscreen.other_dimension": "That storage is in another dimension.",
+  "message.drawerscreen.too_far": "Too far away. The storage must be within %s blocks.",
+  "message.drawerscreen.monitor_linked": "Monitor linked to the storage at %s.",
+  "message.drawerscreen.storage_recorded": "Recorded %s at %s. Now right-click a Display Monitor.",
+  "message.drawerscreen.tool_cleared": "Monitor Linker cleared.",
+  "tooltip.drawerscreen.link_tool.empty": "No storage recorded",
+  "tooltip.drawerscreen.link_tool.stored": "Storage at %s",
+  "tooltip.drawerscreen.link_tool.help": "Right-click storage, then a monitor. Sneak-right-click the air to clear.",
+  "screen.drawerscreen.status.not_linked": "Not linked",
+  "screen.drawerscreen.status.ok": "OK",
+  "screen.drawerscreen.status.out_of_range": "Out of range",
+  "screen.drawerscreen.status.not_loaded": "Not loaded",
+  "screen.drawerscreen.status.no_storage": "No storage",
+  "screen.drawerscreen.empty": "Empty"
+}
