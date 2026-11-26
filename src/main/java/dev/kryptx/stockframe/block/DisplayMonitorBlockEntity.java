@@ -175,22 +175,31 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         return screenHeight;
     }
 
-    public Direction facing() {
-        return getBlockState().getValue(DisplayMonitorBlock.FACING);
+    /** Which way this monitor's screen faces and runs (walls, floors, ceilings). */
+    public ScreenFrame frame() {
+        BlockState state = getBlockState();
+        if (state.getBlock() instanceof AbstractScreenBlock block) {
+            return block.frame(state);
+        }
+        return ScreenFrame.of(Direction.NORTH, Direction.UP); // block already gone; never rendered
+    }
+
+    /** Where the text sits along the front axis from the block centre (full block vs thin panel). */
+    public float faceOffset() {
+        return getBlockState().getBlock() instanceof AbstractScreenBlock block ? block.faceOffset() : 0.5F;
     }
 
     /** The whole screen's box, used by the renderer so a big screen is not culled when its origin is off-screen. */
     public AABB screenBounds() {
-        Direction right = MonitorGroups.screenRight(facing());
         BlockPos origin = originPos();
-        BlockPos far = origin.relative(right, screenWidth - 1).below(screenHeight - 1);
+        BlockPos far = frame().step(origin, screenWidth - 1, screenHeight - 1);
         return new AABB(
                 Math.min(origin.getX(), far.getX()), Math.min(origin.getY(), far.getY()), Math.min(origin.getZ(), far.getZ()),
                 Math.max(origin.getX(), far.getX()) + 1, Math.max(origin.getY(), far.getY()) + 1, Math.max(origin.getZ(), far.getZ()) + 1);
     }
 
     private BlockPos originPos() {
-        return worldPosition.relative(MonitorGroups.screenRight(facing()), -column).above(row);
+        return frame().step(worldPosition, -column, -row);
     }
 
     private DisplayMonitorBlockEntity originMonitor() {
@@ -204,11 +213,11 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         if (level == null || level.isClientSide()) {
             return;
         }
-        Direction right = MonitorGroups.screenRight(facing());
+        ScreenFrame frame = frame();
         BlockPos origin = originPos();
         for (int dy = 0; dy < screenHeight; dy++) {
             for (int dx = 0; dx < screenWidth; dx++) {
-                if (level.getBlockEntity(origin.relative(right, dx).below(dy)) instanceof DisplayMonitorBlockEntity member) {
+                if (level.getBlockEntity(frame.step(origin, dx, dy)) instanceof DisplayMonitorBlockEntity member) {
                     action.accept(member);
                     member.setChanged();
                 }

@@ -43,5 +43,6 @@
   "stockframe.configuration.refreshTicks.tooltip": "How often a screen re-reads its storage. 20 ticks = 1 second. Higher is lighter on the server.",
   "stockframe.configuration.maxScreenSize": "Max screen size (blocks)",
   "stockframe.configuration.maxScreenSize.tooltip": "Largest screen in either direction. Bigger walls split into several screens.",
-  "screen.stockframe.energy": "Energy"
+  "screen.stockframe.energy": "Energy",
+  "block.stockframe.flat_monitor": "Flat Monitor"
 }

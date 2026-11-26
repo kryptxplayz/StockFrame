@@ -1,5 +1,6 @@
 {
   "values": [
-    "stockframe:display_monitor"
+    "stockframe:display_monitor",
+    "stockframe:flat_monitor"
   ]
 }

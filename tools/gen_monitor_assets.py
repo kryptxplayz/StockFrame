@@ -102,6 +102,69 @@ def main() -> None:
         json.dumps({"variants": variants}, indent=2) + "\n", encoding="utf-8")
     print(f"wrote 16 textures, 16 models, blockstate with {len(variants)} variants")
 
+    # ---- Flat Monitor: a 2-pixel panel. Base model faces NORTH with the panel on the block's south side.
+    for mask in range(16):
+        (MODELS / f"flat_monitor_{mask}.json").write_text(json.dumps(flat_model(mask), indent=2) + "\n", encoding="utf-8")
+    flat_variants = {}
+    for orientation, (x, y) in FLAT_ROTATIONS.items():
+        for mask in range(16):
+            key = ",".join([
+                f"down={'true' if mask & DOWN else 'false'}",
+                f"left={'true' if mask & LEFT else 'false'}",
+                f"orientation={orientation}",
+                f"right={'true' if mask & RIGHT else 'false'}",
+                f"up={'true' if mask & UP else 'false'}",
+            ])
+            variant = {"model": f"stockframe:block/flat_monitor_{mask}"}
+            if x:
+                variant["x"] = x
+            if y:
+                variant["y"] = y
+            flat_variants[key] = variant
+    (BLOCKSTATES / "flat_monitor.json").write_text(
+        json.dumps({"variants": flat_variants}, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote 16 flat models, flat blockstate with {len(flat_variants)} variants")
+
+
+# Blockstate rotation (x, y) taking the NORTH-facing base model to each vanilla FrontAndTop orientation.
+# Walls: y like the full monitor. Floors (front UP): x=270 turns north to up and leaves the model's top pointing south;
+# y then turns south to the wanted top. Ceilings (front DOWN): x=90 turns north to down with the top pointing north.
+FLAT_ROTATIONS = {
+    "north_up": (0, 0), "east_up": (0, 90), "south_up": (0, 180), "west_up": (0, 270),
+    "up_south": (270, 0), "up_west": (270, 90), "up_north": (270, 180), "up_east": (270, 270),
+    "down_north": (90, 0), "down_east": (90, 90), "down_south": (90, 180), "down_west": (90, 270),
+}
+
+
+def flat_model(mask: int) -> dict:
+    side = {"texture": "#side"}
+    t = 16 - 2  # the panel occupies z 14..16 (the side it is mounted on)
+    return {
+        "parent": "minecraft:block/block",
+        "textures": {
+            "particle": "stockframe:block/display_monitor_side",
+            "side": "stockframe:block/display_monitor_side",
+            "front": f"stockframe:block/display_monitor_front_{mask}",
+        },
+        "elements": [
+            {
+                "from": [0, 0, t],
+                "to": [16, 16, 16],
+                "faces": {
+                    "down": dict(side), "up": dict(side), "west": dict(side), "east": dict(side),
+                    "south": dict(side, cullface="south"),
+                },
+            },
+            {
+                "from": [0, 0, t],
+                "to": [16, 16, 16],
+                "shade": False,
+                "light_emission": 15,
+                "faces": {"north": {"texture": "#front"}},
+            },
+        ],
+    }
+
 
 if __name__ == "__main__":
     main()

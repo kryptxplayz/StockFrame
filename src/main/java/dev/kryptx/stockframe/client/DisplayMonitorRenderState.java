@@ -1,6 +1,7 @@
 package dev.kryptx.stockframe.client;
 
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
+import dev.kryptx.stockframe.block.ScreenFrame;
 import dev.kryptx.stockframe.storage.CountStyle;
 import java.util.List;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -9,7 +10,8 @@ import net.minecraft.core.Direction;
 /** What the renderer needs for one frame, copied from the block entity on the render thread. */
 public class DisplayMonitorRenderState extends BlockEntityRenderState {
 
-    public Direction facing = Direction.NORTH;
+    public ScreenFrame frame = ScreenFrame.of(Direction.SOUTH, Direction.UP);
+    public float faceOffset = 0.5F;
     public boolean origin = true;
     public int screenWidth = 1;
     public int screenHeight = 1;

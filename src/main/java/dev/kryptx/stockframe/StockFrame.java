@@ -46,6 +46,7 @@ public class StockFrame {
     private static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModRegistry.DISPLAY_MONITOR_ITEM);
+            event.accept(ModRegistry.FLAT_MONITOR_ITEM);
         }
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ModRegistry.LINK_TOOL);

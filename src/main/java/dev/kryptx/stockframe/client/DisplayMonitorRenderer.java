@@ -1,8 +1,8 @@
 package dev.kryptx.stockframe.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
+import dev.kryptx.stockframe.block.ScreenFrame;
 import dev.kryptx.stockframe.storage.StockEntry;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -13,11 +13,14 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
 
 /**
  * Draws a whole screen from its top-left (origin) monitor; the other monitors of the screen draw nothing.
@@ -68,7 +71,8 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             Vec3 cameraPosition,
             ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(monitor, state, partialTicks, cameraPosition, breakProgress);
-        state.facing = monitor.facing();
+        state.frame = monitor.frame();
+        state.faceOffset = monitor.faceOffset();
         state.origin = monitor.isOrigin();
         state.screenWidth = monitor.getScreenWidth();
         state.screenHeight = monitor.getScreenHeight();
@@ -125,10 +129,11 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         float areaHeight = state.screenHeight - 2 * BEZEL;
 
         poseStack.pushPose();
-        // Origin block centre -> turn so local +X is screen-right and +Z the front -> top-left of the whole screen.
+        // Origin block centre -> turn so local +X = screen right, +Y = screen top, +Z = front (works for walls, floors
+        // and ceilings) -> step onto the screen face -> top-left of the whole screen.
         poseStack.translate(0.5F, 0.5F, 0.5F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-state.facing.toYRot()));
-        poseStack.translate(-0.5F + BEZEL, 0.5F - BEZEL, 0.5F + FACE_OFFSET);
+        poseStack.mulPose(orientation(state.frame));
+        poseStack.translate(-0.5F + BEZEL, 0.5F - BEZEL, state.faceOffset + FACE_OFFSET);
 
         if (state.status != DisplayMonitorBlockEntity.Status.OK) {
             drawMessage(collector, poseStack, Component.translatable(state.status.translationKey()), areaWidth, areaHeight);
@@ -218,6 +223,22 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
 
     private void text(SubmitNodeCollector collector, PoseStack poseStack, float x, float y, FormattedCharSequence line, int color) {
         collector.submitText(poseStack, x, y, line, false, Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
+    }
+
+    /**
+     * Rotation whose local axes are the screen's right (X), top (Y) and front (Z). For a wall monitor facing south this
+     * is the identity, matching the milestone 1-4 renderer (which rotated by -facing.toYRot()).
+     */
+    private static Quaternionf orientation(ScreenFrame frame) {
+        Vec3i r = frame.right().getUnitVec3i();
+        Vec3i t = frame.top().getUnitVec3i();
+        Vec3i f = frame.front().getUnitVec3i();
+        // JOML's Matrix3f constructor takes COLUMNS: column 0 = where local X goes, 1 = local Y, 2 = local Z.
+        Matrix3f basis = new Matrix3f(
+                r.getX(), r.getY(), r.getZ(),
+                t.getX(), t.getY(), t.getZ(),
+                f.getX(), f.getY(), f.getZ());
+        return new Quaternionf().setFromNormalized(basis);
     }
 
     /** Shortens a name to {@code maxWidth} font units, ending in ".." when cut. */

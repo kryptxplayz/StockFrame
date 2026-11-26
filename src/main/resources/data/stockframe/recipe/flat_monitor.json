@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "stockframe:display_monitor"
+  ],
+  "result": {
+    "id": "stockframe:flat_monitor",
+    "count": 2
+  }
+}

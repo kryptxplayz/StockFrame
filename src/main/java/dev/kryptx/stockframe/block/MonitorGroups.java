@@ -11,20 +11,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Joins touching monitors into rectangular screens (server side).
+ * Joins touching monitors into rectangular screens (server side), on walls, floors and ceilings alike.
  *
- * <p>Monitors connect when they face the same way and touch on the screen plane (left, right, up, down as seen from
- * the front). A connected cluster is split into rectangles by {@link RectanglePacker} (unit-tested): a full rectangle
- * always becomes one screen, odd shapes (an L, a plus) become a few. Each rectangle's top-left monitor is its origin:
- * it holds the data and draws the whole screen. A screen keeps the link, item picks and number style of its origin,
- * or of its first configured member, so merging onto a configured screen keeps the setup and breaking a screen leaves
- * every piece configured.
+ * <p>Monitors connect when they are the same kind of block with the same {@link ScreenFrame} and touch on the screen
+ * plane (left, right, up, down as the reader sees it). A connected cluster is split into rectangles by
+ * {@link RectanglePacker} (unit-tested): a full rectangle always becomes one screen, odd shapes become a few. Each
+ * rectangle's top-left monitor is its origin: it holds the data and draws the whole screen. A screen keeps the link,
+ * item picks and number style of its origin, or of its first configured member, so merging onto a configured screen
+ * keeps the setup and breaking a screen leaves every piece configured.
  */
 public final class MonitorGroups {
 
@@ -33,49 +32,50 @@ public final class MonitorGroups {
 
     private MonitorGroups() {}
 
-    /** The direction that is "right" for someone looking at the front of a monitor facing {@code facing}. */
-    public static Direction screenRight(Direction facing) {
-        return facing.getCounterClockWise();
-    }
-
     /** After a monitor is removed: regroup every cluster it used to touch (removal can split one screen into several). */
-    public static void afterRemoval(Level level, BlockPos removed, Direction facing) {
+    public static void afterRemoval(Level level, BlockPos removed, BlockState removedState) {
+        if (!(removedState.getBlock() instanceof AbstractScreenBlock block)) {
+            return;
+        }
+        ScreenFrame frame = block.frame(removedState);
         Set<BlockPos> done = new HashSet<>();
-        for (BlockPos neighbour : planeNeighbours(removed, facing)) {
-            if (!done.contains(neighbour) && isMonitor(level, neighbour, facing)) {
-                done.addAll(regroup(level, neighbour, facing));
+        for (BlockPos neighbour : planeNeighbours(removed, frame)) {
+            if (!done.contains(neighbour) && joins(level, neighbour, removedState)) {
+                done.addAll(regroup(level, neighbour, level.getBlockState(neighbour)));
             }
         }
     }
 
     /** Recomputes the screens of the cluster containing {@code start}. Returns the cluster's positions. */
-    public static Set<BlockPos> regroup(Level level, BlockPos start, Direction facing) {
-        Set<BlockPos> cluster = cluster(level, start, facing);
-        Direction right = screenRight(facing);
+    public static Set<BlockPos> regroup(Level level, BlockPos start, BlockState startState) {
+        if (!(startState.getBlock() instanceof AbstractScreenBlock block)) {
+            return Set.of();
+        }
+        ScreenFrame frame = block.frame(startState);
+        Set<BlockPos> cluster = cluster(level, start, startState, frame);
 
-        // Screen-plane coordinates relative to start: u grows to the right, v grows downwards.
+        // Screen-plane coordinates relative to start: column grows to the right, row grows downwards.
         Map<Long, BlockPos> cells = new HashMap<>();
         List<int[]> coords = new ArrayList<>();
         for (BlockPos pos : cluster) {
-            int u = (pos.getX() - start.getX()) * right.getStepX() + (pos.getZ() - start.getZ()) * right.getStepZ();
-            int v = start.getY() - pos.getY();
-            cells.put(key(u, v), pos);
-            coords.add(new int[] {u, v});
+            int column = frame.column(start, pos);
+            int row = frame.row(start, pos);
+            cells.put(key(column, row), pos);
+            coords.add(new int[] {column, row});
         }
         for (RectanglePacker.Rect rect : RectanglePacker.pack(coords, Config.maxScreenSize())) {
-            formScreen(level, cells.get(key(rect.u(), rect.v())), facing, rect.width(), rect.height());
+            formScreen(level, cells.get(key(rect.u(), rect.v())), frame, rect.width(), rect.height());
         }
         return cluster;
     }
 
-    private static void formScreen(Level level, BlockPos origin, Direction facing, int width, int height) {
-        Direction right = screenRight(facing);
+    private static void formScreen(Level level, BlockPos origin, ScreenFrame frame, int width, int height) {
         BlockPos link = null;
         List<SelectedItem> picks = List.of();
         CountStyle style = CountStyle.EXACT;
         for (int dy = 0; dy < height; dy++) {
             for (int dx = 0; dx < width; dx++) {
-                if (level.getBlockEntity(origin.relative(right, dx).below(dy)) instanceof DisplayMonitorBlockEntity monitor) {
+                if (level.getBlockEntity(frame.step(origin, dx, dy)) instanceof DisplayMonitorBlockEntity monitor) {
                     // Row-major from the origin, so the origin's own settings win when it has them.
                     if (link == null) {
                         link = monitor.getLinkedPos();
@@ -91,16 +91,16 @@ public final class MonitorGroups {
         }
         for (int dy = 0; dy < height; dy++) {
             for (int dx = 0; dx < width; dx++) {
-                BlockPos pos = origin.relative(right, dx).below(dy);
+                BlockPos pos = frame.step(origin, dx, dy);
                 BlockState state = level.getBlockState(pos);
-                if (!(state.getBlock() instanceof DisplayMonitorBlock)) {
+                if (!(state.getBlock() instanceof AbstractScreenBlock)) {
                     continue;
                 }
                 BlockState connected = state
-                        .setValue(DisplayMonitorBlock.UP, dy > 0)
-                        .setValue(DisplayMonitorBlock.DOWN, dy < height - 1)
-                        .setValue(DisplayMonitorBlock.LEFT, dx > 0)
-                        .setValue(DisplayMonitorBlock.RIGHT, dx < width - 1);
+                        .setValue(AbstractScreenBlock.UP, dy > 0)
+                        .setValue(AbstractScreenBlock.DOWN, dy < height - 1)
+                        .setValue(AbstractScreenBlock.LEFT, dx > 0)
+                        .setValue(AbstractScreenBlock.RIGHT, dx < width - 1);
                 if (connected != state) {
                     // Clients only: no neighbour updates, so this never triggers another regroup.
                     level.setBlock(pos, connected, Block.UPDATE_CLIENTS);
@@ -112,15 +112,15 @@ public final class MonitorGroups {
         }
     }
 
-    private static Set<BlockPos> cluster(Level level, BlockPos start, Direction facing) {
+    private static Set<BlockPos> cluster(Level level, BlockPos start, BlockState startState, ScreenFrame frame) {
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         seen.add(start);
         queue.add(start);
         while (!queue.isEmpty() && seen.size() < MAX_CLUSTER) {
             BlockPos pos = queue.poll();
-            for (BlockPos next : planeNeighbours(pos, facing)) {
-                if (!seen.contains(next) && isMonitor(level, next, facing)) {
+            for (BlockPos next : planeNeighbours(pos, frame)) {
+                if (!seen.contains(next) && joins(level, next, startState)) {
                     seen.add(next);
                     queue.add(next);
                 }
@@ -129,14 +129,14 @@ public final class MonitorGroups {
         return seen;
     }
 
-    private static List<BlockPos> planeNeighbours(BlockPos pos, Direction facing) {
-        Direction right = screenRight(facing);
-        return List.of(pos.above(), pos.below(), pos.relative(right), pos.relative(right.getOpposite()));
+    private static List<BlockPos> planeNeighbours(BlockPos pos, ScreenFrame frame) {
+        return List.of(pos.relative(frame.top()), pos.relative(frame.top().getOpposite()),
+                pos.relative(frame.right()), pos.relative(frame.right().getOpposite()));
     }
 
-    private static boolean isMonitor(Level level, BlockPos pos, Direction facing) {
-        BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof DisplayMonitorBlock && state.getValue(DisplayMonitorBlock.FACING) == facing;
+    /** True if the block at {@code pos} joins screens with a monitor in {@code like} (same kind, same frame). */
+    private static boolean joins(Level level, BlockPos pos, BlockState like) {
+        return like.getBlock() instanceof AbstractScreenBlock block && block.joinsWith(like, level.getBlockState(pos));
     }
 
     private static long key(int u, int v) {

@@ -2,6 +2,7 @@ package dev.kryptx.stockframe;
 
 import dev.kryptx.stockframe.block.DisplayMonitorBlock;
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
+import dev.kryptx.stockframe.block.FlatMonitorBlock;
 import dev.kryptx.stockframe.item.LinkToolItem;
 import java.util.function.Supplier;
 import net.minecraft.core.GlobalPos;
@@ -34,12 +35,20 @@ public final class ModRegistry {
 
     public static final DeferredItem<BlockItem> DISPLAY_MONITOR_ITEM = ITEMS.registerSimpleBlockItem(DISPLAY_MONITOR);
 
+    /** Thin panel for walls, floors and ceilings. Registry name is permanent once shipped. */
+    public static final DeferredBlock<FlatMonitorBlock> FLAT_MONITOR = BLOCKS.registerBlock(
+            "flat_monitor",
+            FlatMonitorBlock::new,
+            properties -> properties.mapColor(MapColor.COLOR_BLACK).strength(1.0F).sound(SoundType.METAL).noOcclusion());
+
+    public static final DeferredItem<BlockItem> FLAT_MONITOR_ITEM = ITEMS.registerSimpleBlockItem(FLAT_MONITOR);
+
     public static final DeferredItem<LinkToolItem> LINK_TOOL =
             ITEMS.registerItem("link_tool", LinkToolItem::new, properties -> properties.stacksTo(1));
 
     public static final Supplier<BlockEntityType<DisplayMonitorBlockEntity>> DISPLAY_MONITOR_BE = BLOCK_ENTITIES.register(
             "display_monitor",
-            () -> new BlockEntityType<>(DisplayMonitorBlockEntity::new, DISPLAY_MONITOR.get()));
+            () -> new BlockEntityType<>(DisplayMonitorBlockEntity::new, DISPLAY_MONITOR.get(), FLAT_MONITOR.get()));
 
     /** The storage block a Link Tool has recorded: dimension + position. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> LINKED_STORAGE =

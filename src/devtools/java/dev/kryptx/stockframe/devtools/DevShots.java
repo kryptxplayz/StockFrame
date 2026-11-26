@@ -128,6 +128,7 @@ public final class DevShots {
             case "m3" -> planM3(player);
             case "m4" -> planM4(player);
             case "a" -> planPhaseA(player);
+            case "d" -> planPhaseD(player);
             case "b" -> {
                 if (ModList.get().isLoaded("ae2")) {
                     DevAe2Scene.plan(this, player); // the only reference; DevAe2Scene holds every AE2 type
@@ -144,6 +145,51 @@ public final class DevShots {
             }
             default -> LOG.warn("[devshot] unknown scene '{}', nothing to do", scene);
         }
+    }
+
+    /**
+     * Phase D: flat panels on a wall, a floor and a ceiling, each merged from several blocks (so a wrong orientation
+     * shows as seams, a misplaced face or mirrored text), plus a full monitor touching the wall panel (they must stay
+     * separate screens). One screenshot per surface, taken from where a player would read it.
+     */
+    private void planPhaseD(BlockPos player) {
+        int x = player.getX() - 6;
+        int y = player.getY() + 40;
+        int z = player.getZ();
+        BlockPos storage = new BlockPos(x - 2, y, z - 2);
+        String flat = "stockframe:flat_monitor[orientation=";
+        String link = link(storage);
+
+        cmd("time set noon");
+        cmd("weather clear");
+        cmd("setblock " + at(storage) + " stockframe:dev_storage");
+        // Wall: 3x2 panel facing south, and a full monitor touching its right edge (must NOT join it).
+        cmd("fill " + x + " " + (y + 1) + " " + z + " " + (x + 2) + " " + (y + 2) + " " + z + " " + flat + "south_up]" + link);
+        cmd("setblock " + (x + 3) + " " + (y + 1) + " " + z + " stockframe:display_monitor[facing=south]" + link);
+        // Floor: 3x2 panel facing up, top pointing north (read standing south of it, looking down).
+        cmd("fill " + (x + 6) + " " + y + " " + (z + 2) + " " + (x + 8) + " " + y + " " + (z + 3) + " " + flat + "up_north]" + link);
+        // Ceiling: 3x2 panel facing down, top pointing south (read standing below it facing north, looking up).
+        cmd("fill " + (x + 12) + " " + (y + 5) + " " + (z + 1) + " " + (x + 14) + " " + (y + 5) + " " + (z + 2) + " " + flat + "down_south]" + link);
+        // Places to stand.
+        cmd("setblock " + (x + 1) + " " + y + " " + (z + 5) + " minecraft:glass");
+        cmd("setblock " + (x + 7) + " " + (y + 3) + " " + (z + 6) + " minecraft:glass");
+        cmd("setblock " + (x + 13) + " " + y + " " + (z + 4) + " minecraft:glass");
+        pause(10);
+        configure(new BlockPos(x, y + 2, z), List.of(), CountStyle.EXACT);
+
+        cmd("tp @s " + (x + 2) + ".0 " + (y + 1) + " " + (z + 5) + ".5 180 0");
+        pause(60);
+        shot("d-1-wall");
+        cmd("tp @s " + (x + 7) + ".5 " + (y + 4) + " " + (z + 6) + ".5 180 55");
+        pause(40);
+        shot("d-2-floor");
+        cmd("tp @s " + (x + 13) + ".5 " + (y + 1) + " " + (z + 4) + ".5 180 -60");
+        pause(40);
+        shot("d-3-ceiling");
+
+        cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 15) + " " + (y + 6) + " " + (z + 7) + " minecraft:air");
+        cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
+        finish(player);
     }
 
     static String at(BlockPos pos) {
