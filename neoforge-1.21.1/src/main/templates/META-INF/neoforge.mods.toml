@@ -48,3 +48,10 @@ signs and to-do lists.
     versionRange="*"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="ars_nouveau"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

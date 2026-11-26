@@ -12,8 +12,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Everything one linked storage holds right now: item totals, fluid totals (mB), its energy (FE) and Mekanism chemical
- * totals (mB, by chemical id; only ever filled on 1.21.1). Built by {@link StorageReader} once per refresh; turned into
+ * Everything one linked storage holds right now: item totals, fluid totals (mB), its energy (FE), Mekanism chemical
+ * totals (mB, by chemical id) and Ars Nouveau source (one pool with a capacity, like energy). Chemicals and source are
+ * only ever filled on 1.21.1. Built by {@link StorageReader} once per refresh; turned into
  * screen rows here. Same code in every version folder (only the registry API names differ).
  */
 public record StorageSnapshot(
@@ -22,16 +23,24 @@ public record StorageSnapshot(
         boolean hasEnergy,
         long energy,
         long energyCapacity,
-        Map<Identifier, Long> chemicals) {
+        Map<Identifier, Long> chemicals,
+        boolean hasSource,
+        long source,
+        long sourceCapacity) {
 
-    /** A storage without chemicals (every reader except the Mekanism one). */
+    /** A storage with only items, fluids and energy (every reader except the Mekanism and Ars ones). */
     public StorageSnapshot(Map<Item, Long> items, Map<Fluid, Long> fluids, boolean hasEnergy, long energy, long energyCapacity) {
-        this(items, fluids, hasEnergy, energy, energyCapacity, Map.of());
+        this(items, fluids, hasEnergy, energy, energyCapacity, Map.of(), false, 0, 0);
     }
 
     /** Only chemicals: what the Mekanism reader adds to a block. */
     public static StorageSnapshot ofChemicals(Map<Identifier, Long> chemicals) {
-        return new StorageSnapshot(Map.of(), Map.of(), false, 0, 0, chemicals);
+        return new StorageSnapshot(Map.of(), Map.of(), false, 0, 0, chemicals, false, 0, 0);
+    }
+
+    /** Only source: what the Ars Nouveau reader adds to a block. */
+    public static StorageSnapshot ofSource(long source, long sourceCapacity) {
+        return new StorageSnapshot(Map.of(), Map.of(), false, 0, 0, Map.of(), true, source, sourceCapacity);
     }
 
     /**
@@ -45,14 +54,20 @@ public record StorageSnapshot(
                 hasEnergy || other.hasEnergy,
                 energy + other.energy,
                 energyCapacity + other.energyCapacity,
-                sum(chemicals, other.chemicals));
+                sum(chemicals, other.chemicals),
+                hasSource || other.hasSource,
+                source + other.source,
+                sourceCapacity + other.sourceCapacity);
     }
 
-    /** Auto-mode rows: energy, fluids, chemicals, items; each kind largest first (ties by id), capped. */
+    /** Auto-mode rows: energy, source, fluids, chemicals, items; each kind largest first (ties by id), capped. */
     public List<StockEntry> rows(int max) {
         List<StockEntry> rows = new ArrayList<>();
         if (hasEnergy) {
             rows.add(new StockEntry(ResourceKind.ENERGY, StorageReader.ENERGY_ID, energy, energyCapacity, ""));
+        }
+        if (hasSource) {
+            rows.add(new StockEntry(ResourceKind.SOURCE, StorageReader.SOURCE_ID, source, sourceCapacity, ""));
         }
         Comparator<StockEntry> largestFirst = Comparator.comparingLong(StockEntry::amount).reversed();
         Comparator<StockEntry> order = largestFirst.thenComparing(entry -> entry.id().toString());
@@ -74,12 +89,17 @@ public record StorageSnapshot(
             case FLUID -> fluids.getOrDefault(BuiltInRegistries.FLUID.getValue(id), 0L);
             case ENERGY -> hasEnergy ? energy : 0L;
             case CHEMICAL -> chemicals.getOrDefault(id, 0L);
+            case SOURCE -> hasSource ? source : 0L;
         };
     }
 
-    /** Capacity to show next to a picked resource; only energy has a meaningful single capacity. */
+    /** Capacity to show next to a picked resource; only the single pools (energy, source) have a meaningful one. */
     public long capacityOf(ResourceKind kind) {
-        return kind == ResourceKind.ENERGY && hasEnergy ? energyCapacity : 0L;
+        return switch (kind) {
+            case ENERGY -> hasEnergy ? energyCapacity : 0L;
+            case SOURCE -> hasSource ? sourceCapacity : 0L;
+            default -> 0L;
+        };
     }
 
     private static <K> Map<K, Long> sum(Map<K, Long> a, Map<K, Long> b) {

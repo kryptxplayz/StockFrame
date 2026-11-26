@@ -30,7 +30,7 @@ public final class ModRegistry {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, StockFrame.MODID);
     public static final DeferredRegister.DataComponents COMPONENTS =
-            DeferredRegister.createDataComponents(StockFrame.MODID);
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, StockFrame.MODID);
 
     public static final DeferredBlock<DisplayMonitorBlock> DISPLAY_MONITOR = BLOCKS.registerBlock(
             "display_monitor",

@@ -32,6 +32,12 @@ public final class StorageReader {
     /** The id energy rows and picks use (energy has no registry entry of its own). */
     public static final ResourceLocation ENERGY_ID = ResourceLocation.fromNamespaceAndPath(StockFrame.MODID, "energy");
 
+    /** The id source rows and picks use (Ars Nouveau source is one pool, like energy; no registry entry). */
+    public static final ResourceLocation SOURCE_ID = ResourceLocation.fromNamespaceAndPath(StockFrame.MODID, "source");
+
+    /** Ars Nouveau's mod id: the menu lists "Source" only when it is installed (never on 26.1.2). */
+    public static final String ARS_NOUVEAU = "ars_nouveau";
+
     /** Network adapters (AE2, Refined Storage...), registered at startup only for installed mods. */
     private static final List<NetworkAdapter> ADAPTERS = new CopyOnWriteArrayList<>();
 

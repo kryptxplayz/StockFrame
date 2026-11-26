@@ -4,14 +4,19 @@ package dev.kryptx.stockframe.storage;
  * What a screen row counts. Pure Java (no Minecraft classes) so amount formatting is unit-tested directly.
  *
  * <p>New kinds are APPENDED, never inserted or reordered: saved data uses the name, packets the ordinal. The order on
- * screen (auto mode) is {@link #displayOrder()}: energy, fluids, chemicals, items. SOURCE (Ars Nouveau) comes next.
+ * screen (auto mode) is {@link #displayOrder()}: energy, source, fluids, chemicals, items.
  */
 public enum ResourceKind {
     ENERGY(" FE", 0),
-    FLUID(" mB", 1),
-    ITEM("", 3),
+    FLUID(" mB", 2),
+    ITEM("", 4),
     /** Mekanism chemicals (gases, infusions, pigments, slurries), counted in mB like fluids. 1.21.1 only. */
-    CHEMICAL(" mB", 2);
+    CHEMICAL(" mB", 3),
+    /**
+     * Ars Nouveau source: one pool with a capacity, like energy (a Source Jar holds up to 10,000). No unit: source has
+     * only one, and the row is already named "Source" (a unit read "Source 4200 / 10000 Source"). 1.21.1 only.
+     */
+    SOURCE("", 1);
 
     private final String unit;
     private final int displayOrder;
@@ -21,19 +26,19 @@ public enum ResourceKind {
         this.displayOrder = displayOrder;
     }
 
-    /** Where rows of this kind go in auto mode: lower first (energy, fluids, chemicals, items). */
+    /** Where rows of this kind go in auto mode: lower first (energy, source, fluids, chemicals, items). */
     public int displayOrder() {
         return displayOrder;
     }
 
     /**
-     * The amount column: {@code 5048}, {@code 48,000 mB}, {@code 1.23M / 5M FE}. Energy shows its capacity when the
-     * storage reports one; other kinds have no single meaningful capacity.
+     * The amount column: {@code 5048}, {@code 48,000 mB}, {@code 1.23M / 5M FE}. Energy and source show their capacity
+     * when the storage reports one (each is ONE pool per storage); other kinds have no single meaningful capacity.
      */
     public String formatAmount(CountStyle style, long amount, long capacity) {
         String value = style.format(amount);
         // An infinite (creative) capacity adds nothing: "∞ FE" or "1.2M FE", never "... / ∞ FE".
-        if (this == ENERGY && capacity > 0 && !CountStyle.isInfinite(capacity)) {
+        if ((this == ENERGY || this == SOURCE) && capacity > 0 && !CountStyle.isInfinite(capacity)) {
             return value + " / " + style.format(capacity) + unit;
         }
         return value + unit;

@@ -388,13 +388,16 @@ public class MonitorConfigScreen extends Screen {
     }
 
     /**
-     * Energy, every source fluid, every Mekanism chemical and every item in the game (built once, each group sorted by name), marked with the
+     * Energy, Ars source, every source fluid, every Mekanism chemical and every item in the game (built once, each group sorted by name), marked with the
      * storage amount where the linked storage has some. This is how a player picks something before it is produced.
      */
     private List<Candidate> everything() {
         if (everythingCache == null) {
             List<Candidate> all = new ArrayList<>();
             all.add(candidate(ResourceKind.ENERGY, StorageReader.ENERGY_ID));
+            if (net.neoforged.fml.ModList.get().isLoaded(StorageReader.ARS_NOUVEAU)) {
+                all.add(candidate(ResourceKind.SOURCE, StorageReader.SOURCE_ID));
+            }
             List<Candidate> fluids = new ArrayList<>();
             for (Fluid fluid : BuiltInRegistries.FLUID) {
                 if (fluid != Fluids.EMPTY && fluid.isSource(fluid.defaultFluidState())) {

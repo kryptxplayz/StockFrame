@@ -104,6 +104,15 @@ dependencies {
         runtimeOnly files(project.dev_mekanism_jar)
         devtoolsRuntimeOnly files(project.dev_mekanism_jar)
     }
+
+    // Ars Nouveau integration (phase F4, source): same pattern; Ars needs Curios + GeckoLib to load. -PnoArs leaves
+    // all three out of dev runs.
+    compileOnly files(project.dev_ars_jar)
+    devtoolsCompileOnly files(project.dev_ars_jar)
+    if (!providers.gradleProperty('noArs').isPresent()) {
+        runtimeOnly files(project.dev_ars_jar, project.dev_curios_jar, project.dev_geckolib_jar)
+        devtoolsRuntimeOnly files(project.dev_ars_jar, project.dev_curios_jar, project.dev_geckolib_jar)
+    }
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

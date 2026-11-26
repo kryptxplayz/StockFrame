@@ -18,6 +18,9 @@ public final class ResourceDisplay {
     private static final int FLUID_AMOUNT_COLOR = 0xFF7FB8FF;
     private static final int ENERGY_AMOUNT_COLOR = 0xFFFFD166;
     private static final int CHEMICAL_AMOUNT_COLOR = 0xFF9BE08A;
+    private static final int SOURCE_AMOUNT_COLOR = 0xFFD7A8FF;
+    /** Menu icon for source: Ars Nouveau's Source Gem (an amethyst shard if that item is missing). */
+    private static final ResourceLocation SOURCE_ICON = ResourceLocation.fromNamespaceAndPath("ars_nouveau", "source_gem");
     /** Menu icon for chemicals: Mekanism's Basic Chemical Tank (a glass bottle if that item is missing). */
     private static final ResourceLocation CHEMICAL_ICON = ResourceLocation.fromNamespaceAndPath("mekanism", "basic_chemical_tank");
 
@@ -29,6 +32,7 @@ public final class ResourceDisplay {
             case FLUID -> new FluidStack(BuiltInRegistries.FLUID.get(id), 1000).getHoverName().getString();
             case ENERGY -> Component.translatable("screen.stockframe.energy").getString();
             case CHEMICAL -> chemicalName(id);
+            case SOURCE -> Component.translatable("screen.stockframe.source").getString();
         };
     }
 
@@ -64,6 +68,10 @@ public final class ResourceDisplay {
                 Item tank = BuiltInRegistries.ITEM.get(CHEMICAL_ICON);
                 yield new ItemStack(tank == Items.AIR ? Items.GLASS_BOTTLE : tank);
             }
+            case SOURCE -> {
+                Item gem = BuiltInRegistries.ITEM.get(SOURCE_ICON);
+                yield new ItemStack(gem == Items.AIR ? Items.AMETHYST_SHARD : gem);
+            }
         };
     }
 
@@ -74,6 +82,7 @@ public final class ResourceDisplay {
             case FLUID -> FLUID_AMOUNT_COLOR;
             case ENERGY -> ENERGY_AMOUNT_COLOR;
             case CHEMICAL -> CHEMICAL_AMOUNT_COLOR;
+            case SOURCE -> SOURCE_AMOUNT_COLOR;
         };
     }
 }

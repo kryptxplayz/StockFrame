@@ -57,5 +57,6 @@
   "screen.stockframe.notes.empty": "Click to write",
   "screen.stockframe.notes.checklist": "Checklist",
   "screen.stockframe.notes.add_todo": "+ Add to-do",
-  "screen.stockframe.notes.clear_done": "Clear done"
+  "screen.stockframe.notes.clear_done": "Clear done",
+  "screen.stockframe.source": "Source"
 }

@@ -15,10 +15,18 @@ class ResourceKindTest {
     }
 
     @Test
-    void displayOrderIsEnergyFluidsChemicalsItems() {
+    void sourceShowsCapacityLikeEnergy() {
+        assertEquals("4,200 / 10,000", ResourceKind.SOURCE.formatAmount(CountStyle.GROUPED, 4_200, 10_000));
+        assertEquals("4.2K / 10K", ResourceKind.SOURCE.formatAmount(CountStyle.SHORT, 4_200, 10_000));
+        assertEquals("4200", ResourceKind.SOURCE.formatAmount(CountStyle.EXACT, 4_200, 0));
+    }
+
+    @Test
+    void displayOrderIsEnergySourceFluidsChemicalsItems() {
         java.util.List<ResourceKind> sorted = new java.util.ArrayList<>(java.util.List.of(ResourceKind.values()));
         sorted.sort(java.util.Comparator.comparingInt(ResourceKind::displayOrder));
-        assertEquals(java.util.List.of(ResourceKind.ENERGY, ResourceKind.FLUID, ResourceKind.CHEMICAL, ResourceKind.ITEM), sorted);
+        assertEquals(java.util.List.of(ResourceKind.ENERGY, ResourceKind.SOURCE, ResourceKind.FLUID, ResourceKind.CHEMICAL,
+                ResourceKind.ITEM), sorted);
     }
 
     @Test
@@ -28,7 +36,9 @@ class ResourceKindTest {
         assertEquals(1, ResourceKind.FLUID.ordinal());
         assertEquals(2, ResourceKind.ITEM.ordinal());
         assertEquals(3, ResourceKind.CHEMICAL.ordinal());
+        assertEquals(4, ResourceKind.SOURCE.ordinal());
         assertEquals(ResourceKind.CHEMICAL, ResourceKind.parse("CHEMICAL"));
+        assertEquals(ResourceKind.SOURCE, ResourceKind.parse("SOURCE"));
     }
 
     @Test

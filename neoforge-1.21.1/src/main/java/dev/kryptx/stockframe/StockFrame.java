@@ -2,6 +2,7 @@ package dev.kryptx.stockframe;
 
 import com.mojang.logging.LogUtils;
 import dev.kryptx.stockframe.compat.ae2.Ae2Compat;
+import dev.kryptx.stockframe.compat.ars.ArsCompat;
 import dev.kryptx.stockframe.compat.mekanism.MekanismCompat;
 import dev.kryptx.stockframe.compat.rs.RsCompat;
 import dev.kryptx.stockframe.network.ModNetwork;
@@ -33,7 +34,7 @@ public class StockFrame {
 
     /**
      * Network adapters for optional mods. Each compat class is only touched inside its isLoaded check, so the JVM never
-     * loads a class that references a missing mod. (1.21.1: Ars Nouveau arrives in phase F4.)
+     * loads a class that references a missing mod.
      */
     private static void registerOptionalIntegrations() {
         if (ModList.get().isLoaded(Ae2Compat.MOD_ID)) {
@@ -44,6 +45,9 @@ public class StockFrame {
         }
         if (ModList.get().isLoaded(MekanismCompat.MOD_ID)) {
             MekanismCompat.register();
+        }
+        if (ModList.get().isLoaded(ArsCompat.MOD_ID)) {
+            ArsCompat.register();
         }
     }
 

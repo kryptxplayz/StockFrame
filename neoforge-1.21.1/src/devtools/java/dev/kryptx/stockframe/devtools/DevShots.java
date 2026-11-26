@@ -182,6 +182,13 @@ public final class DevShots {
                     LOG.warn("[devshot] scene 'b' needs AE2, which is not loaded");
                 }
             }
+            case "f4" -> {
+                if (ModList.get().isLoaded("ars_nouveau")) {
+                    DevArsScene.plan(this, player); // the only reference; DevArsScene holds every Ars type
+                } else {
+                    LOG.warn("[devshot] scene 'f4' needs Ars Nouveau, which is not loaded");
+                }
+            }
             case "f3" -> {
                 if (ModList.get().isLoaded("mekanism")) {
                     DevMekanismScene.plan(this, player); // the only reference; DevMekanismScene holds every Mekanism type
