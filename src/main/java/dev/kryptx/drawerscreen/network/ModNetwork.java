@@ -40,7 +40,7 @@ public final class ModNetwork {
                 return;
             }
             if (player.level().getBlockEntity(payload.pos()) instanceof DisplayMonitorBlockEntity monitor) {
-                monitor.configureScreen(sanitize(payload.selection()));
+                monitor.configureScreen(sanitize(payload.selection()), payload.style());
             }
         });
     }

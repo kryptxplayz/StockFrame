@@ -4,7 +4,9 @@ import com.mojang.logging.LogUtils;
 import dev.kryptx.drawerscreen.network.ModNetwork;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import org.slf4j.Logger;
 
@@ -17,8 +19,9 @@ public class DrawerScreen {
 
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public DrawerScreen(IEventBus modEventBus) {
+    public DrawerScreen(IEventBus modEventBus, ModContainer container) {
         ModRegistry.register(modEventBus);
+        container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
         modEventBus.addListener(DrawerScreen::addToCreativeTabs);
         modEventBus.addListener(ModNetwork::register);
     }

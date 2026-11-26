@@ -4,7 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.kryptx.drawerscreen.block.DisplayMonitorBlockEntity;
 import dev.kryptx.drawerscreen.storage.StockEntry;
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -74,11 +76,31 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         state.screenWidth = monitor.getScreenWidth();
         state.screenHeight = monitor.getScreenHeight();
         state.status = monitor.getStatus();
-        state.rows = state.origin
-                ? monitor.getEntries().stream()
-                        .map(entry -> new DisplayMonitorRenderState.Row(displayName(entry), formatCount(entry.count())))
-                        .toList()
-                : java.util.List.of();
+        state.style = monitor.getCountStyle();
+        if (!state.origin) {
+            state.rows = List.of();
+            return;
+        }
+        List<StockEntry> entries = monitor.getEntries();
+        List<String> names = new ArrayList<>(entries.size());
+        for (StockEntry entry : entries) {
+            names.add(displayName(entry));
+        }
+        List<Integer> order = new ArrayList<>(entries.size());
+        for (int i = 0; i < entries.size(); i++) {
+            order.add(i);
+        }
+        if (monitor.getSelection().isEmpty()) {
+            // Auto mode: largest first; equal amounts alphabetically in THIS player's language (the server only knows
+            // item ids, so it cannot do this part).
+            order.sort(Comparator.<Integer>comparingLong(i -> -entries.get(i).count())
+                    .thenComparing(i -> names.get(i), String.CASE_INSENSITIVE_ORDER));
+        }
+        List<DisplayMonitorRenderState.Row> rows = new ArrayList<>(order.size());
+        for (int i : order) {
+            rows.add(new DisplayMonitorRenderState.Row(names.get(i), state.style.format(entries.get(i).count())));
+        }
+        state.rows = rows;
     }
 
     @Override
@@ -153,6 +175,11 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         float columnStepUnits = columnWidthUnits + COLUMN_GAP / scale;
 
         poseStack.pushPose();
+        // Centre the block of rows vertically when it does not fill the screen (a few items on a tall wall).
+        float usedHeight = rowsPerColumn * ROW_HEIGHT * scale;
+        if (usedHeight < areaHeight) {
+            poseStack.translate(0F, -(areaHeight - usedHeight) / 2F, 0F);
+        }
         poseStack.scale(scale, -scale, scale);
         for (int i = 0; i < count; i++) {
             int column = i / rowsPerColumn;
@@ -208,18 +235,4 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         return new ItemStack(BuiltInRegistries.ITEM.getValue(entry.item())).getHoverName().getString();
     }
 
-    /** Exact up to 999,999 (written without separators, like Potter's example); then 1.25M / 3.4B. */
-    static String formatCount(long count) {
-        if (count < 1_000_000L) {
-            return Long.toString(count);
-        }
-        if (count < 1_000_000_000L) {
-            return trim(String.format(Locale.ROOT, "%.2f", count / 1_000_000D)) + "M";
-        }
-        return trim(String.format(Locale.ROOT, "%.2f", count / 1_000_000_000D)) + "B";
-    }
-
-    private static String trim(String number) {
-        return number.contains(".") ? number.replaceAll("0+$", "").replaceAll("\\.$", "") : number;
-    }
 }

@@ -30,5 +30,17 @@
   "screen.drawerscreen.config.clear": "Clear all",
   "screen.drawerscreen.config.auto_hint": "Nothing picked, so the screen shows everything, largest first. Click items on the left to choose exactly what it shows.",
   "screen.drawerscreen.config.storage_empty": "The linked storage is empty or not linked. Switch to all items to pick ahead of time.",
-  "screen.drawerscreen.config.no_match": "No items match your search."
+  "screen.drawerscreen.config.no_match": "No items match your search.",
+  "screen.drawerscreen.count_style.exact": "Numbers: 92732",
+  "screen.drawerscreen.count_style.grouped": "Numbers: 92,732",
+  "screen.drawerscreen.count_style.short": "Numbers: 92.7K",
+  "drawerscreen.configuration.title": "Drawer Screen settings",
+  "drawerscreen.configuration.section.drawerscreen.server.toml": "Server settings",
+  "drawerscreen.configuration.section.drawerscreen.server.toml.title": "Server settings",
+  "drawerscreen.configuration.linkRange": "Link range (blocks)",
+  "drawerscreen.configuration.linkRange.tooltip": "Maximum distance between a screen and the storage it is linked to.",
+  "drawerscreen.configuration.refreshTicks": "Refresh rate (ticks)",
+  "drawerscreen.configuration.refreshTicks.tooltip": "How often a screen re-reads its storage. 20 ticks = 1 second. Higher is lighter on the server.",
+  "drawerscreen.configuration.maxScreenSize": "Max screen size (blocks)",
+  "drawerscreen.configuration.maxScreenSize.tooltip": "Largest screen in either direction. Bigger walls split into several screens."
 }

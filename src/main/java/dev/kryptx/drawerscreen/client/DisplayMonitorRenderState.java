@@ -1,6 +1,7 @@
 package dev.kryptx.drawerscreen.client;
 
 import dev.kryptx.drawerscreen.block.DisplayMonitorBlockEntity;
+import dev.kryptx.drawerscreen.storage.CountStyle;
 import java.util.List;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.core.Direction;
@@ -13,6 +14,7 @@ public class DisplayMonitorRenderState extends BlockEntityRenderState {
     public int screenWidth = 1;
     public int screenHeight = 1;
     public DisplayMonitorBlockEntity.Status status = DisplayMonitorBlockEntity.Status.NOT_LINKED;
+    public CountStyle style = CountStyle.EXACT;
     public List<Row> rows = List.of();
 
     /** A display-ready row: localized item name and formatted amount. */

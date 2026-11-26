@@ -6,7 +6,9 @@ Run from the repo root with any Python that has Pillow:
 
     <python with Pillow> tools/gen_monitor_assets.py
 
-The screen fill is flat (no sheen) so joined blocks tile without visible seams.
+Model: two elements. The body (5 faces, side texture) is lit normally. The front face is its own element with
+light_emission 15 and no shading, so the screen glows like a backlit panel at night. The screen fill is flat so joined
+blocks tile without seams.
 """
 import json
 from pathlib import Path
@@ -18,7 +20,7 @@ TEXTURES = ROOT / "textures" / "block"
 MODELS = ROOT / "models" / "block"
 BLOCKSTATES = ROOT / "blockstates"
 
-SCREEN = (0x0B, 0x10, 0x16, 255)
+SCREEN = (0x10, 0x1A, 0x26, 255)      # dark navy: reads as a lit panel at full brightness
 BEZEL = (0x4C, 0x56, 0x6A, 255)
 BEZEL_BOTTOM = (0x3B, 0x42, 0x52, 255)
 
@@ -41,6 +43,38 @@ def front_texture(mask: int) -> Image.Image:
     return img
 
 
+def model(mask: int) -> dict:
+    side = {"texture": "#side"}
+    return {
+        "parent": "minecraft:block/block",
+        "textures": {
+            "particle": "drawerscreen:block/display_monitor_side",
+            "side": "drawerscreen:block/display_monitor_side",
+            "front": f"drawerscreen:block/display_monitor_front_{mask}",
+        },
+        "elements": [
+            {
+                "from": [0, 0, 0],
+                "to": [16, 16, 16],
+                "faces": {
+                    "down": dict(side, cullface="down"),
+                    "up": dict(side, cullface="up"),
+                    "south": dict(side, cullface="south"),
+                    "west": dict(side, cullface="west"),
+                    "east": dict(side, cullface="east"),
+                },
+            },
+            {
+                "from": [0, 0, 0],
+                "to": [16, 16, 16],
+                "shade": False,
+                "light_emission": 15,
+                "faces": {"north": {"texture": "#front", "cullface": "north"}},
+            },
+        ],
+    }
+
+
 def main() -> None:
     TEXTURES.mkdir(parents=True, exist_ok=True)
     MODELS.mkdir(parents=True, exist_ok=True)
@@ -48,15 +82,7 @@ def main() -> None:
 
     for mask in range(16):
         front_texture(mask).save(TEXTURES / f"display_monitor_front_{mask}.png")
-        model = {
-            "parent": "minecraft:block/orientable",
-            "textures": {
-                "front": f"drawerscreen:block/display_monitor_front_{mask}",
-                "side": "drawerscreen:block/display_monitor_side",
-                "top": "drawerscreen:block/display_monitor_side",
-            },
-        }
-        (MODELS / f"display_monitor_{mask}.json").write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+        (MODELS / f"display_monitor_{mask}.json").write_text(json.dumps(model(mask), indent=2) + "\n", encoding="utf-8")
 
     variants = {}
     for facing, y in FACING_Y.items():

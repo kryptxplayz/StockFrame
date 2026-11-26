@@ -40,7 +40,7 @@ neoForge {
             sourceSet = sourceSets.devtools
             programArguments.addAll('--quickPlaySingleplayer', 'Test World Mod Test')
             // Pick the scene with -Pscene=m2 (default: the newest milestone's scene).
-            systemProperty('drawerscreen.devshot', providers.gradleProperty('scene').getOrElse('m3'))
+            systemProperty('drawerscreen.devshot', providers.gradleProperty('scene').getOrElse('m4'))
         }
     }
 
@@ -52,7 +52,16 @@ neoForge {
     }
 }
 
+repositories {
+    mavenCentral()
+}
+
 dependencies {
+    // Unit tests for the pure-Java rules (number styles, screen splitting): plain JUnit, no Minecraft needed.
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
     // Dev runs only: Functional Storage (+ its library Titanium) so the dev client has a real Storage Controller
     // and Controller Access Point to link to. The mod itself reads NeoForge's standard item capability and has
     // NO compile-time dependency on Functional Storage. These jars are never committed or shipped.
@@ -78,6 +87,10 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 }
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'

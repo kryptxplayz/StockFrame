@@ -2,6 +2,7 @@ package dev.kryptx.drawerscreen.client;
 
 import dev.kryptx.drawerscreen.network.OpenMonitorConfigPayload;
 import dev.kryptx.drawerscreen.network.SaveMonitorConfigPayload;
+import dev.kryptx.drawerscreen.storage.CountStyle;
 import dev.kryptx.drawerscreen.storage.SelectedItem;
 import dev.kryptx.drawerscreen.storage.StockEntry;
 import java.util.ArrayList;
@@ -69,6 +70,7 @@ public class MonitorConfigScreen extends Screen {
     private final Map<Identifier, Long> storageCounts = new HashMap<>();
     private final List<Pick> picks = new ArrayList<>();
 
+    private CountStyle style;
     private Source source = Source.STORAGE;
     private String search = "";
     private List<Candidate> candidates = List.of();
@@ -89,6 +91,7 @@ public class MonitorConfigScreen extends Screen {
         this.linked = data.linked();
         this.linkedPos = data.linkedPos();
         this.available = data.available();
+        this.style = data.style();
         for (StockEntry entry : available) {
             storageCounts.put(entry.item(), entry.count());
         }
@@ -151,7 +154,12 @@ public class MonitorConfigScreen extends Screen {
                     picks.clear();
                     selectPick(-1);
                 })
-                .bounds(left + 8, bottomY, 80, 18).build());
+                .bounds(left + 8, bottomY, 60, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable(style.translationKey()), button -> {
+                    style = style.next();
+                    button.setMessage(Component.translatable(style.translationKey()));
+                })
+                .bounds(left + 72, bottomY, 92, 18).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
                 .bounds(left + PANEL_WIDTH - 8 - 164, bottomY, 80, 18).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> save())
@@ -345,7 +353,7 @@ public class MonitorConfigScreen extends Screen {
         for (Pick pick : picks) {
             selection.add(new SelectedItem(pick.item, pick.label.strip()));
         }
-        ClientPacketDistributor.sendToServer(new SaveMonitorConfigPayload(pos, selection));
+        ClientPacketDistributor.sendToServer(new SaveMonitorConfigPayload(pos, selection, style));
         onClose();
     }
 

@@ -1,6 +1,7 @@
 package dev.kryptx.drawerscreen.network;
 
 import dev.kryptx.drawerscreen.DrawerScreen;
+import dev.kryptx.drawerscreen.storage.CountStyle;
 import dev.kryptx.drawerscreen.storage.SelectedItem;
 import dev.kryptx.drawerscreen.storage.StockEntry;
 import io.netty.buffer.ByteBuf;
@@ -13,10 +14,15 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: open the item-picking menu for the screen at {@code pos}. Carries what the linked storage holds
- * right now ({@code available}) and the screen's current picks.
+ * right now ({@code available}), the screen's current picks and its number style.
  */
 public record OpenMonitorConfigPayload(
-        BlockPos pos, boolean linked, BlockPos linkedPos, List<StockEntry> available, List<SelectedItem> selection)
+        BlockPos pos,
+        boolean linked,
+        BlockPos linkedPos,
+        List<StockEntry> available,
+        List<SelectedItem> selection,
+        CountStyle style)
         implements CustomPacketPayload {
 
     /** Most storage rows sent to the menu. A big drawer wall rarely holds more distinct items than this. */
@@ -31,6 +37,7 @@ public record OpenMonitorConfigPayload(
             BlockPos.STREAM_CODEC, OpenMonitorConfigPayload::linkedPos,
             StockEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_AVAILABLE)), OpenMonitorConfigPayload::available,
             SelectedItem.LIST_STREAM_CODEC, OpenMonitorConfigPayload::selection,
+            Codecs.COUNT_STYLE_STREAM, OpenMonitorConfigPayload::style,
             OpenMonitorConfigPayload::new);
 
     @Override

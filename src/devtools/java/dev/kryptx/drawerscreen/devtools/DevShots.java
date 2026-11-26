@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.kryptx.drawerscreen.DrawerScreen;
 import dev.kryptx.drawerscreen.block.DisplayMonitorBlockEntity;
 import dev.kryptx.drawerscreen.network.SaveMonitorConfigPayload;
+import dev.kryptx.drawerscreen.storage.CountStyle;
 import dev.kryptx.drawerscreen.storage.SelectedItem;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -13,7 +14,9 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -114,8 +117,106 @@ public final class DevShots {
         switch (scene) {
             case "m2" -> planM2(player);
             case "m3" -> planM3(player);
+            case "m4" -> planM4(player);
             default -> LOG.warn("[devshot] unknown scene '{}', nothing to do", scene);
         }
+    }
+
+    /**
+     * Milestone 4: polish. Auto mode with tied amounts (must sort by name), GROUPED and SHORT number styles, a tall
+     * screen with two picks (must be vertically centred), day and night (the screen face must glow), the menu's
+     * Numbers button, and a log check that both recipes loaded.
+     */
+    private void planM4(BlockPos player) {
+        int x = player.getX() - 8;
+        int y = player.getY() + 40;
+        int z = player.getZ();
+        String chest = (x - 2) + " " + y + " " + (z - 2);
+        String link = "{Linked:[I;" + (x - 2) + "," + y + "," + (z - 2) + "]}";
+        String monitor = "drawerscreen:display_monitor[facing=south]" + link;
+
+        cmd("time set noon");
+        cmd("weather clear");
+        cmd("fill " + (x + 6) + " " + y + " " + (z + 10) + " " + (x + 8) + " " + y + " " + (z + 12) + " minecraft:glass");
+        cmd("setblock " + chest + " minecraft:chest");
+        int slot = 0;
+        for (int i = 0; i < 19; i++) {
+            cmd("item replace block " + chest + " container." + slot++ + " with minecraft:cobblestone 64"); // 1216
+        }
+        for (int i = 0; i < 3; i++) {
+            cmd("item replace block " + chest + " container." + slot++ + " with minecraft:iron_ingot 64"); // 192
+        }
+        // Three items tied at 64: auto mode must list them alphabetically (Coal, Gold Ingot, Redstone Dust).
+        for (String item : new String[] {"redstone", "gold_ingot", "coal"}) {
+            cmd("item replace block " + chest + " container." + slot++ + " with minecraft:" + item + " 64");
+        }
+        cmd("item replace block " + chest + " container." + slot++ + " with minecraft:diamond 12");
+        cmd("item replace block " + chest + " container." + slot++ + " with minecraft:glass 7");
+        int usedSlots = slot;
+
+        cmd("fill " + x + " " + y + " " + z + " " + (x + 3) + " " + (y + 2) + " " + z + " " + monitor);             // A auto
+        cmd("fill " + (x + 5) + " " + (y + 1) + " " + z + " " + (x + 7) + " " + (y + 2) + " " + z + " " + monitor);  // B grouped
+        cmd("fill " + (x + 9) + " " + (y + 1) + " " + z + " " + (x + 11) + " " + (y + 2) + " " + z + " " + monitor); // C short
+        cmd("fill " + (x + 13) + " " + y + " " + z + " " + (x + 14) + " " + (y + 3) + " " + z + " " + monitor);      // D tall
+        steps.add(new Wait(10));
+        configure(new BlockPos(x + 5, y + 2, z), List.of(), CountStyle.GROUPED);
+        configure(new BlockPos(x + 9, y + 2, z), List.of(), CountStyle.SHORT);
+        configure(new BlockPos(x + 13, y + 3, z),
+                List.of(new SelectedItem(id("diamond"), ""), new SelectedItem(id("glass"), "")), CountStyle.EXACT);
+
+        cmd("tp @s " + (x + 7) + ".5 " + (y + 1) + " " + (z + 11) + ".5 180 0");
+        steps.add(new Wait(60));
+        steps.add(new Shot("m4-1-day"));
+        cmd("time set midnight");
+        steps.add(new Wait(40));
+        steps.add(new Shot("m4-2-night"));
+
+        BlockPos menuOrigin = new BlockPos(x, y + 2, z);
+        steps.add(new Action(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            MinecraftServer server = mc.getSingleplayerServer();
+            ServerPlayer serverPlayer = server.getPlayerList().getPlayer(mc.player.getUUID());
+            server.execute(() -> {
+                if (serverPlayer.level().getBlockEntity(menuOrigin) instanceof DisplayMonitorBlockEntity screen) {
+                    screen.openConfig(serverPlayer);
+                }
+            });
+        }));
+        steps.add(new Wait(20));
+        steps.add(new Shot("m4-3-menu"));
+        steps.add(new Action(() -> Minecraft.getInstance().setScreen(null)));
+
+        steps.add(new Action(() -> {
+            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            for (String recipe : new String[] {"display_monitor", "link_tool"}) {
+                boolean loaded = server.getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE,
+                        Identifier.fromNamespaceAndPath(DrawerScreen.MODID, recipe))).isPresent();
+                LOG.info("[devshot] recipe {} {}", recipe, loaded ? "LOADED" : "MISSING");
+            }
+        }));
+
+        cmd("time set noon");
+        for (int i = 0; i < usedSlots; i++) {
+            cmd("item replace block " + chest + " container." + i + " with minecraft:air");
+        }
+        cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 15) + " " + (y + 4) + " " + (z + 13) + " minecraft:air");
+        cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
+        steps.add(new Wait(40));
+        steps.add(new Quit());
+        LOG.info("[devshot] planned {} steps around {}", steps.size(), player);
+    }
+
+    /** Sets a screen's picks and number style directly on the server (the network path was verified in m3). */
+    private void configure(BlockPos origin, List<SelectedItem> picks, CountStyle style) {
+        steps.add(new Action(() -> {
+            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            server.execute(() -> {
+                if (server.overworld().getBlockEntity(origin) instanceof DisplayMonitorBlockEntity screen) {
+                    screen.configureScreen(picks, style);
+                }
+            });
+        }));
+        steps.add(new Wait(2));
     }
 
     /**
@@ -154,7 +255,7 @@ public final class DevShots {
                 new SelectedItem(id("iron_ingot"), "Iron (for plates)"),
                 new SelectedItem(id("netherite_ingot"), ""),
                 new SelectedItem(id("redstone"), ""),
-                new SelectedItem(id("coal"), ""))))));
+                new SelectedItem(id("coal"), "")), CountStyle.EXACT))));
         steps.add(new Wait(40));
         steps.add(new Shot("m3-2-picked"));
 
@@ -186,7 +287,7 @@ public final class DevShots {
         steps.add(new Action(() -> Minecraft.getInstance().setScreen(null)));
 
         // Clear all picks: the screen must fall back to "everything, largest first".
-        steps.add(new Action(() -> ClientPacketDistributor.sendToServer(new SaveMonitorConfigPayload(origin, List.of()))));
+        steps.add(new Action(() -> ClientPacketDistributor.sendToServer(new SaveMonitorConfigPayload(origin, List.of(), CountStyle.EXACT))));
         steps.add(new Wait(40));
         steps.add(new Shot("m3-5-cleared"));
 

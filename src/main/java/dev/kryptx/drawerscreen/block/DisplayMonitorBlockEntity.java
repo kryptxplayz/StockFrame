@@ -1,7 +1,10 @@
 package dev.kryptx.drawerscreen.block;
 
+import dev.kryptx.drawerscreen.Config;
 import dev.kryptx.drawerscreen.ModRegistry;
+import dev.kryptx.drawerscreen.network.Codecs;
 import dev.kryptx.drawerscreen.network.OpenMonitorConfigPayload;
+import dev.kryptx.drawerscreen.storage.CountStyle;
 import dev.kryptx.drawerscreen.storage.SelectedItem;
 import dev.kryptx.drawerscreen.storage.StockEntry;
 import dev.kryptx.drawerscreen.storage.StorageReader;
@@ -41,11 +44,8 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
  */
 public class DisplayMonitorBlockEntity extends BlockEntity {
 
-    /** Maximum distance in blocks between a monitor and its storage. Becomes a config value in milestone 4. */
-    public static final int RANGE = 64;
-    /** Rows kept and sent to clients. Big screens show many of these at once. */
+    /** Rows kept and sent to clients. Big screens show many of these at once. Range and refresh rate: {@link Config}. */
     public static final int MAX_ENTRIES = 64;
-    private static final int REFRESH_TICKS = 20;
 
     public enum Status {
         NOT_LINKED,
@@ -69,6 +69,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     private BlockPos linkedPos;
     private List<SelectedItem> selection = List.of();
+    private CountStyle countStyle = CountStyle.EXACT;
     private Status status = Status.NOT_LINKED;
     private List<StockEntry> entries = List.of();
 
@@ -83,19 +84,20 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DisplayMonitorBlockEntity monitor) {
-        if (monitor.isOrigin() && Math.floorMod(level.getGameTime() + pos.hashCode(), REFRESH_TICKS) == 0) {
+        if (monitor.isOrigin() && Math.floorMod(level.getGameTime() + pos.hashCode(), Config.refreshTicks()) == 0) {
             monitor.refresh(level, false);
         }
     }
 
     /** Called by {@link MonitorGroups} when screens are (re)formed. Server side. */
-    void joinScreen(int column, int row, int width, int height, BlockPos link, List<SelectedItem> picks) {
+    void joinScreen(int column, int row, int width, int height, BlockPos link, List<SelectedItem> picks, CountStyle style) {
         this.column = column;
         this.row = row;
         this.screenWidth = width;
         this.screenHeight = height;
         this.linkedPos = link;
         this.selection = picks;
+        this.countStyle = style;
         if (level == null) {
             return;
         }
@@ -115,10 +117,13 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         refreshOrigin();
     }
 
-    /** Sets the item picks of the whole screen (already validated by the network handler). Server side. */
-    public void configureScreen(List<SelectedItem> picks) {
+    /** Sets the item picks and number style of the whole screen (picks already validated). Server side. */
+    public void configureScreen(List<SelectedItem> picks, CountStyle style) {
         List<SelectedItem> copy = List.copyOf(picks);
-        forEachMember(member -> member.selection = copy);
+        forEachMember(member -> {
+            member.selection = copy;
+            member.countStyle = style;
+        });
         refreshOrigin();
     }
 
@@ -127,7 +132,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         DisplayMonitorBlockEntity origin = originMonitor();
         List<StockEntry> available = List.of();
         if (origin.linkedPos != null && level != null && level.isLoaded(origin.linkedPos)
-                && origin.linkedPos.closerThan(origin.worldPosition, RANGE)) {
+                && origin.linkedPos.closerThan(origin.worldPosition, Config.linkRange())) {
             ResourceHandler<ItemResource> handler = StorageReader.find(level, origin.linkedPos);
             if (handler != null) {
                 available = StorageReader.totals(handler, OpenMonitorConfigPayload.MAX_AVAILABLE);
@@ -138,7 +143,8 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
                 origin.linkedPos != null,
                 origin.linkedPos != null ? origin.linkedPos : BlockPos.ZERO,
                 available,
-                origin.selection));
+                origin.selection,
+                origin.countStyle));
     }
 
     public boolean isOrigin() {
@@ -151,6 +157,10 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     public List<SelectedItem> getSelection() {
         return selection;
+    }
+
+    public CountStyle getCountStyle() {
+        return countStyle;
     }
 
     public Status getStatus() {
@@ -221,7 +231,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         List<StockEntry> newEntries = List.of();
         if (linkedPos == null) {
             newStatus = Status.NOT_LINKED;
-        } else if (!linkedPos.closerThan(worldPosition, RANGE)) {
+        } else if (!linkedPos.closerThan(worldPosition, Config.linkRange())) {
             newStatus = Status.OUT_OF_RANGE;
         } else if (!level.isLoaded(linkedPos)) {
             newStatus = Status.NOT_LOADED;
@@ -265,6 +275,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
             output.store("Linked", BlockPos.CODEC, linkedPos);
         }
         output.store("Selection", SelectedItem.LIST_CODEC, selection);
+        output.store("Numbers", Codecs.COUNT_STYLE, countStyle);
         output.putString("Status", status.name());
         output.store("Entries", StockEntry.LIST_CODEC, entries);
         output.putInt("Column", column);
@@ -283,6 +294,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         // schematic tool, another mod) is loaded AFTER the block was placed and grouped; defaulting would reset this
         // monitor into a stray 1x1 screen drawn over its real screen, or wipe the screen's picks.
         input.read("Selection", SelectedItem.LIST_CODEC).ifPresent(value -> selection = List.copyOf(value));
+        input.read("Numbers", Codecs.COUNT_STYLE).ifPresent(value -> countStyle = value);
         input.getInt("Column").ifPresent(value -> column = value);
         input.getInt("Row").ifPresent(value -> row = value);
         input.getInt("Width").ifPresent(value -> screenWidth = Math.max(1, value));

@@ -1,9 +1,10 @@
 package dev.kryptx.drawerscreen.block;
 
+import dev.kryptx.drawerscreen.Config;
+import dev.kryptx.drawerscreen.storage.CountStyle;
 import dev.kryptx.drawerscreen.storage.SelectedItem;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -19,16 +20,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * Joins touching monitors into rectangular screens (server side).
  *
  * <p>Monitors connect when they face the same way and touch on the screen plane (left, right, up, down as seen from
- * the front). A connected cluster is split into rectangles greedily: take the top-left free monitor, extend right as far
- * as possible, then extend down while the whole row is free. A full rectangle therefore always becomes one screen, and
- * odd shapes (an L, a plus) become a few rectangles. Each rectangle's top-left monitor is its origin: it holds the
- * data and draws the whole screen. A screen keeps the link and item picks of its origin, or of its first configured
- * member, so merging onto a configured screen keeps the setup and breaking a screen leaves every piece configured.
+ * the front). A connected cluster is split into rectangles by {@link RectanglePacker} (unit-tested): a full rectangle
+ * always becomes one screen, odd shapes (an L, a plus) become a few. Each rectangle's top-left monitor is its origin:
+ * it holds the data and draws the whole screen. A screen keeps the link, item picks and number style of its origin,
+ * or of its first configured member, so merging onto a configured screen keeps the setup and breaking a screen leaves
+ * every piece configured.
  */
 public final class MonitorGroups {
 
-    /** Largest screen in either direction, in blocks. */
-    public static final int MAX_SIZE = 16;
     /** Safety cap on how many monitors one regroup will walk. */
     private static final int MAX_CLUSTER = 1024;
 
@@ -56,64 +55,36 @@ public final class MonitorGroups {
 
         // Screen-plane coordinates relative to start: u grows to the right, v grows downwards.
         Map<Long, BlockPos> cells = new HashMap<>();
-        List<int[]> order = new ArrayList<>();
+        List<int[]> coords = new ArrayList<>();
         for (BlockPos pos : cluster) {
             int u = (pos.getX() - start.getX()) * right.getStepX() + (pos.getZ() - start.getZ()) * right.getStepZ();
             int v = start.getY() - pos.getY();
             cells.put(key(u, v), pos);
-            order.add(new int[] {u, v});
+            coords.add(new int[] {u, v});
         }
-        order.sort(Comparator.<int[]>comparingInt(c -> c[1]).thenComparingInt(c -> c[0]));
-
-        Set<Long> taken = new HashSet<>();
-        for (int[] cell : order) {
-            int u = cell[0];
-            int v = cell[1];
-            if (taken.contains(key(u, v))) {
-                continue;
-            }
-            int width = 1;
-            while (width < MAX_SIZE && free(cells, taken, u + width, v)) {
-                width++;
-            }
-            int height = 1;
-            grow:
-            while (height < MAX_SIZE) {
-                for (int dx = 0; dx < width; dx++) {
-                    if (!free(cells, taken, u + dx, v + height)) {
-                        break grow;
-                    }
-                }
-                height++;
-            }
-            for (int dy = 0; dy < height; dy++) {
-                for (int dx = 0; dx < width; dx++) {
-                    taken.add(key(u + dx, v + dy));
-                }
-            }
-            formScreen(level, cells.get(key(u, v)), facing, width, height);
+        for (RectanglePacker.Rect rect : RectanglePacker.pack(coords, Config.maxScreenSize())) {
+            formScreen(level, cells.get(key(rect.u(), rect.v())), facing, rect.width(), rect.height());
         }
         return cluster;
     }
 
-    /**
-     * Makes the rectangle starting at {@code origin} one screen. The screen keeps the origin's link if it has one,
-     * otherwise the first linked member's, so merging a new monitor onto a linked screen keeps the link and breaking a
-     * screen apart leaves every piece linked.
-     */
     private static void formScreen(Level level, BlockPos origin, Direction facing, int width, int height) {
         Direction right = screenRight(facing);
         BlockPos link = null;
         List<SelectedItem> picks = List.of();
+        CountStyle style = CountStyle.EXACT;
         for (int dy = 0; dy < height; dy++) {
             for (int dx = 0; dx < width; dx++) {
                 if (level.getBlockEntity(origin.relative(right, dx).below(dy)) instanceof DisplayMonitorBlockEntity monitor) {
-                    // Row-major from the origin, so the origin's own link and picks win when it has them.
+                    // Row-major from the origin, so the origin's own settings win when it has them.
                     if (link == null) {
                         link = monitor.getLinkedPos();
                     }
                     if (picks.isEmpty()) {
                         picks = monitor.getSelection();
+                    }
+                    if (style == CountStyle.EXACT) {
+                        style = monitor.getCountStyle();
                     }
                 }
             }
@@ -135,7 +106,7 @@ public final class MonitorGroups {
                     level.setBlock(pos, connected, Block.UPDATE_CLIENTS);
                 }
                 if (level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity monitor) {
-                    monitor.joinScreen(dx, dy, width, height, link, picks);
+                    monitor.joinScreen(dx, dy, width, height, link, picks, style);
                 }
             }
         }
@@ -166,11 +137,6 @@ public final class MonitorGroups {
     private static boolean isMonitor(Level level, BlockPos pos, Direction facing) {
         BlockState state = level.getBlockState(pos);
         return state.getBlock() instanceof DisplayMonitorBlock && state.getValue(DisplayMonitorBlock.FACING) == facing;
-    }
-
-    private static boolean free(Map<Long, BlockPos> cells, Set<Long> taken, int u, int v) {
-        long k = key(u, v);
-        return cells.containsKey(k) && !taken.contains(k);
     }
 
     private static long key(int u, int v) {

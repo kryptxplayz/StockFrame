@@ -1,5 +1,6 @@
 package dev.kryptx.drawerscreen.item;
 
+import dev.kryptx.drawerscreen.Config;
 import dev.kryptx.drawerscreen.ModRegistry;
 import dev.kryptx.drawerscreen.block.DisplayMonitorBlockEntity;
 import dev.kryptx.drawerscreen.storage.StorageReader;
@@ -50,8 +51,8 @@ public class LinkToolItem extends Item {
                 tell(player, Component.translatable("message.drawerscreen.tool_empty"));
             } else if (!stored.dimension().equals(level.dimension())) {
                 tell(player, Component.translatable("message.drawerscreen.other_dimension"));
-            } else if (!stored.pos().closerThan(pos, DisplayMonitorBlockEntity.RANGE)) {
-                tell(player, Component.translatable("message.drawerscreen.too_far", DisplayMonitorBlockEntity.RANGE));
+            } else if (!stored.pos().closerThan(pos, Config.linkRange())) {
+                tell(player, Component.translatable("message.drawerscreen.too_far", Config.linkRange()));
             } else {
                 monitor.linkScreen(stored.pos());
                 tell(player, Component.translatable("message.drawerscreen.monitor_linked", format(stored.pos())));
