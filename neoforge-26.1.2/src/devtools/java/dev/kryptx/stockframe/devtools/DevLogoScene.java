@@ -79,6 +79,30 @@ final class DevLogoScene {
         look(shots, tx, ty + 0.4, tz + 5.4, tx, ty, tz);         // straight on: the banner
         shots.pause(20);
         shots.shot("logo-3-front");
+
+        // The banner's words, written by the game in its own font (black, bold for the name) on 8-wide Note Screens
+        // whose background is MAGENTA dye: tools/make_banner.py keys the board away, keeps the letter shapes and
+        // colours them itself. (A white board with the in-game shadow was tried first: at this size the shadow is a
+        // whole font pixel and drew a dash between the r and the a, "Fr-ame".)
+        // Boards 6 blocks apart: each front-on shot sees about 8.3 x 4.7 blocks, so it never catches another board.
+        String board = " stockframe:note_screen[facing=south]";
+        shots.cmd("fill " + (x + 6) + " " + (y + 6) + " " + z + " " + (x + 13) + " " + (y + 7) + " " + z + board);
+        shots.cmd("fill " + (x + 6) + " " + (y + 12) + " " + z + " " + (x + 13) + " " + (y + 12) + " " + z + board);
+        shots.pause(10);
+        NoteStyle bold = new NoteStyle(true, false, false, NoteStyle.Typeface.DEFAULT);
+        int magenta = 2;
+        shots.onServer(level -> {
+            words(level, new BlockPos(x + 6, y + 7, z), "StockFrame", bold, new ScreenLook(magenta, 15));
+            words(level, new BlockPos(x + 6, y + 12, z), "Wall screens that show what's in your storage", NoteStyle.PLAIN,
+                    new ScreenLook(magenta, 15));
+        });
+        look(shots, x + 10.0, y + 7.0, z + 9.7, x + 10.0, y + 7.0, z + 1.0);
+        shots.pause(30);
+        shots.shot("banner-1-wordmark");
+        look(shots, x + 10.0, y + 12.5, z + 9.7, x + 10.0, y + 12.5, z + 1.0);
+        shots.pause(20);
+        shots.shot("banner-2-tagline");
+
         shots.cmd("time set midnight");
         shots.pause(40);
         look(shots, tx + 1.4, ty + 0.95, tz + 3.65, tx, ty, tz);
@@ -91,6 +115,14 @@ final class DevLogoScene {
                 + " minecraft:air");
         shots.cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
         shots.finish(player);
+    }
+
+    /** One centred line of text on the note screen whose top-left block is {@code origin}. */
+    private static void words(net.minecraft.server.level.ServerLevel level, BlockPos origin, String text, NoteStyle style,
+                              ScreenLook look) {
+        if (level.getBlockEntity(origin) instanceof DisplayMonitorBlockEntity screen) {
+            screen.configureNotes(NoteText.parse(text, true, false).withStyle(style), look);
+        }
     }
 
     /** Puts the player's EYES at (ex, ey, ez), looking at (tx, ty, tz). */
