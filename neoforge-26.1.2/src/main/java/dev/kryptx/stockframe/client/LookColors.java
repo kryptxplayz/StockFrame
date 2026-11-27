@@ -29,6 +29,16 @@ public final class LookColors {
                 : 0xFF000000 | DyeColor.byId(dye).getTextColor();
     }
 
+    /**
+     * Note screens: the colour of text with no "&" code. The default is white (as before Phase G2), or dark on a light
+     * background.
+     */
+    public static int noteText(int dye, int background) {
+        return dye == ScreenLook.DEFAULT
+                ? ScreenLook.pick(background, 0xFFFFFFFF, DARK_TEXT)
+                : 0xFF000000 | DyeColor.byId(dye).getTextColor();
+    }
+
     /** "Light Blue", or "Default" (vanilla's own colour names). */
     public static Component name(int dye) {
         return dye == ScreenLook.DEFAULT

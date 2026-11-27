@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 
 class NoteTextTest {
 
+    /** No colour code: drawn in the screen's text colour. */
+    private static final int D = NoteContent.DEFAULT_COLOR;
+
     private static NoteContent.Line line(boolean todo, boolean checked, int color, String text) {
         return new NoteContent.Line(todo, checked, color, text);
     }
@@ -26,9 +29,23 @@ class NoteTextTest {
         assertEquals(6, content.titleColor());
         assertEquals(List.of(
                 line(true, false, 10, "Restock fluxite"),
-                line(true, true, 15, "Fix the reactor"),
-                line(false, false, 15, "Just a note"),
+                line(true, true, D, "Fix the reactor"),
+                line(false, false, D, "Just a note"),
                 line(true, false, 12, "Urgent")), content.lines());
+    }
+
+    @Test
+    void anExplicitWhiteCodeIsNotTheDefault() {
+        // Phase G2: uncoded text takes the screen's text colour, "&f" stays white, and both survive a re-format.
+        NoteContent content = NoteText.parse("# Title\n&fWhite\nPlain\n&eYellow", false, false);
+        assertEquals(D, content.titleColor());
+        assertEquals(List.of(line(false, false, 15, "White"), line(false, false, D, "Plain"), line(false, false, 14, "Yellow")),
+                content.lines());
+        assertEquals("# Title\n&fWhite\nPlain\n&eYellow\n", NoteText.format(content));
+        assertEquals(0xFF123456, NoteColors.argb(D, 0xFF123456));
+        assertEquals(0xFFFFFFFF, NoteColors.argb(15, 0xFF123456));
+        assertEquals(0xFFFFFFFF, NoteColors.argb(D)); // no screen colour given: white, as before
+        assertEquals(D, NoteColors.clamp(99));
     }
 
     @Test
@@ -37,11 +54,11 @@ class NoteTextTest {
         NoteContent content = NoteText.parse("# Shopping\nGlass\n&eIron\n[x] Coal\n\nSand", false, true);
         assertTrue(content.checklist());
         assertEquals(List.of(
-                line(true, false, 15, "Glass"),
+                line(true, false, D, "Glass"),
                 line(true, false, 14, "Iron"),
-                line(true, true, 15, "Coal"),
-                line(false, false, 15, ""),       // blank lines stay spacing, not empty items
-                line(true, false, 15, "Sand")), content.lines());
+                line(true, true, D, "Coal"),
+                line(false, false, D, ""),       // blank lines stay spacing, not empty items
+                line(true, false, D, "Sand")), content.lines());
     }
 
     @Test
@@ -64,26 +81,26 @@ class NoteTextTest {
     void emptyTodoLinesAreDropped() {
         // A fresh "+ Add to-do" line that was never filled in must not become an empty checkbox.
         NoteContent content = NoteText.parse("[ ] Glass\n[ ] \n[ ]", false, false);
-        assertEquals(List.of(line(true, false, 15, "Glass")), content.lines());
+        assertEquals(List.of(line(true, false, D, "Glass")), content.lines());
     }
 
     @Test
     void withoutDoneClearsTickedItemsOnly() {
         NoteContent content = NoteText.parse("[ ] a\n[x] b\nplain\n[x] c", false, false).withoutDone();
-        assertEquals(List.of(line(true, false, 15, "a"), line(false, false, 15, "plain")), content.lines());
+        assertEquals(List.of(line(true, false, D, "a"), line(false, false, D, "plain")), content.lines());
     }
 
     @Test
     void onlyTheFirstHashLineIsTheTitle() {
         NoteContent content = NoteText.parse("# One\n# Two", false, false);
         assertEquals("One", content.title());
-        assertEquals(List.of(line(false, false, 15, "# Two")), content.lines());
+        assertEquals(List.of(line(false, false, D, "# Two")), content.lines());
     }
 
     @Test
     void blankLinesInsideAreKeptTrailingOnesDropped() {
         NoteContent content = NoteText.parse("a\n\nb\n\n\n", false, false);
-        assertEquals(List.of(line(false, false, 15, "a"), line(false, false, 15, ""), line(false, false, 15, "b")), content.lines());
+        assertEquals(List.of(line(false, false, D, "a"), line(false, false, D, ""), line(false, false, D, "b")), content.lines());
     }
 
     @Test

@@ -34,7 +34,7 @@ public final class ClientNoteInteractions implements NoteInteractions.ClientHand
                 return;
             }
         }
-        mc.setScreen(new NoteEditScreen(pos, notes));
+        mc.setScreen(new NoteEditScreen(pos, notes, origin.getLook()));
     }
 
     /** The content line under a world-space point on the screen's face (-1 if none), using the renderer's layout. */

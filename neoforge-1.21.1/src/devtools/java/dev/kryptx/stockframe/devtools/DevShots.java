@@ -179,6 +179,7 @@ public final class DevShots {
             case "d" -> planPhaseD(player);
             case "e" -> planPhaseE(player);
             case "g1" -> DevLookScene.plan(this, player);
+            case "g2" -> DevLookScene.planNotes(this, player);
             case "b" -> {
                 if (ModList.get().isLoaded("ae2")) {
                     DevAe2Scene.plan(this, player); // the only reference; DevAe2Scene holds every AE2 type
@@ -331,7 +332,7 @@ public final class DevShots {
     }
 
     /** Clicks content line {@code line} of the note screen whose top-left block is {@code origin}, like a player. */
-    private static void clickNoteLine(BlockPos origin, int line, boolean sneaking) {
+    static void clickNoteLine(BlockPos origin, int line, boolean sneaking) {
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.level.getBlockEntity(origin) instanceof DisplayMonitorBlockEntity screen)) {
             LOG.warn("[devshot] note screen not found at {}", origin);

@@ -5,16 +5,21 @@ import java.util.List;
 /**
  * What a Note Screen shows: an optional title, a list of lines (plain text or to-do items), whether text is centred
  * (sign style) and whether the note is a checklist (every line a to-do, so the editor needs no "[ ]" markers).
- * Colours are Minecraft's 16 chat colours by index (0-15, as in "&0".."&f"). Pure Java, so parsing and limits are
- * unit-tested directly.
+ * Colours are Minecraft's 16 chat colours by index (0-15, as in "&0".."&f"), or {@link #DEFAULT_COLOR} for text with no
+ * colour code, which is drawn in the screen's text colour (Phase G2). Pure Java, so parsing and limits are unit-tested
+ * directly.
  */
 public record NoteContent(String title, int titleColor, boolean centered, boolean checklist, List<Line> lines) {
 
     public static final int MAX_LINES = 32;
     public static final int MAX_TITLE_LENGTH = 48;
     public static final int MAX_LINE_LENGTH = 64;
-    /** White, the default text colour. */
-    public static final int DEFAULT_COLOR = 15;
+    /**
+     * No colour code: drawn in the screen's chosen text colour (white on the default screen). Until v0.0.17 the default
+     * was 15 (white) and saves leave a default colour out, so older notes load as DEFAULT and look the same; "&f" is
+     * now stored as 15 and stays white whatever the screen's text colour.
+     */
+    public static final int DEFAULT_COLOR = -1;
 
     public static final NoteContent EMPTY = new NoteContent("", DEFAULT_COLOR, false, false, List.of());
 

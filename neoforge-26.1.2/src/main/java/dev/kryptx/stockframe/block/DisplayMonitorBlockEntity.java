@@ -126,11 +126,18 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         refreshOrigin();
     }
 
-    /** Replaces the whole screen's note content (already sanitized by the network handler). Server side. */
+    /** Replaces the whole screen's note content (already sanitized), keeping its colours. Server side. */
     public void configureNotes(NoteContent content) {
-        forEachMember(member -> member.notes = content);
-        DisplayMonitorBlockEntity origin = originMonitor();
-        origin.sync();
+        configureNotes(content, originMonitor().look);
+    }
+
+    /** Replaces the whole screen's note content and colours (the note editor's Done). Server side. */
+    public void configureNotes(NoteContent content, ScreenLook look) {
+        forEachMember(member -> {
+            member.notes = content;
+            member.look = look;
+        });
+        originMonitor().sync();
     }
 
     /** Ticks or unticks one to-do line on the whole screen. Server side. */

@@ -95,7 +95,7 @@ public record ScreenLook(int background, int text) {
     }
 
     /** {@code from} moved {@code amount} (0..1) of the way to {@code to}, channel by channel; alpha from {@code from}. */
-    static int blend(int from, int to, double amount) {
+    public static int blend(int from, int to, double amount) {
         int r = channel(from >> 16, to >> 16, amount);
         int g = channel(from >> 8, to >> 8, amount);
         int b = channel(from, to, amount);

@@ -4,6 +4,7 @@ import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
 import dev.kryptx.stockframe.block.ScreenLook;
 import dev.kryptx.stockframe.client.ColorSwatch;
 import dev.kryptx.stockframe.client.MonitorConfigScreen;
+import dev.kryptx.stockframe.client.NoteEditScreen;
 import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
 import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.notes.NoteText;
@@ -13,12 +14,14 @@ import dev.kryptx.stockframe.storage.SelectedItem;
 import dev.kryptx.stockframe.storage.StorageReader;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scene {@code g1} (Phase G1: screen colours), identical in every version folder.
+ * DEV ONLY. Scenes {@code g1} (Phase G1: storage-screen colours) and {@code g2} (Phase G2: note-screen colours),
+ * identical in every version folder.
  *
  * <p>Four storage screens on the dev storage (items, fluids, energy) in different colours, day and night: black with
  * yellow names, white with default names (must turn dark; amounts darkened to stay readable), light blue with white
@@ -127,6 +130,93 @@ final class DevLookScene {
         shots.cmd("kill @e[type=item,x=" + x + ",y=" + y + ",z=" + z + ",distance=..30]");
         shots.cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
         shots.finish(player);
+    }
+
+    /**
+     * Scene {@code g2}: note screens in colour. A board (black, default text: white), a light board (white, default
+     * text: must turn dark, ticked items fade towards white), a purple board with yellow text where "&" codes must still
+     * win ("&f" stays white, "&a" green, "&c" red), a 6x1 doorway sign (black, yellow, centred) and a flat panel (green,
+     * white). Day and night. Then a REAL click ticks a to-do on the light board (its colours must stay), and a real
+     * sneak-click opens the editor on the black board: two swatches clicked (the text box must keep the keyboard),
+     * Done, and the board must show the new colours.
+     */
+    static void planNotes(DevShots shots, BlockPos player) {
+        int x = player.getX() - 8;
+        int y = player.getY() + 40;
+        int z = player.getZ();
+        String note = "stockframe:note_screen[facing=south]";
+        BlockPos board = new BlockPos(x, y + 2, z);
+        BlockPos light = new BlockPos(x + 5, y + 2, z);
+        BlockPos purple = new BlockPos(x + 10, y + 2, z);
+        BlockPos sign = new BlockPos(x + 3, y + 5, z);
+        BlockPos flat = new BlockPos(x + 15, y + 2, z);
+
+        shots.cmd("time set noon");
+        shots.cmd("weather clear");
+        shots.cmd("fill " + x + " " + y + " " + z + " " + (x + 3) + " " + (y + 2) + " " + z + " " + note);
+        shots.cmd("fill " + (x + 5) + " " + y + " " + z + " " + (x + 8) + " " + (y + 2) + " " + z + " " + note);
+        shots.cmd("fill " + (x + 10) + " " + y + " " + z + " " + (x + 13) + " " + (y + 2) + " " + z + " " + note);
+        shots.cmd("fill " + (x + 3) + " " + (y + 5) + " " + z + " " + (x + 8) + " " + (y + 5) + " " + z + " " + note);
+        shots.cmd("fill " + (x + 15) + " " + (y + 1) + " " + z + " " + (x + 16) + " " + (y + 2) + " " + z
+                + " stockframe:flat_note_screen[orientation=south_up]");
+        shots.pause(10);
+        String coded = "# &6Oritech Room\n&a[ ] Restock fluxite\n[x] Fix the reactor\n[ ] &cCheck the pipes\nPlain note line\n&fWhite on purpose";
+        notes(shots, board, NoteText.parse(coded, false, false), new ScreenLook(15, ScreenLook.DEFAULT));
+        notes(shots, light, NoteText.parse("# Shopping list\n[ ] Glass\n[x] Coal\n[ ] Iron\nPlain note line", false, false),
+                new ScreenLook(0, ScreenLook.DEFAULT));
+        notes(shots, purple, NoteText.parse(coded, false, false), new ScreenLook(10, 4));
+        notes(shots, sign, NoteText.parse("MAIN STORAGE", true, false), new ScreenLook(15, 4));
+        notes(shots, flat, NoteText.parse("# Shopping\nGlass\nIron\n[x] Coal", false, true), new ScreenLook(13, 0));
+
+        shots.cmd("tp @s " + (x + 8) + ".5 " + y + " " + (z + 10) + ".5 180 0");
+        shots.pause(60);
+        shots.shot("g2-1-notes");
+        shots.cmd("time set midnight");
+        shots.pause(40);
+        shots.shot("g2-2-night");
+        shots.cmd("time set noon");
+
+        // Within reach of both boards (the server ignores clicks and saves from more than 8.5 blocks away).
+        shots.cmd("tp @s " + (x + 4) + ".5 " + y + " " + (z + 6) + ".5 180 0");
+        shots.pause(20);
+        shots.action(() -> DevShots.clickNoteLine(light, 0, false)); // tick "Glass"
+        shots.pause(30);
+        logLook(shots, "light board after a to-do click", light);
+        shots.action(() -> {
+            if (Minecraft.getInstance().level.getBlockEntity(light) instanceof DisplayMonitorBlockEntity screen) {
+                DevShots.LOG.info("[devshot] light board line 0 ticked on the client: {}", screen.originMonitor().getNotes().lines().get(0).checked());
+            }
+        });
+        shots.shot("g2-3-ticked");
+
+        shots.action(() -> DevShots.clickNoteLine(board, 0, true)); // sneak-click: the editor
+        shots.pause(20);
+        shots.shot("g2-4-editor");
+        clickSwatch(shots, NoteEditScreen.ROW_BACKGROUND, 9); // cyan
+        clickSwatch(shots, NoteEditScreen.ROW_TEXT, 15);      // black
+        shots.action(() -> {
+            Screen screen = Minecraft.getInstance().screen;
+            DevShots.LOG.info("[devshot] after the swatch clicks the text box has the keyboard: {}",
+                    screen != null && screen.getFocused() instanceof MultiLineEditBox);
+        });
+        shots.pause(5);
+        shots.shot("g2-5-editor-picked");
+        shots.click("gui.done");
+        shots.pause(30);
+        logLook(shots, "black board after the editor", board);
+        shots.shot("g2-6-saved");
+
+        shots.cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 18) + " " + (y + 6) + " " + (z + 11) + " minecraft:air");
+        shots.cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
+        shots.finish(player);
+    }
+
+    private static void notes(DevShots shots, BlockPos origin, NoteContent content, ScreenLook look) {
+        shots.onServer(level -> {
+            if (level.getBlockEntity(origin) instanceof DisplayMonitorBlockEntity screen) {
+                screen.configureNotes(content, look);
+            }
+        });
     }
 
     private static void look(DevShots shots, BlockPos origin, List<SelectedItem> picks, CountStyle style, ScreenLook look) {

@@ -49,6 +49,8 @@ public final class DevServerCheck {
     private static final int CHECK_AFTER_TICKS = 70;
     /** Black background, yellow names. */
     private static final ScreenLook LOOK = new ScreenLook(15, 4);
+    /** The note screen's colours (Phase G2): green background, white text. */
+    private static final ScreenLook NOTE_LOOK = new ScreenLook(13, 0);
 
     private int ticksSinceBuild = -1;
 
@@ -77,7 +79,7 @@ public final class DevServerCheck {
         }
         level.setBlockAndUpdate(NOTE, ModRegistry.NOTE_SCREEN.get().defaultBlockState().setValue(DisplayMonitorBlock.FACING, Direction.SOUTH));
         if (level.getBlockEntity(NOTE) instanceof DisplayMonitorBlockEntity note) {
-            note.configureNotes(NoteText.parse("# Server check\n[ ] works on a dedicated server", false, false));
+            note.configureNotes(NoteText.parse("# Server check\n[ ] works on a dedicated server", false, false), NOTE_LOOK);
         }
         LOG.info("[servercheck] built chest, 2 monitors and a note screen; Linker would accept the chest: {}",
                 StorageReader.hasAnyStorage(level, CHEST));
@@ -116,9 +118,11 @@ public final class DevServerCheck {
         }
         if (!(level.getBlockEntity(NOTE) instanceof DisplayMonitorBlockEntity note) || note.getNotes().lines().size() != 1) {
             failures.add("note screen content not stored");
+        } else if (!NOTE_LOOK.equals(note.getLook())) {
+            failures.add("note colours are " + note.getLook() + ", expected " + NOTE_LOOK);
         }
         if (failures.isEmpty()) {
-            LOG.info("[servercheck] PASS: the screen merged, linked and reads 40 iron on a dedicated server, both blocks keep the colours; the note is stored");
+            LOG.info("[servercheck] PASS: the screen merged, linked and reads 40 iron on a dedicated server, both blocks keep the colours; the note and its colours are stored");
         } else {
             LOG.error("[servercheck] FAIL: {}", String.join("; ", failures));
         }

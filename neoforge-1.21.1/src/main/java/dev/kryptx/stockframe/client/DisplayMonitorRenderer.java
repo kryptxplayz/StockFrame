@@ -89,7 +89,9 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         ScreenLook look = monitor.getLook();
         state.customBackground = look.background() != ScreenLook.DEFAULT;
         state.background = LookColors.background(look.background());
-        state.nameColor = LookColors.text(look.text(), state.background);
+        state.nameColor = state.notes != null
+                ? LookColors.noteText(look.text(), state.background)   // note text with no "&" code
+                : LookColors.text(look.text(), state.background);      // item names
         state.messageColor = ScreenLook.readableOn(STATUS_COLOR, state.background);
         if (!state.origin) {
             state.rows = List.of();
@@ -153,7 +155,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         }
 
         if (state.notes != null) {
-            drawNotes(collector, poseStack, state.notes, state.messageColor, areaWidth, areaHeight);
+            drawNotes(collector, poseStack, state, areaWidth, areaHeight);
         } else if (state.status != DisplayMonitorBlockEntity.Status.OK) {
             drawMessage(collector, poseStack, Component.translatable(state.status.translationKey()), state.messageColor, areaWidth, areaHeight);
         } else if (state.rows.isEmpty()) {
@@ -233,9 +235,10 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
      * A note screen: centred underlined title, then text and to-do lines (☐ / ☑; ticked ones dimmed and struck through),
      * left-aligned or centred (sign style). Layout from {@link NoteLayout}, the same one the click handler uses.
      */
-    private void drawNotes(MultiBufferSource collector, PoseStack poseStack, NoteContent notes, int messageColor, float areaWidth, float areaHeight) {
+    private void drawNotes(MultiBufferSource collector, PoseStack poseStack, DisplayMonitorRenderState state, float areaWidth, float areaHeight) {
+        NoteContent notes = state.notes;
         if (notes.isEmpty()) {
-            drawMessage(collector, poseStack, Component.translatable("screen.stockframe.notes.empty"), messageColor, areaWidth, areaHeight);
+            drawMessage(collector, poseStack, Component.translatable("screen.stockframe.notes.empty"), state.messageColor, areaWidth, areaHeight);
             return;
         }
         NoteLayout layout = NoteLayout.compute(notes, areaWidth, areaHeight, font);
@@ -249,7 +252,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             String title = fit(notes.title(), maxText);
             float x = (widthUnits - font.width(title)) / 2F;
             text(collector, poseStack, x, 1, FormattedCharSequence.forward(title, Style.EMPTY.withUnderlined(true)),
-                    NoteColors.argb(notes.titleColor()));
+                    NoteColors.argb(notes.titleColor(), state.nameColor));
             row++;
         }
         for (NoteContent.Line line : notes.lines()) {
@@ -259,9 +262,9 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             String shown = fit(NoteLayout.prefix(line) + line.text(), maxText);
             float x = notes.centered() ? (widthUnits - font.width(shown)) / 2F : NoteLayout.PADDING;
             Style style = line.checked() ? Style.EMPTY.withStrikethrough(true) : Style.EMPTY;
-            int color = NoteColors.argb(line.color());
+            int color = NoteColors.argb(line.color(), state.nameColor); // an "&" code wins over the screen colour
             if (line.checked()) {
-                color = scaleRgb(color, 0.55F);
+                color = ScreenLook.blend(color, state.background, 0.45); // fade towards the background
             }
             text(collector, poseStack, x, row * ROW_HEIGHT + 1, FormattedCharSequence.forward(shown, style), color);
             row++;
@@ -299,14 +302,6 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
 
     private void text(MultiBufferSource buffers, PoseStack poseStack, float x, float y, FormattedCharSequence line, int color) {
         font.drawInBatch(line, x, y, color, false, poseStack.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL_BRIGHT);
-    }
-
-    /** Darkens a colour's red, green and blue by {@code factor}, keeping its alpha (26.1: ARGB.scaleRGB). */
-    private static int scaleRgb(int argb, float factor) {
-        int r = (int) (((argb >> 16) & 0xFF) * factor);
-        int g = (int) (((argb >> 8) & 0xFF) * factor);
-        int b = (int) ((argb & 0xFF) * factor);
-        return (argb & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
     /**

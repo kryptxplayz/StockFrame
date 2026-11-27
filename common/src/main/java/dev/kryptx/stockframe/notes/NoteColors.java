@@ -1,6 +1,6 @@
 package dev.kryptx.stockframe.notes;
 
-/** Minecraft's 16 chat colours ("&0".."&f"), as ARGB, by index. Pure Java. */
+/** Minecraft's 16 chat colours ("&0".."&f"), as ARGB, by index ({@link NoteContent#DEFAULT_COLOR} = none). Pure Java. */
 public final class NoteColors {
 
     private static final int[] ARGB = {
@@ -11,8 +11,15 @@ public final class NoteColors {
 
     private NoteColors() {}
 
+    /** The colour for {@code index}; DEFAULT (no code) gives white. */
     public static int argb(int index) {
-        return ARGB[clamp(index)];
+        return argb(index, ARGB[15]);
+    }
+
+    /** The colour for {@code index}, or {@code defaultArgb} (the screen's text colour) for DEFAULT. */
+    public static int argb(int index, int defaultArgb) {
+        int clamped = clamp(index);
+        return clamped == NoteContent.DEFAULT_COLOR ? defaultArgb : ARGB[clamped];
     }
 
     public static int clamp(int index) {
@@ -24,7 +31,9 @@ public final class NoteColors {
         return CODES.indexOf(Character.toLowerCase(code));
     }
 
+    /** The code character for {@code index} ('f' for DEFAULT, which is never written as a code). */
     public static char code(int index) {
-        return CODES.charAt(clamp(index));
+        int clamped = clamp(index);
+        return CODES.charAt(clamped == NoteContent.DEFAULT_COLOR ? 15 : clamped);
     }
 }

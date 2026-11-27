@@ -24,8 +24,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetwork {
 
     // 3: CHEMICAL appended to ResourceKind, 4: SOURCE (packets carry the ordinal), 5: screen colours in the menu packets.
-    // A mismatched client is refused.
-    private static final String PROTOCOL_VERSION = "5";
+    // 6: note colours in the note editor's packet. A mismatched client is refused.
+    private static final String PROTOCOL_VERSION = "6";
 
     private ModNetwork() {}
 
@@ -57,7 +57,7 @@ public final class ModNetwork {
         context.enqueueWork(() -> {
             DisplayMonitorBlockEntity screen = noteScreenInReach(context, payload.pos());
             if (screen != null) {
-                screen.configureNotes(payload.content().sanitized());
+                screen.configureNotes(payload.content().sanitized(), payload.look());
             }
         });
     }

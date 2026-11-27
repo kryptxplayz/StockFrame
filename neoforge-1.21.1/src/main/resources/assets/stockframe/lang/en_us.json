@@ -61,5 +61,7 @@
   "screen.stockframe.source": "Source",
   "screen.stockframe.look.background": "Background",
   "screen.stockframe.look.names": "Names",
-  "screen.stockframe.look.default": "Default"
+  "screen.stockframe.look.default": "Default",
+  "screen.stockframe.look.text": "Text",
+  "screen.stockframe.look.sample": "Sample text"
 }
