@@ -26,7 +26,8 @@ public class DisplayMonitorBlock extends AbstractScreenBlock {
                 .setValue(UP, false)
                 .setValue(DOWN, false)
                 .setValue(LEFT, false)
-                .setValue(RIGHT, false));
+                .setValue(RIGHT, false)
+                .setValue(STANDALONE, false));
     }
 
     @Override
@@ -46,7 +47,8 @@ public class DisplayMonitorBlock extends AbstractScreenBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
+                .setValue(STANDALONE, context.isSecondaryUseActive()); // sneaking: stays on its own
     }
 
     @Override

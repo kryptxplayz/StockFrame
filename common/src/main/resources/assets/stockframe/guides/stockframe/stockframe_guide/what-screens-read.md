@@ -18,6 +18,9 @@ without any of these mods.
 
 A block that holds several kinds shows all of them on one screen.
 
+Some mods' chests and crates skip NeoForge's standard storage (Nautec's crates are one). Screens read those too, the
+same way a hopper does.
+
 ## Applied Energistics 2
 
 Link the ME Controller, a drive or an energy cell, and the screen shows the whole network: every item and fluid in it.

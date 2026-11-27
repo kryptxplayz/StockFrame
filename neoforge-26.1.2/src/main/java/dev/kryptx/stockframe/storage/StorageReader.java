@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
@@ -19,6 +20,7 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
 
 /**
  * Reads a storage block through NeoForge's STANDARD capabilities: items, fluids and energy. Anything that exposes them
@@ -87,7 +89,7 @@ public final class StorageReader {
                 return true;
             }
         }
-        return find(Capabilities.Item.BLOCK, level, pos) != null
+        return findItems(level, pos) != null
                 || find(Capabilities.Fluid.BLOCK, level, pos) != null
                 || find(Capabilities.Energy.BLOCK, level, pos) != null;
     }
@@ -102,7 +104,7 @@ public final class StorageReader {
                 }
             }
         }
-        ResourceHandler<ItemResource> items = find(Capabilities.Item.BLOCK, level, pos);
+        ResourceHandler<ItemResource> items = findItems(level, pos);
         ResourceHandler<FluidResource> fluids = find(Capabilities.Fluid.BLOCK, level, pos);
         EnergyHandler energy = find(Capabilities.Energy.BLOCK, level, pos);
         StorageSnapshot snapshot = items == null && fluids == null && energy == null ? null : new StorageSnapshot(
@@ -120,6 +122,21 @@ public final class StorageReader {
             }
         }
         return snapshot;
+    }
+
+    /**
+     * Items: the item capability (unsided first, then each face), else the slots of a plain vanilla container.
+     * Some mods' chests are plain containers with NO item capability registered (Nautec's crates, found 2026-11-27:
+     * the Linker opened the crate instead of recording it). Hoppers reach those through vanilla's Container; NeoForge's
+     * capability lookup does not. They are read the way NeoForge wraps vanilla chests. Read only, never moved. A loot
+     * container that was never opened fills its loot when first read, as it would for a hopper.
+     */
+    private static ResourceHandler<ItemResource> findItems(Level level, BlockPos pos) {
+        ResourceHandler<ItemResource> handler = find(Capabilities.Item.BLOCK, level, pos);
+        if (handler == null && level.getBlockEntity(pos) instanceof Container container) {
+            handler = VanillaContainerWrapper.of(container);
+        }
+        return handler;
     }
 
     /** The unsided view first, then each face; null if the block has none. */

@@ -6,7 +6,8 @@ rows with amounts. Built for Potter's FTB Evolution 2 base; planned for public r
 ## What it does
 
 - **Display Monitors** link to a storage block with the Monitor Linker and show its contents as rows: name and amount.
-  Monitors placed side by side merge into one big screen (up to 16x16); the text sizes itself to fit.
+  Monitors placed side by side merge into one big screen (up to 16x16); the text sizes itself to fit. Sneak while
+  placing and the screen stays on its own (like crouch-placing a chest), so neighbours can show different storage.
 - **Pick what shows:** an empty-hand click opens a menu to choose rows, order them, label them and set the number
   style. Nothing picked = everything, largest first. Picks show even at 0, so you can plan before you produce.
 - **Colours:** each screen picks a background and a name colour from the 16 dye colours (or Default), with a live
@@ -28,6 +29,7 @@ rows with amounts. Built for Potter's FTB Evolution 2 base; planned for public r
 | Source | How | 26.1.2 | 1.21.1 |
 | --- | --- | --- | --- |
 | Items, fluids (mB), energy (FE) | NeoForge's standard storage: chests, drawers, tanks, batteries and the many mods that expose them | yes | yes |
+| Items in plain containers without standard storage (e.g. Nautec's crates) | read like a hopper does, through vanilla's container | yes | yes |
 | Whole AE2 networks | link any ME block | yes | yes |
 | Whole Refined Storage networks (+ network energy) | link any RS block | yes | yes |
 | Mekanism chemicals (mB) | chemical tanks and machines | no Mekanism 26.x | yes |

@@ -53,7 +53,8 @@ public class FlatMonitorBlock extends AbstractScreenBlock {
                 .setValue(UP, false)
                 .setValue(DOWN, false)
                 .setValue(LEFT, false)
-                .setValue(RIGHT, false));
+                .setValue(RIGHT, false)
+                .setValue(STANDALONE, false));
     }
 
     @Override
@@ -81,7 +82,8 @@ public class FlatMonitorBlock extends AbstractScreenBlock {
             case DOWN -> look.getOpposite();  // looking up at a ceiling: the near edge is "up"
             default -> Direction.UP;          // walls read upright
         };
-        return defaultBlockState().setValue(ORIENTATION, FrontAndTop.fromFrontAndTop(front, top));
+        return defaultBlockState().setValue(ORIENTATION, FrontAndTop.fromFrontAndTop(front, top))
+                .setValue(STANDALONE, context.isSecondaryUseActive()); // sneaking: stays on its own
     }
 
     @Override

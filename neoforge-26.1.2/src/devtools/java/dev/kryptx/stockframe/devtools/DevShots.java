@@ -178,6 +178,7 @@ public final class DevShots {
             case "g3" -> DevLookScene.planSizes(this, player);
             case "g4" -> DevLookScene.planStyles(this, player);
             case "h1" -> DevGuideScene.plan(this, player);
+            case "i1" -> DevPlaceScene.plan(this, player);
             case "logo" -> DevLogoScene.plan(this, player);
             case "b" -> {
                 if (ModList.get().isLoaded("ae2")) {

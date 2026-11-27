@@ -19,6 +19,15 @@ Monitors that touch each other on the same wall, facing the same way, join into 
   again.
 * Put the monitor back and the pieces join again.
 
+## Keeping screens apart
+
+Sneak while you place a monitor and it stays on its own, like sneaking to place a chest next to another chest. It
+never joins the screens around it, so two screens side by side can show different storage.
+
+* Monitors placed normally next to it still join each other, just not with it.
+* To make it join after all, break it and place it again without sneaking.
+* This works for every kind of screen: Display Monitors, Flat Monitors and both Note Screens.
+
 ## What joins with what
 
 * Display Monitors join with Display Monitors.

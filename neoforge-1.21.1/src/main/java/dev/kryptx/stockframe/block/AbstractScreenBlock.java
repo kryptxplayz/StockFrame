@@ -31,6 +31,14 @@ public abstract class AbstractScreenBlock extends BaseEntityBlock {
     public static final BooleanProperty DOWN = BooleanProperty.create("down");
     public static final BooleanProperty LEFT = BooleanProperty.create("left");
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
+    /**
+     * Placed while sneaking (Kryptx's ask, 2026-11-27, "like crouch-placing a chest"): this screen stays on its own
+     * and never joins its neighbours, so two screens side by side can show different storage. Kept in the block state,
+     * not only at placement, because screens regroup whenever a neighbour changes: a later normal placement next to it
+     * must not pull it in. Blocks saved before this existed load as false (they join, as before). The blockstate files
+     * need no change: a variant key only checks the properties it names (VariantSelector / BlockStateModelLoader).
+     */
+    public static final BooleanProperty STANDALONE = BooleanProperty.create("standalone");
 
     protected AbstractScreenBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -50,14 +58,18 @@ public abstract class AbstractScreenBlock extends BaseEntityBlock {
      */
     public abstract float faceOffset();
 
-    /** Two monitors join only if they are the same kind of block with the same frame (a flat never joins a full one). */
+    /**
+     * Two monitors join only if they are the same kind of block with the same frame (a flat never joins a full one) and
+     * neither was placed standalone (sneaking).
+     */
     public boolean joinsWith(BlockState self, BlockState other) {
-        return other.getBlock() == this && frame(other).equals(frame(self));
+        return other.getBlock() == this && frame(other).equals(frame(self))
+                && !self.getValue(STANDALONE) && !other.getValue(STANDALONE);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(UP, DOWN, LEFT, RIGHT);
+        builder.add(UP, DOWN, LEFT, RIGHT, STANDALONE);
     }
 
     @Override

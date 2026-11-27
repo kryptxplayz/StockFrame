@@ -33,6 +33,7 @@ final class DevBlocks {
 
     static void register(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
+        DevContainer.register(modEventBus);
         modEventBus.addListener(DevBlocks::registerCapabilities);
     }
 

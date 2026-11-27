@@ -113,6 +113,17 @@ dependencies {
         runtimeOnly files(project.dev_rs_jar)
         devtoolsRuntimeOnly files(project.dev_rs_jar)
     }
+
+    // -Pnautec adds Nautec (+ GeckoLib, Curios, its required mods) to a dev run, OPT-IN: scene i1 then also tests a real
+    // nautec:crate (a plain vanilla container with no item capability; the Linker used to open it instead of recording
+    // it, Kryptx 2026-11-27). Jars copied from his FTB Evolution 2 instance into libs-dev/ (never committed).
+    // StockFrame never names Nautec's classes: the crate is read through vanilla's Container like any plain chest.
+    if (providers.gradleProperty('nautec').isPresent()) {
+        def nautecJars = files('libs-dev/nautec-26.1.2-NeoForge-2.0.30.jar', 'libs-dev/geckolib-neoforge-26.1.2-5.5.3.jar',
+                'libs-dev/curios-neoforge-15.0.0+26.1.2.jar')
+        runtimeOnly nautecJars
+        devtoolsRuntimeOnly nautecJars
+    }
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

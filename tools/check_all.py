@@ -35,11 +35,11 @@ INTEGRATIONS = {  # -P flag that removes the mod -> the line StockFrame logs whe
 }
 VERSIONS = {
     "26.1.2": {
-        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4", "h1"],
+        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1"],
         "without": [["noAe2"], ["noRs"], ["noAe2", "noRs"]],
     },
     "1.21.1": {
-        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "h1"],
+        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "h1", "i1"],
         "without": [["noAe2"], ["noRs"], ["noMek"], ["noArs"], ["noAe2", "noRs", "noMek", "noArs"]],
     },
 }
@@ -89,6 +89,8 @@ def one_run(version, name, task, flags, run_dir, server=False):
 
     errors = [line for line in text.splitlines() if ("ERROR" in line or "Exception" in line) and not NOISE.search(line)]
     ours = [line for line in errors if OURS.search(line)]
+    # Scenes that check things log "[devshot] <scene> FAIL ..." (scene i1, v0.0.25): any such line fails the run.
+    ours += [line for line in text.splitlines() if "[devshot]" in line and " FAIL " in line]
     others = [line for line in errors if not OURS.search(line)]
     expected = {f: (f not in flags) for f in INTEGRATIONS if version == "1.21.1" or f in ("noAe2", "noRs")}
     wrong_mods = [f"{INTEGRATIONS[f]}={'yes' if (INTEGRATIONS[f] in text) else 'no'}"
