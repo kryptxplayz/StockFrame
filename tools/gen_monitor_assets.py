@@ -49,19 +49,26 @@ FLAT_ROTATIONS = {
 }
 
 
+# Front textures are 32x32 so the bezel can be 1 of 32 pixels: half a vanilla pixel (Kryptx, 2026-11-27: the 1/16 bezel
+# was "a bit thick", halved). Java's ScreenGeometry.BEZEL (1/32 block) must match. The face is a flat colour, so the
+# finer pixels never look out of place next to 16x16 blocks.
+FRONT = 32
+
+
 def front_texture(mask: int, colors) -> Image.Image:
     """Bezel on every edge that is not joined. Left/right are as seen from the front of the screen."""
     bezel, bezel_bottom = colors
-    img = Image.new("RGBA", (16, 16), SCREEN)
-    for i in range(16):
+    img = Image.new("RGBA", (FRONT, FRONT), SCREEN)
+    last = FRONT - 1
+    for i in range(FRONT):
         if not mask & UP:
             img.putpixel((i, 0), bezel)
         if not mask & DOWN:
-            img.putpixel((i, 15), bezel_bottom)
+            img.putpixel((i, last), bezel_bottom)
         if not mask & LEFT:
             img.putpixel((0, i), bezel)
         if not mask & RIGHT:
-            img.putpixel((15, i), bezel)
+            img.putpixel((last, i), bezel)
     return img
 
 
