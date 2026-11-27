@@ -25,9 +25,10 @@ public final class ModNetwork {
 
     // 3: CHEMICAL appended to ResourceKind, 4: SOURCE (packets carry the ordinal), 5: screen colours in the menu packets.
     // 6: note colours in the note editor's packet, 7: note text size, 8: note text style. A mismatched client is refused.
-    // 9: casing + bezel colours in the menu packets (v0.0.28). Bump on ANY block-state, registry or recipe change
+    // 9: casing + bezel colours in the menu packets (v0.0.28). 10: the StockFrame creative tab, a new registry entry
+    // (v0.0.30). Bump on ANY block-state, registry or recipe change
     // too (see CLAUDE.md): v0.0.25 added block states without a bump and a mismatched client got an opaque decode error.
-    private static final String PROTOCOL_VERSION = "9";
+    private static final String PROTOCOL_VERSION = "10";
 
     private ModNetwork() {}
 

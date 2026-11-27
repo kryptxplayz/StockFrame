@@ -1,4 +1,5 @@
 {
+  "itemGroup.stockframe": "StockFrame",
   "block.stockframe.display_monitor": "Display Monitor",
   "item.stockframe.link_tool": "Monitor Linker",
   "message.stockframe.tool_empty": "The Monitor Linker is empty. Right-click a storage block first.",

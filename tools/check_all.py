@@ -35,11 +35,11 @@ INTEGRATIONS = {  # -P flag that removes the mod -> the line StockFrame logs whe
 }
 VERSIONS = {
     "26.1.2": {
-        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "k1"],
+        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "k1", "t1"],
         "without": [["noAe2"], ["noRs"], ["noAe2", "noRs"]],
     },
     "1.21.1": {
-        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "k1"],
+        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "k1", "t1"],
         "without": [["noAe2"], ["noRs"], ["noMek"], ["noArs"], ["noAe2", "noRs", "noMek", "noArs"]],
     },
 }

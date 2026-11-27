@@ -11,7 +11,10 @@ import java.util.function.Supplier;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.MapColor;
@@ -21,7 +24,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Every block, item, block entity type and data component the mod adds. */
+/** Every block, item, block entity type, data component and creative tab the mod adds. */
 public final class ModRegistry {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(StockFrame.MODID);
@@ -30,6 +33,8 @@ public final class ModRegistry {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, StockFrame.MODID);
     public static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, StockFrame.MODID);
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, StockFrame.MODID);
 
     public static final DeferredBlock<DisplayMonitorBlock> DISPLAY_MONITOR = BLOCKS.registerBlock(
             "display_monitor",
@@ -72,6 +77,23 @@ public final class ModRegistry {
             () -> new BlockEntityType<>(
                     DisplayMonitorBlockEntity::new, DISPLAY_MONITOR.get(), FLAT_MONITOR.get(), NOTE_SCREEN.get(), FLAT_NOTE_SCREEN.get()));
 
+    /**
+     * StockFrame's own creative tab, holding every block and item (v0.0.30; before that they were scattered over the
+     * vanilla Functional Blocks and Tools tabs and hard to find). Registry name is permanent once shipped.
+     */
+    public static final Supplier<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.stockframe"))
+            .icon(() -> new ItemStack(DISPLAY_MONITOR_ITEM.get()))
+            .displayItems((parameters, output) -> {
+                output.accept(DISPLAY_MONITOR_ITEM.get());
+                output.accept(FLAT_MONITOR_ITEM.get());
+                output.accept(NOTE_SCREEN_ITEM.get());
+                output.accept(FLAT_NOTE_SCREEN_ITEM.get());
+                output.accept(LINK_TOOL.get());
+                output.accept(GUIDE_BOOK.get());
+            })
+            .build());
+
     /** The storage block a Link Tool has recorded: dimension + position. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> LINKED_STORAGE =
             COMPONENTS.registerComponentType(
@@ -85,5 +107,6 @@ public final class ModRegistry {
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         COMPONENTS.register(modEventBus);
+        TABS.register(modEventBus);
     }
 }

@@ -4,13 +4,11 @@ import com.mojang.logging.LogUtils;
 import dev.kryptx.stockframe.compat.ae2.Ae2Compat;
 import dev.kryptx.stockframe.compat.rs.RsCompat;
 import dev.kryptx.stockframe.network.ModNetwork;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import org.slf4j.Logger;
 
 /** Common entry point (both sides). Client-only setup lives in {@code client.StockFrameClient}. */
@@ -25,7 +23,6 @@ public class StockFrame {
     public StockFrame(IEventBus modEventBus, ModContainer container) {
         ModRegistry.register(modEventBus);
         container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
-        modEventBus.addListener(StockFrame::addToCreativeTabs);
         modEventBus.addListener(ModNetwork::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> dev.kryptx.stockframe.storage.StorageReader.clearShared());
@@ -44,19 +41,6 @@ public class StockFrame {
         }
         if (ModList.get().isLoaded(RsCompat.MOD_ID)) {
             RsCompat.register();
-        }
-    }
-
-    private static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-            event.accept(ModRegistry.DISPLAY_MONITOR_ITEM);
-            event.accept(ModRegistry.FLAT_MONITOR_ITEM);
-            event.accept(ModRegistry.NOTE_SCREEN_ITEM);
-            event.accept(ModRegistry.FLAT_NOTE_SCREEN_ITEM);
-        }
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-            event.accept(ModRegistry.LINK_TOOL);
-            event.accept(ModRegistry.GUIDE_BOOK);
         }
     }
 }
