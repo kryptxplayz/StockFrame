@@ -47,7 +47,8 @@ Shared plain-Java code lives in `common/` and is compiled into both.
 ## License
 
 - **Code: MIT** ([LICENSE](LICENSE)). Use it, learn from it, fork it or port it; keep the copyright notice.
-- **Textures: All Rights Reserved** ([LICENSE-ASSETS](LICENSE-ASSETS)), together with the script that draws them.
+- **Textures: All Rights Reserved** ([LICENSE-ASSETS](LICENSE-ASSETS)), together with the scripts that draw them, and
+  so is the logo and banner art in `branding/`.
   Play the mod, run it on servers, put it in modpacks and show it in videos; reusing the art anywhere else needs
   permission.
 

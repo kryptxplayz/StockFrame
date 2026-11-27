@@ -7,6 +7,7 @@ This covers StockFrame's art, which is NOT under the MIT License in LICENSE:
 - every texture under assets/stockframe/textures/ (in the mod jar, and in each version folder's
   src/main/resources/)
 - tools/gen_monitor_assets.py and tools/gen_item_textures.py, the scripts that draw those textures
+- the StockFrame logo and banner art under branding/, and tools/make_logo.py, which composes them
 
 You may use the art as part of the StockFrame mod as published by KryptxPlayz: play with it, run it on servers, include
 it in modpacks, and show it in videos, streams and screenshots. Resource packs may replace the textures with their

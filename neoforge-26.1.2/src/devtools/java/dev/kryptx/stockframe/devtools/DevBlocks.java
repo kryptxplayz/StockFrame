@@ -62,6 +62,25 @@ final class DevBlocks {
         return fluids;
     }
 
+    /**
+     * Scene {@code logo}: replaces the contents with the logo's numbers (iron 92,732, gold 4,210, lava 32,000 mB). Each
+     * devshot run plays ONE scene, so no other scene sees these.
+     */
+    static void useLogoContents() {
+        NonNullList<ItemStack> stacks = NonNullList.create();
+        addStacks(stacks, Items.IRON_INGOT, 92_732);
+        addStacks(stacks, Items.GOLD_INGOT, 4_210);
+        items = new ItemStacksResourceHandler(stacks);
+        fluids = new FluidStacksResourceHandler(NonNullList.of(FluidStack.EMPTY, new FluidStack(Fluids.LAVA, 32_000)), 64_000);
+        energy = new SimpleEnergyHandler(5_000_000, 0, 0, 0);
+    }
+
+    private static void addStacks(NonNullList<ItemStack> stacks, net.minecraft.world.item.Item item, int total) {
+        for (int left = total; left > 0; left -= 64) {
+            stacks.add(new ItemStack(item, Math.min(64, left)));
+        }
+    }
+
     private static SimpleEnergyHandler energy() {
         if (energy == null) {
             energy = new SimpleEnergyHandler(5_000_000, 0, 0, 1_234_567);

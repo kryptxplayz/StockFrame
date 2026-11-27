@@ -49,6 +49,12 @@ neoForge {
             programArguments.addAll('--quickPlaySingleplayer', 'Test World Mod Test')
             // Pick the scene with -Pscene=m2 (default: the newest milestone's scene).
             systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('e'))
+            // Optional window size for art renders (scene logo): -PwindowSize=1920x1080. Default: Minecraft's 854x480.
+            def windowSize = providers.gradleProperty('windowSize').getOrNull()
+            if (windowSize != null) {
+                def parts = windowSize.tokenize('x')
+                programArguments.addAll('--width', parts[0], '--height', parts[1])
+            }
         }
         // gradlew :<folder>:runDevserver: a REAL dedicated server in run-server/ (Mojang EULA accepted there by Kryptx,
         // 2026-11-26) that builds a chest + linked screen + note screen, checks them server-side, logs
