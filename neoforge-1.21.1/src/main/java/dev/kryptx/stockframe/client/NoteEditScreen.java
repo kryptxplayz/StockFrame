@@ -4,6 +4,7 @@ import dev.kryptx.stockframe.block.ScreenLook;
 import dev.kryptx.stockframe.network.SaveNotesPayload;
 import dev.kryptx.stockframe.notes.NoteColors;
 import dev.kryptx.stockframe.notes.NoteContent;
+import dev.kryptx.stockframe.notes.NoteSize;
 import dev.kryptx.stockframe.notes.NoteText;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *   <li><b>+ Add to-do</b>: starts a new item line and puts the cursor there.</li>
  *   <li><b>Clear done</b>: removes ticked items.</li>
  *   <li><b>Centre text</b>: sign style.</li>
+ *   <li><b>Size</b> (Phase G3): Fit (as big as the screen allows, no limit), Small, Medium, Large, Huge.</li>
  *   <li><b>Background / Text</b> swatches (Phase G2): the screen's colours, with a preview; an "&amp;" code in the
  *       text still wins over the text colour.</li>
  * </ul>
@@ -58,6 +60,7 @@ public class NoteEditScreen extends Screen {
     private boolean centered;
     private boolean checklist;
     private ScreenLook look;
+    private NoteSize size;
     private int left;
     private int top;
     private MultiLineEditBox editor;
@@ -71,6 +74,7 @@ public class NoteEditScreen extends Screen {
         this.centered = notes.centered();
         this.checklist = notes.checklist();
         this.look = look;
+        this.size = notes.size();
     }
 
     @Override
@@ -121,11 +125,18 @@ public class NoteEditScreen extends Screen {
 
         // Bottom row: the sign-style option, then Cancel / Done.
         int bottomY = top + PANEL_HEIGHT - 24;
-        addRenderableWidget(Checkbox.builder(Component.translatable("screen.stockframe.notes.center"), font)
+        Checkbox centerBox = addRenderableWidget(Checkbox.builder(Component.translatable("screen.stockframe.notes.center"), font)
                 .pos(left + 8, bottomY)
                 .selected(centered)
                 .onValueChange((box, value) -> centered = value)
                 .build());
+        // Text size (Phase G3), between Centre text and Cancel: each click steps Fit, Small, Medium, Large, Huge.
+        int sizeX = centerBox.getX() + centerBox.getWidth() + 6;
+        addRenderableWidget(Button.builder(sizeLabel(), button -> {
+                    size = size.next();
+                    button.setMessage(sizeLabel());
+                })
+                .bounds(sizeX, bottomY, Math.max(40, right - 164 - 6 - sizeX), 18).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
                 .bounds(right - 164, bottomY, 80, 18).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> save())
@@ -181,8 +192,12 @@ public class NoteEditScreen extends Screen {
     }
 
     private void save() {
-        PacketDistributor.sendToServer(new SaveNotesPayload(pos, NoteText.parse(text, centered, checklist), look));
+        PacketDistributor.sendToServer(new SaveNotesPayload(pos, NoteText.parse(text, centered, checklist).withSize(size), look));
         onClose();
+    }
+
+    private Component sizeLabel() {
+        return Component.translatable("screen.stockframe.notes.size", Component.translatable(size.translationKey()));
     }
 
     private int lookLabelWidth() {

@@ -25,8 +25,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetwork {
 
     // 3: CHEMICAL appended to ResourceKind, 4: SOURCE (packets carry the ordinal), 5: screen colours in the menu packets.
-    // 6: note colours in the note editor's packet. A mismatched client is refused.
-    private static final String PROTOCOL_VERSION = "6";
+    // 6: note colours in the note editor's packet, 7: note text size in note content. A mismatched client is refused.
+    private static final String PROTOCOL_VERSION = "7";
 
     /** Opens the item-picking menu; set by the client entry point (StockFrameClient). Never called on a server. */
     private static volatile Consumer<OpenMonitorConfigPayload> openConfigHandler = payload -> {};

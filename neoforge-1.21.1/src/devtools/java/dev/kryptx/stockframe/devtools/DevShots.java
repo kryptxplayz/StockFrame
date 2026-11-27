@@ -87,6 +87,7 @@ public final class DevShots {
     private int inWorldTicks;
     private int waitTicks;
     private boolean planned;
+    private boolean silenced;
     private boolean worldRequested;
 
     /**
@@ -106,8 +107,26 @@ public final class DevShots {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> tick());
     }
 
+    /**
+     * Dev runs are SILENT (Kryptx's ask, 2026-11-26: the title music and the first-launch narrator every run): master
+     * volume and music 0, narrator off, the first-launch accessibility screen skipped. Saved to the run folder's
+     * options.txt, so the next run starts silent before this code runs. Dev runs only: devtools never ships.
+     */
+    private static void silence(Minecraft mc) {
+        mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
+        mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(0.0);
+        mc.options.narrator().set(net.minecraft.client.NarratorStatus.OFF);
+        mc.options.onboardAccessibility = false;
+        mc.options.save();
+        LOG.info("[devshot] sound and narrator off (saved to options.txt)");
+    }
+
     private void tick() {
         Minecraft mc = Minecraft.getInstance();
+        if (!silenced) {
+            silenced = true;
+            silence(mc);
+        }
         MinecraftServer server = mc.getSingleplayerServer();
         if (mc.level == null) {
             // Wait for resource loading to finish, then open (or the first time, create) the test world.
@@ -180,6 +199,7 @@ public final class DevShots {
             case "e" -> planPhaseE(player);
             case "g1" -> DevLookScene.plan(this, player);
             case "g2" -> DevLookScene.planNotes(this, player);
+            case "g3" -> DevLookScene.planSizes(this, player);
             case "b" -> {
                 if (ModList.get().isLoaded("ae2")) {
                     DevAe2Scene.plan(this, player); // the only reference; DevAe2Scene holds every AE2 type

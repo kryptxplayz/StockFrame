@@ -246,6 +246,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         float widthUnits = areaWidth / scale;
         int maxText = (int) (widthUnits - 2 * NoteLayout.PADDING + 0.01F); // see drawRow: exact fits must not lose a unit
         poseStack.pushPose();
+        poseStack.translate(0F, -layout.top(), 0F); // a centred (sign) note is centred vertically too
         poseStack.scale(scale, -scale, scale);
         int row = 0;
         if (layout.hasTitle()) {

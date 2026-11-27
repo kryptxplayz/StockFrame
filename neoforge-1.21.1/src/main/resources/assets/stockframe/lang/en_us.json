@@ -63,5 +63,11 @@
   "screen.stockframe.look.names": "Names",
   "screen.stockframe.look.default": "Default",
   "screen.stockframe.look.text": "Text",
-  "screen.stockframe.look.sample": "Sample text"
+  "screen.stockframe.look.sample": "Sample text",
+  "screen.stockframe.notes.size": "Size: %s",
+  "screen.stockframe.notes.size.fit": "Fit",
+  "screen.stockframe.notes.size.small": "Small",
+  "screen.stockframe.notes.size.medium": "Medium",
+  "screen.stockframe.notes.size.large": "Large",
+  "screen.stockframe.notes.size.huge": "Huge"
 }

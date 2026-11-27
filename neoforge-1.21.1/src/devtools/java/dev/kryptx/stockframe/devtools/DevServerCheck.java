@@ -79,7 +79,8 @@ public final class DevServerCheck {
         }
         level.setBlockAndUpdate(NOTE, ModRegistry.NOTE_SCREEN.get().defaultBlockState().setValue(DisplayMonitorBlock.FACING, Direction.SOUTH));
         if (level.getBlockEntity(NOTE) instanceof DisplayMonitorBlockEntity note) {
-            note.configureNotes(NoteText.parse("# Server check\n[ ] works on a dedicated server", false, false), NOTE_LOOK);
+            note.configureNotes(NoteText.parse("# Server check\n[ ] works on a dedicated server", false, false)
+                    .withSize(dev.kryptx.stockframe.notes.NoteSize.LARGE), NOTE_LOOK);
         }
         LOG.info("[servercheck] built chest, 2 monitors and a note screen; Linker would accept the chest: {}",
                 StorageReader.hasAnyStorage(level, CHEST));
@@ -120,9 +121,11 @@ public final class DevServerCheck {
             failures.add("note screen content not stored");
         } else if (!NOTE_LOOK.equals(note.getLook())) {
             failures.add("note colours are " + note.getLook() + ", expected " + NOTE_LOOK);
+        } else if (note.getNotes().size() != dev.kryptx.stockframe.notes.NoteSize.LARGE) {
+            failures.add("note size is " + note.getNotes().size() + ", expected LARGE");
         }
         if (failures.isEmpty()) {
-            LOG.info("[servercheck] PASS: the screen merged, linked and reads 40 iron on a dedicated server, both blocks keep the colours; the note and its colours are stored");
+            LOG.info("[servercheck] PASS: the screen merged, linked and reads 40 iron on a dedicated server, both blocks keep the colours; the note, its colours and size are stored");
         } else {
             LOG.error("[servercheck] FAIL: {}", String.join("; ", failures));
         }

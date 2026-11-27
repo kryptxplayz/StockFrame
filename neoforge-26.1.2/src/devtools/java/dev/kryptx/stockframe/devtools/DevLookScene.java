@@ -7,6 +7,7 @@ import dev.kryptx.stockframe.client.MonitorConfigScreen;
 import dev.kryptx.stockframe.client.NoteEditScreen;
 import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
 import dev.kryptx.stockframe.notes.NoteContent;
+import dev.kryptx.stockframe.notes.NoteSize;
 import dev.kryptx.stockframe.notes.NoteText;
 import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.storage.ResourceKind;
@@ -20,8 +21,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scenes {@code g1} (Phase G1: storage-screen colours) and {@code g2} (Phase G2: note-screen colours),
- * identical in every version folder.
+ * DEV ONLY. Scenes {@code g1} (Phase G1: storage-screen colours), {@code g2} (Phase G2: note-screen colours) and
+ * {@code g3} (Phase G3: note text sizes), identical in every version folder.
  *
  * <p>Four storage screens on the dev storage (items, fluids, energy) in different colours, day and night: black with
  * yellow names, white with default names (must turn dark; amounts darkened to stay readable), light blue with white
@@ -207,6 +208,86 @@ final class DevLookScene {
         shots.shot("g2-6-saved");
 
         shots.cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 18) + " " + (y + 6) + " " + (z + 11) + " minecraft:air");
+        shots.cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
+        shots.finish(player);
+    }
+
+    /**
+     * Scene {@code g3}: note text sizes. Five 3x2 boards with the same note at Fit, Small, Medium, Large and Huge (the
+     * Large one centred: it must sit in the middle vertically too), an 8x2 "STORAGE" doorway sign and a 6x1 "MAIN
+     * STORAGE" sign, both Fit: their letters must fill the board. Then a REAL click on the centred Large board's second
+     * to-do (the vertical offset must not shift which line is hit), and the editor: Size clicked twice (Fit, Small,
+     * Medium), Done, and the Fit board must now be Medium.
+     */
+    static void planSizes(DevShots shots, BlockPos player) {
+        int x = player.getX() - 10;
+        int y = player.getY() + 40;
+        int z = player.getZ();
+        String note = "stockframe:note_screen[facing=south]";
+        NoteSize[] sizes = NoteSize.values();
+        BlockPos[] boards = new BlockPos[sizes.length];
+
+        shots.cmd("time set noon");
+        shots.cmd("weather clear");
+        for (int i = 0; i < sizes.length; i++) {
+            int bx = x + 4 * i;
+            boards[i] = new BlockPos(bx, y + 1, z);
+            shots.cmd("fill " + bx + " " + y + " " + z + " " + (bx + 2) + " " + (y + 1) + " " + z + " " + note);
+        }
+        BlockPos storage = new BlockPos(x + 5, y + 4, z);
+        BlockPos main = new BlockPos(x + 6, y + 7, z);
+        shots.cmd("fill " + (x + 5) + " " + (y + 3) + " " + z + " " + (x + 12) + " " + (y + 4) + " " + z + " " + note);
+        shots.cmd("fill " + (x + 6) + " " + (y + 7) + " " + z + " " + (x + 11) + " " + (y + 7) + " " + z + " " + note);
+        shots.pause(10);
+        for (int i = 0; i < sizes.length; i++) {
+            String name = sizes[i].serializedName();
+            String title = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            boolean centred = sizes[i] == NoteSize.LARGE;
+            notes(shots, boards[i], NoteText.parse("# " + title + "\n[ ] Glass\n[ ] Iron", centred, false).withSize(sizes[i]),
+                    ScreenLook.DEFAULT_LOOK);
+        }
+        notes(shots, storage, NoteText.parse("STORAGE", true, false), new ScreenLook(15, 4));
+        notes(shots, main, NoteText.parse("MAIN STORAGE", true, false), new ScreenLook(12, 0));
+
+        shots.cmd("tp @s " + (x + 9) + ".5 " + y + " " + (z + 12) + ".5 180 0");
+        shots.pause(60);
+        shots.shot("g3-1-sizes");
+
+        // A real click on line 1 ("Iron") of the centred Large board, from within reach.
+        BlockPos large = boards[NoteSize.LARGE.ordinal()];
+        shots.cmd("tp @s " + (large.getX() + 1) + ".5 " + y + " " + (z + 5) + ".5 180 0");
+        shots.pause(20);
+        shots.action(() -> DevShots.clickNoteLine(large, 1, false));
+        shots.pause(30);
+        shots.action(() -> {
+            if (Minecraft.getInstance().level.getBlockEntity(large) instanceof DisplayMonitorBlockEntity screen) {
+                NoteContent content = screen.originMonitor().getNotes();
+                DevShots.LOG.info("[devshot] Large board after clicking line 1: Glass ticked={}, Iron ticked={}",
+                        content.lines().get(0).checked(), content.lines().get(1).checked());
+            }
+        });
+        shots.shot("g3-2-ticked");
+
+        // The editor on the Fit board: Size twice (Fit, Small, Medium), Done.
+        BlockPos fit = boards[NoteSize.FIT.ordinal()];
+        shots.cmd("tp @s " + (fit.getX() + 1) + ".5 " + y + " " + (z + 5) + ".5 180 0");
+        shots.pause(20);
+        shots.action(() -> DevShots.clickNoteLine(fit, 0, true));
+        shots.pause(20);
+        shots.click("screen.stockframe.notes.size");
+        shots.click("screen.stockframe.notes.size");
+        shots.pause(5);
+        shots.shot("g3-3-editor");
+        shots.click("gui.done");
+        shots.pause(30);
+        shots.action(() -> {
+            if (Minecraft.getInstance().level.getBlockEntity(fit) instanceof DisplayMonitorBlockEntity screen) {
+                DevShots.LOG.info("[devshot] Fit board after the editor: size={}", screen.originMonitor().getNotes().size());
+            }
+        });
+        shots.shot("g3-4-saved");
+
+        shots.cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 20) + " " + (y + 9) + " " + (z + 13) + " minecraft:air");
         shots.cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
         shots.finish(player);
     }

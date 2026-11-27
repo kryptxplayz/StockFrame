@@ -4,12 +4,13 @@ import java.util.List;
 
 /**
  * What a Note Screen shows: an optional title, a list of lines (plain text or to-do items), whether text is centred
- * (sign style) and whether the note is a checklist (every line a to-do, so the editor needs no "[ ]" markers).
+ * (sign style), whether the note is a checklist (every line a to-do, so the editor needs no "[ ]" markers) and how big
+ * the text may get ({@link NoteSize}, Phase G3).
  * Colours are Minecraft's 16 chat colours by index (0-15, as in "&0".."&f"), or {@link #DEFAULT_COLOR} for text with no
  * colour code, which is drawn in the screen's text colour (Phase G2). Pure Java, so parsing and limits are unit-tested
  * directly.
  */
-public record NoteContent(String title, int titleColor, boolean centered, boolean checklist, List<Line> lines) {
+public record NoteContent(String title, int titleColor, boolean centered, boolean checklist, List<Line> lines, NoteSize size) {
 
     public static final int MAX_LINES = 32;
     public static final int MAX_TITLE_LENGTH = 48;
@@ -26,6 +27,12 @@ public record NoteContent(String title, int titleColor, boolean centered, boolea
     public NoteContent {
         title = title == null ? "" : title;
         lines = lines == null ? List.of() : List.copyOf(lines);
+        size = size == null ? NoteSize.FIT : size;
+    }
+
+    /** A note with the default size (Fit). */
+    public NoteContent(String title, int titleColor, boolean centered, boolean checklist, List<Line> lines) {
+        this(title, titleColor, centered, checklist, lines, NoteSize.FIT);
     }
 
     /** One line: plain text, or a to-do item (ticked or not). */
@@ -42,13 +49,18 @@ public record NoteContent(String title, int titleColor, boolean centered, boolea
 
     /** The same note with the checklist switch set (the editor re-formats its text with this). */
     public NoteContent withChecklist(boolean on) {
-        return new NoteContent(title, titleColor, centered, on, lines);
+        return new NoteContent(title, titleColor, centered, on, lines, size);
+    }
+
+    /** The same note with another text size (the editor's Size button). */
+    public NoteContent withSize(NoteSize newSize) {
+        return new NoteContent(title, titleColor, centered, checklist, lines, newSize);
     }
 
     /** The same note without ticked to-dos ("Clear done" in the editor). */
     public NoteContent withoutDone() {
         return new NoteContent(title, titleColor, centered, checklist,
-                lines.stream().filter(line -> !(line.todo() && line.checked())).toList());
+                lines.stream().filter(line -> !(line.todo() && line.checked())).toList(), size);
     }
 
     public boolean isEmpty() {
@@ -62,7 +74,7 @@ public record NoteContent(String title, int titleColor, boolean centered, boolea
         }
         List<Line> copy = new java.util.ArrayList<>(lines);
         copy.set(index, lines.get(index).toggled());
-        return new NoteContent(title, titleColor, centered, checklist, copy);
+        return new NoteContent(title, titleColor, centered, checklist, copy, size);
     }
 
     /** Enforces every limit, so nothing a client sends can exceed them. */
@@ -71,7 +83,7 @@ public record NoteContent(String title, int titleColor, boolean centered, boolea
                 .limit(MAX_LINES)
                 .map(line -> new Line(line.todo(), line.todo() && line.checked(), NoteColors.clamp(line.color()), clip(line.text(), MAX_LINE_LENGTH)))
                 .toList();
-        return new NoteContent(clip(title, MAX_TITLE_LENGTH), NoteColors.clamp(titleColor), centered, checklist, clean);
+        return new NoteContent(clip(title, MAX_TITLE_LENGTH), NoteColors.clamp(titleColor), centered, checklist, clean, size);
     }
 
     private static String clip(String text, int max) {

@@ -11,6 +11,12 @@ public final class NoteCodecs {
 
     private NoteCodecs() {}
 
+    /** Note text size (Phase G3), saved by name; unknown names read as FIT. Declared first: CONTENT uses it. */
+    public static final Codec<NoteSize> SIZE = Codec.STRING.xmap(NoteSize::parse, NoteSize::serializedName);
+
+    private static final StreamCodec<ByteBuf, NoteSize> SIZE_STREAM =
+            ByteBufCodecs.VAR_INT.map(i -> NoteSize.values()[Math.floorMod(i, NoteSize.values().length)], NoteSize::ordinal);
+
     public static final Codec<NoteContent.Line> LINE = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.BOOL.optionalFieldOf("todo", false).forGetter(NoteContent.Line::todo),
                     Codec.BOOL.optionalFieldOf("checked", false).forGetter(NoteContent.Line::checked),
@@ -23,7 +29,8 @@ public final class NoteCodecs {
                     Codec.INT.optionalFieldOf("title_color", NoteContent.DEFAULT_COLOR).forGetter(NoteContent::titleColor),
                     Codec.BOOL.optionalFieldOf("centered", false).forGetter(NoteContent::centered),
                     Codec.BOOL.optionalFieldOf("checklist", false).forGetter(NoteContent::checklist),
-                    LINE.listOf().optionalFieldOf("lines", java.util.List.of()).forGetter(NoteContent::lines))
+                    LINE.listOf().optionalFieldOf("lines", java.util.List.of()).forGetter(NoteContent::lines),
+                    SIZE.optionalFieldOf("size", NoteSize.FIT).forGetter(NoteContent::size))
             .apply(instance, NoteContent::new));
 
     private static final StreamCodec<ByteBuf, NoteContent.Line> LINE_STREAM = StreamCodec.composite(
@@ -39,5 +46,6 @@ public final class NoteCodecs {
             ByteBufCodecs.BOOL, NoteContent::centered,
             ByteBufCodecs.BOOL, NoteContent::checklist,
             LINE_STREAM.apply(ByteBufCodecs.list(NoteContent.MAX_LINES)), NoteContent::lines,
+            SIZE_STREAM, NoteContent::size,
             NoteContent::new);
 }
