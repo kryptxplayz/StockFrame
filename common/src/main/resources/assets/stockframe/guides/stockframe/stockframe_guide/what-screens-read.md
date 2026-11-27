@@ -25,6 +25,10 @@ same way a hopper does.
 
 Link the ME Controller, a drive or an energy cell, and the screen shows the whole network: every item and fluid in it.
 
+A network that reaches into another dimension through a Quantum Network Bridge shows up on screens on both sides: link
+a screen to the network's blocks in the dimension it is in. AE2 only keeps the bridge connected while both ends are
+loaded.
+
 ## Refined Storage
 
 Link the Controller, a storage block or a cable, and the screen shows the whole network, including its stored energy.
