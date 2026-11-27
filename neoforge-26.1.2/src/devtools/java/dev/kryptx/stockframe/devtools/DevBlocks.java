@@ -76,6 +76,22 @@ final class DevBlocks {
         energy = new SimpleEnergyHandler(5_000_000, 0, 0, 0);
     }
 
+    /**
+     * Scene {@code p1} (performance): one stack of EVERY registered item (counts 1..64 repeating, so many amounts tie),
+     * like a huge late-game network. Returns how many item types that is.
+     */
+    static int useBigContents() {
+        NonNullList<ItemStack> stacks = NonNullList.create();
+        int i = 0;
+        for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item != Items.AIR) {
+                stacks.add(new ItemStack(item, 1 + (i++ % 64)));
+            }
+        }
+        items = new ItemStacksResourceHandler(stacks);
+        return stacks.size();
+    }
+
     private static void addStacks(NonNullList<ItemStack> stacks, net.minecraft.world.item.Item item, int total) {
         for (int left = total; left > 0; left -= 64) {
             stacks.add(new ItemStack(item, Math.min(64, left)));

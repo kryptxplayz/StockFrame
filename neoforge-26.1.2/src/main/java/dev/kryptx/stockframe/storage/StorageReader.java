@@ -1,5 +1,6 @@
 package dev.kryptx.stockframe.storage;
 
+import dev.kryptx.stockframe.Config;
 import dev.kryptx.stockframe.StockFrame;
 import java.util.HashMap;
 import java.util.List;
@@ -93,6 +94,85 @@ public final class StorageReader {
                 || find(Capabilities.Fluid.BLOCK, level, pos) != null
                 || find(Capabilities.Energy.BLOCK, level, pos) != null;
     }
+
+    /**
+     * {@link #read} shared by every screen linked to the same storage within one refresh window (Config.refreshTicks):
+     * 100 screens on one big network read it once, not 100 times (performance, v0.0.29; scene p1). A screen shows a
+     * reading at most one window old, which it already did. Server thread only. Cleared when the server stops.
+     */
+    public static StorageSnapshot readShared(Level level, BlockPos pos) {
+        long now = level.getGameTime();
+        int window = Config.refreshTicks();
+        SharedKey key = new SharedKey(level, pos.asLong());
+        Shared hit = SHARED.get(key);
+        if (hit != null && now >= hit.readAt() && now - hit.readAt() < window) {
+            return hit.snapshot();
+        }
+        StorageSnapshot snapshot = read(level, pos);
+        // Drop readings nobody asked for within their window, every 10 seconds (or at once if the map grows large), so
+        // a storage that is no longer linked does not keep its last reading in memory.
+        if (SHARED.size() >= 512 || now < lastPrune || now - lastPrune >= 200) {
+            SHARED.values().removeIf(old -> now < old.readAt() || now - old.readAt() >= window);
+            lastPrune = now;
+        }
+        SHARED.put(key, new Shared(snapshot, now));
+        return snapshot;
+    }
+
+    /**
+     * {@code snapshot.rows(max)}, worked out once per shared reading: every auto-mode screen on the same storage gets
+     * the SAME list (performance, v0.0.29: 100 screens on one network picked their top rows 100 times a second).
+     * A snapshot that did not come from {@link #readShared} for this position is simply asked directly.
+     */
+    public static List<StockEntry> sharedRows(Level level, BlockPos pos, StorageSnapshot snapshot, int max) {
+        Shared hit = SHARED.get(new SharedKey(level, pos.asLong()));
+        if (hit == null || hit.snapshot() != snapshot) {
+            return snapshot.rows(max);
+        }
+        if (hit.rows == null || hit.rowsMax != max) {
+            hit.rows = List.copyOf(snapshot.rows(max)); // shared by many screens: never mutable
+            hit.rowsMax = max;
+        }
+        return hit.rows;
+    }
+
+    /** Forgets every shared reading (server stopping: no world is kept alive by this map). */
+    public static void clearShared() {
+        SHARED.clear();
+    }
+
+    /** Forgets the shared readings of one world (a dimension unloading). Server levels only (server thread). */
+    public static void forgetLevel(net.minecraft.world.level.LevelAccessor level) {
+        if (!level.isClientSide()) {
+            SHARED.keySet().removeIf(key -> key.level() == level);
+        }
+    }
+
+    private record SharedKey(Level level, long pos) {}
+
+    /** One shared reading, plus its auto-mode rows once a screen asked for them. */
+    private static final class Shared {
+        private final StorageSnapshot snapshot;
+        private final long readAt;
+        private List<StockEntry> rows;
+        private int rowsMax;
+
+        Shared(StorageSnapshot snapshot, long readAt) {
+            this.snapshot = snapshot;
+            this.readAt = readAt;
+        }
+
+        StorageSnapshot snapshot() {
+            return snapshot;
+        }
+
+        long readAt() {
+            return readAt;
+        }
+    }
+
+    private static final Map<SharedKey, Shared> SHARED = new HashMap<>();
+    private static long lastPrune;
 
     /** Everything the block (or the network it belongs to) holds right now, or null if it has no storage at all. */
     public static StorageSnapshot read(Level level, BlockPos pos) {

@@ -57,6 +57,22 @@ final class DevBlocks {
         return items;
     }
 
+    /**
+     * Scene p1 (performance): one stack of EVERY registered item, counts 1..64, like a huge network. Returns how many
+     * item types. Replaces the normal contents until the game restarts.
+     */
+    static int useBigContents() {
+        NonNullList<ItemStack> stacks = NonNullList.create();
+        int i = 0;
+        for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item != Items.AIR) {
+                stacks.add(new ItemStack(item, 1 + (i++ % 64)));
+            }
+        }
+        items = new ItemStackHandler(stacks);
+        return stacks.size();
+    }
+
     /** Three read-only tanks (1.21.1 has no ready-made multi-tank handler). */
     private static IFluidHandler fluids() {
         if (fluids == null) {

@@ -10,6 +10,9 @@ StockFrame is built to be light on a server:
 
 * A screen reads its storage at most once a second, and only while it is loaded.
 * Only the top-left block of a screen reads, however big the screen is.
+* Screens linked to the same storage share one reading, so a wall of screens on one network costs about the same as
+  one screen.
+* Note screens never read anything and do no work on the server.
 * A screen only sends an update when something on it changed.
 
 ## Settings

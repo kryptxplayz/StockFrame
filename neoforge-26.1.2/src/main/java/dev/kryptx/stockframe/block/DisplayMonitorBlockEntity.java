@@ -320,12 +320,14 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         } else if (!level.isLoaded(linkedPos)) {
             newStatus = Status.NOT_LOADED;
         } else {
-            StorageSnapshot snapshot = StorageReader.read(level, linkedPos);
+            StorageSnapshot snapshot = StorageReader.readShared(level, linkedPos);
             if (snapshot == null) {
                 newStatus = Status.NO_STORAGE;
             } else {
                 newStatus = Status.OK;
-                newEntries = selection.isEmpty() ? snapshot.rows(MAX_ENTRIES) : picked(snapshot);
+                newEntries = selection.isEmpty()
+                        ? StorageReader.sharedRows(level, linkedPos, snapshot, MAX_ENTRIES)
+                        : picked(snapshot);
             }
         }
         if (forceSync || newStatus != status || !newEntries.equals(entries)) {

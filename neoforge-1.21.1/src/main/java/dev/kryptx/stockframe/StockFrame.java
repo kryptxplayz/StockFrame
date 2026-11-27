@@ -29,6 +29,10 @@ public class StockFrame {
         container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
         modEventBus.addListener(StockFrame::addToCreativeTabs);
         modEventBus.addListener(ModNetwork::register);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> dev.kryptx.stockframe.storage.StorageReader.clearShared());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.level.LevelEvent.Unload event) -> dev.kryptx.stockframe.storage.StorageReader.forgetLevel(event.getLevel()));
         registerOptionalIntegrations();
     }
 

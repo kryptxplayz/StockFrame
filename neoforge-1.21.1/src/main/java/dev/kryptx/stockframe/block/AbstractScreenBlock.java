@@ -168,8 +168,9 @@ public abstract class AbstractScreenBlock extends BaseEntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        // Only the server reads storage; clients receive the results through block entity updates.
-        return level.isClientSide()
+        // Only the server reads storage; clients receive the results through block entity updates. Note screens read
+        // nothing, so they do not tick at all (performance, v0.0.29: a 7x1 sign was 7 ticking blocks doing nothing).
+        return level.isClientSide() || isNoteScreen()
                 ? null
                 : createTickerHelper(type, ModRegistry.DISPLAY_MONITOR_BE.get(), DisplayMonitorBlockEntity::serverTick);
     }

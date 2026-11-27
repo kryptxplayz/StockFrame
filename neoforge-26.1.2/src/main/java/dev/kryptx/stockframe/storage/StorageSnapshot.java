@@ -5,7 +5,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -69,17 +68,53 @@ public record StorageSnapshot(
         if (hasSource) {
             rows.add(new StockEntry(ResourceKind.SOURCE, StorageReader.SOURCE_ID, source, sourceCapacity, ""));
         }
-        Comparator<StockEntry> largestFirst = Comparator.comparingLong(StockEntry::amount).reversed();
-        Comparator<StockEntry> order = largestFirst.thenComparing(entry -> entry.id().toString());
-        Stream.of(
-                        fluids.entrySet().stream().map(e -> new StockEntry(
-                                ResourceKind.FLUID, BuiltInRegistries.FLUID.getKey(e.getKey()), e.getValue(), 0, "")),
-                        chemicals.entrySet().stream().map(e -> new StockEntry(
-                                ResourceKind.CHEMICAL, e.getKey(), e.getValue(), 0, "")),
-                        items.entrySet().stream().map(e -> new StockEntry(
-                                ResourceKind.ITEM, BuiltInRegistries.ITEM.getKey(e.getKey()), e.getValue(), 0, "")))
-                .forEach(kind -> kind.sorted(order).forEach(rows::add));
+        addLargest(rows, max, fluids, ResourceKind.FLUID, fluid -> BuiltInRegistries.FLUID.getKey(fluid)); // lambdas: the registry is only touched when an id is needed
+        addLargest(rows, max, chemicals, ResourceKind.CHEMICAL, id -> id);
+        addLargest(rows, max, items, ResourceKind.ITEM, item -> BuiltInRegistries.ITEM.getKey(item));
         return rows.size() > max ? List.copyOf(rows.subList(0, max)) : rows;
+    }
+
+    /** One candidate row while picking the largest: its id (looked up only when it can make the cut) and amount. */
+    private record Candidate(Identifier id, long amount) {}
+
+    /** Largest amount first; equal amounts by id (namespace, then path). Same order as before v0.0.29, but without
+     * building an id string per comparison. */
+    static final Comparator<Candidate> BEST_FIRST = Comparator.comparingLong(Candidate::amount).reversed()
+            .thenComparing(c -> c.id().getNamespace()).thenComparing(c -> c.id().getPath());
+
+    /**
+     * Appends the largest entries of one kind, only as many as still fit under {@code max}. Performance (v0.0.29,
+     * Kryptx: "I don't want this to drop TPS"): a bounded heap keeps the {@code room} best, so a huge network costs
+     * n log(room) and an id lookup only for entries that can still make the cut, instead of a StockEntry, an id string
+     * and a full sort for every entry (scene p1, 2,355 item types: one refresh went from 958 us to the number in
+     * CLAUDE.md).
+     */
+    private static <K> void addLargest(List<StockEntry> rows, int max, Map<K, Long> amounts, ResourceKind kind,
+                                       java.util.function.Function<K, Identifier> idOf) {
+        int room = max - rows.size();
+        if (room <= 0 || amounts.isEmpty()) {
+            return;
+        }
+        // The heap's head is the WORST kept candidate, so a better one replaces it.
+        java.util.PriorityQueue<Candidate> kept = new java.util.PriorityQueue<>(room + 1, BEST_FIRST.reversed());
+        for (Map.Entry<K, Long> entry : amounts.entrySet()) {
+            long amount = entry.getValue();
+            if (kept.size() == room && amount < kept.peek().amount()) {
+                continue; // cannot make the cut: no id lookup, no allocation
+            }
+            Candidate candidate = new Candidate(idOf.apply(entry.getKey()), amount);
+            if (kept.size() < room) {
+                kept.add(candidate);
+            } else if (BEST_FIRST.compare(candidate, kept.peek()) < 0) {
+                kept.poll();
+                kept.add(candidate);
+            }
+        }
+        List<Candidate> best = new ArrayList<>(kept);
+        best.sort(BEST_FIRST);
+        for (Candidate candidate : best) {
+            rows.add(new StockEntry(kind, candidate.id(), candidate.amount(), 0, ""));
+        }
     }
 
     /** How much of one picked resource the storage holds (0 when it has none, e.g. not produced yet). */
