@@ -1,7 +1,6 @@
 ---
 navigation:
   title: What Screens Can Read
-  icon: link_tool
   position: 70
 ---
 

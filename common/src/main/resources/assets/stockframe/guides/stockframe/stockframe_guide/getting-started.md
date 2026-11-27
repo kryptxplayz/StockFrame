@@ -1,7 +1,6 @@
 ---
 navigation:
   title: Getting Started
-  icon: link_tool
   position: 10
 ---
 

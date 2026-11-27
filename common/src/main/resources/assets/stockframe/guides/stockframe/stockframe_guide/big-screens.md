@@ -1,7 +1,6 @@
 ---
 navigation:
   title: Big Screens
-  icon: display_monitor
   position: 50
 ---
 

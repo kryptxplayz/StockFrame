@@ -1,7 +1,6 @@
 ---
 navigation:
   title: Display Monitor
-  icon: display_monitor
   position: 20
 item_ids:
 - display_monitor

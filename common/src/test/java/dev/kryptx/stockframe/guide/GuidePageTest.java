@@ -61,8 +61,7 @@ class GuidePageTest {
     void readsTheFrontmatter() {
         GuidePage page = GuidePage.parse("display-monitor.md", PAGE);
         assertEquals("Display Monitor", page.title());
-        assertEquals(20, page.position());
-        assertEquals("stockframe:display_monitor", page.icon());
+        assertEquals(20, page.position()); // the sample's icon line is GuideME's and is ignored here
     }
 
     @Test
@@ -97,7 +96,6 @@ class GuidePageTest {
         GuidePage page = GuidePage.parse("notes.md", "Just text.");
         assertEquals("notes.md", page.title());
         assertEquals(Integer.MAX_VALUE, page.position());
-        assertNull(page.icon());
         assertEquals(List.of(new Paragraph(List.of(new Span("Just text.", false, false, null)))), page.blocks());
     }
 
@@ -109,7 +107,10 @@ class GuidePageTest {
         assertNull(GuidePage.linkedPage(null));
     }
 
-    /** Every real guide page parses, has a title and a position, and links only to pages that exist. */
+    /**
+     * Every real guide page parses, has a title and a position, links only to pages that exist, and declares no
+     * navigation icon (Kryptx: icons in a page list look messy; GuideME draws the frontmatter icon in its sidebar).
+     */
     @Test
     void theShippedGuideIsComplete() throws IOException {
         Path folder = Path.of(System.getProperty("user.dir")).getParent()
@@ -121,6 +122,7 @@ class GuidePageTest {
         assertTrue(files.size() >= 10, "pages found: " + files.size());
         List<String> names = files.stream().map(p -> p.getFileName().toString()).toList();
         for (Path file : files) {
+            assertTrue(!hasNavigationIcon(read(file)), file + " declares a navigation icon");
             GuidePage page = GuidePage.parse(file.getFileName().toString(), read(file));
             assertTrue(page.position() != Integer.MAX_VALUE, file + " has no position");
             assertTrue(!page.title().endsWith(".md"), file + " has no title");
@@ -134,6 +136,27 @@ class GuidePageTest {
                 }
             }
         }
+    }
+
+    @Test
+    void theIconCheckCanFail() {
+        assertTrue(hasNavigationIcon(PAGE));
+        assertTrue(!hasNavigationIcon(PAGE.replace("  icon: display_monitor\n", "")));
+        assertTrue(!hasNavigationIcon("No frontmatter.\nicon: in the body is just text"));
+    }
+
+    /** True if the page's frontmatter (between the first two "---" lines) has an {@code icon:} line. */
+    private static boolean hasNavigationIcon(String source) {
+        List<String> lines = List.of(source.replace("\r", "").split("\n", -1));
+        if (lines.isEmpty() || !lines.get(0).strip().equals("---")) {
+            return false;
+        }
+        for (int i = 1; i < lines.size() && !lines.get(i).strip().equals("---"); i++) {
+            if (lines.get(i).strip().startsWith("icon:")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<Span> spansOf(GuidePage.Block block) {

@@ -1,7 +1,6 @@
 ---
 navigation:
   title: Note Screen
-  icon: note_screen
   position: 80
 item_ids:
 - note_screen

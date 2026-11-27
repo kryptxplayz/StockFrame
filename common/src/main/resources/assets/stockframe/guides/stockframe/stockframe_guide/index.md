@@ -1,7 +1,6 @@
 ---
 navigation:
   title: StockFrame
-  icon: display_monitor
   position: 0
 ---
 

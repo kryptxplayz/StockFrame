@@ -1,7 +1,6 @@
 ---
 navigation:
   title: Monitor Linker
-  icon: link_tool
   position: 30
 item_ids:
 - link_tool

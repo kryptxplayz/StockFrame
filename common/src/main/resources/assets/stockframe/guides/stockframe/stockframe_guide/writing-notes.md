@@ -1,7 +1,6 @@
 ---
 navigation:
   title: Writing on Note Screens
-  icon: note_screen
   position: 90
 ---
 

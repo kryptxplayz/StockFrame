@@ -1,7 +1,6 @@
 ---
 navigation:
   title: Flat Monitor
-  icon: flat_monitor
   position: 60
 item_ids:
 - flat_monitor

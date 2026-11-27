@@ -1,7 +1,6 @@
 ---
 navigation:
   title: Choosing What a Screen Shows
-  icon: display_monitor
   position: 40
 ---
 

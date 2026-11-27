@@ -1,7 +1,6 @@
 ---
 navigation:
   title: Server Settings
-  icon: display_monitor
   position: 110
 ---
 

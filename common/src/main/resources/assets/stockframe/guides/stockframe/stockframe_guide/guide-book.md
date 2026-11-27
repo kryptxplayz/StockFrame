@@ -1,7 +1,6 @@
 ---
 navigation:
   title: StockFrame Guide
-  icon: guide_book
   position: 100
 item_ids:
 - guide_book

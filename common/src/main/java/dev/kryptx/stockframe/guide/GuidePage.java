@@ -10,13 +10,14 @@ import java.util.regex.Pattern;
  * GuideME reads the same Markdown files itself ({@code assets/stockframe/guides/stockframe/stockframe_guide/*.md}); this class reads the
  * subset those pages use, so both readers show the same text from one source.
  *
- * <p>Understood: the frontmatter's {@code navigation} title, position and icon; {@code #} headings; paragraphs; {@code *}
+ * <p>Understood: the frontmatter's {@code navigation} title and position (pages declare NO navigation icon: Kryptx
+ * wants page lists text-only, GuideME's sidebar included; {@code GuidePageTest} checks); {@code #} headings; paragraphs; {@code *}
  * and {@code 1.} lists (indented continuation lines join the item); tables; {@code **bold**}, {@code `code`} and
  * {@code [text](page.md)} inline. GuideME tags: {@code <ItemImage>} and {@code <BlockImage>} become item icons (a
  * {@code <Row>} of them one row of icons); every other tag ({@code <RecipeFor>} and so on) is skipped, which is why the
  * pages also describe each recipe in words. Pure Java.
  */
-public record GuidePage(String id, String title, int position, String icon, List<Block> blocks) {
+public record GuidePage(String id, String title, int position, List<Block> blocks) {
 
     /** The guide's namespace: ids without one ({@code display_monitor}) mean {@code stockframe:display_monitor}. */
     public static final String NAMESPACE = "stockframe";
@@ -47,7 +48,6 @@ public record GuidePage(String id, String title, int position, String icon, List
         List<String> lines = new ArrayList<>(List.of(source.replace("\r", "").split("\n", -1)));
         String title = id;
         int position = Integer.MAX_VALUE;
-        String icon = null;
         if (!lines.isEmpty() && lines.get(0).strip().equals("---")) {
             int end = 1;
             while (end < lines.size() && !lines.get(end).strip().equals("---")) {
@@ -60,14 +60,12 @@ public record GuidePage(String id, String title, int position, String icon, List
                     } catch (NumberFormatException ignored) {
                         // keep the default: the page sorts last
                     }
-                } else if (line.startsWith("icon:")) {
-                    icon = qualify(line.substring(5).strip());
                 }
                 end++;
             }
             lines = lines.subList(Math.min(end + 1, lines.size()), lines.size());
         }
-        return new GuidePage(id, title, position, icon, blocks(lines));
+        return new GuidePage(id, title, position, blocks(lines));
     }
 
     private static List<Block> blocks(List<String> lines) {
