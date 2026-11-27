@@ -5,13 +5,17 @@ import dev.kryptx.stockframe.network.SaveNotesPayload;
 import dev.kryptx.stockframe.notes.NoteColors;
 import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.notes.NoteSize;
+import dev.kryptx.stockframe.notes.NoteStyle;
 import dev.kryptx.stockframe.notes.NoteText;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
@@ -28,6 +32,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
  *   <li><b>Clear done</b>: removes ticked items.</li>
  *   <li><b>Centre text</b>: sign style.</li>
  *   <li><b>Size</b> (Phase G3): Fit (as big as the screen allows, no limit), Small, Medium, Large, Huge.</li>
+ *   <li><b>B / U, Shadow, Font</b> (Phase G4): bold, underline, a drop shadow; the default font or Unifont.</li>
  *   <li><b>Background / Text</b> swatches (Phase G2): the screen's colours, with a preview; an "&amp;" code in the
  *       text still wins over the text colour.</li>
  * </ul>
@@ -37,13 +42,15 @@ public class NoteEditScreen extends Screen {
 
     private static final int PANEL_WIDTH = 344;
     /** Fits Minecraft's smallest GUI (240 units tall at GUI scale 2 in an 854x480 window) with room to spare. */
-    private static final int PANEL_HEIGHT = 230;
-    /** Text box height (126 before the colour rows; still about 11 lines). */
-    private static final int EDITOR_HEIGHT = 103;
-    /** First legend line, under the text box. */
+    private static final int PANEL_HEIGHT = 232;
+    /** Text box height (126 before the colour and style rows; about 11 lines). */
+    private static final int EDITOR_HEIGHT = 102;
+    /** The two legend lines, under the text box (the Checklist hint is now that box's tooltip). */
     private static final int LEGEND_TOP = 27 + EDITOR_HEIGHT + 6;
-    /** The two swatch rows, under the legend and above Cancel / Done. */
-    private static final int LOOK_TOP = LEGEND_TOP + 38;
+    /** The style row (Size, B, U, Shadow, Font), under the legend. */
+    private static final int STYLE_TOP = LEGEND_TOP + 24;
+    /** The two swatch rows, under the style row and above Centre text / Cancel / Done. */
+    private static final int LOOK_TOP = STYLE_TOP + 22;
     private static final int PANEL_COLOR = 0xF0101418;
     private static final int BORDER_COLOR = 0xFFB08D4A;
     private static final int TITLE_COLOR = 0xFFFFFFFF;
@@ -53,8 +60,8 @@ public class NoteEditScreen extends Screen {
     public static final int ROW_BACKGROUND = 0;
     public static final int ROW_TEXT = 1;
 
-    /** A preview line: text, its style (title underline, ticked strike-through) and colour. */
-    private record PreviewLine(String text, Style style, int color) {}
+    /** A preview line: the styled text (fitted to the preview) and its colour. */
+    private record PreviewLine(Component text, int color) {}
 
     private final BlockPos pos;
     private String text;
@@ -62,6 +69,7 @@ public class NoteEditScreen extends Screen {
     private boolean checklist;
     private ScreenLook look;
     private NoteSize size;
+    private NoteStyle style;
     private int left;
     private int top;
     private MultiLineEditBox editor;
@@ -76,6 +84,7 @@ public class NoteEditScreen extends Screen {
         this.checklist = notes.checklist();
         this.look = look;
         this.size = notes.size();
+        this.style = notes.style();
     }
 
     @Override
@@ -91,6 +100,7 @@ public class NoteEditScreen extends Screen {
                 .onValueChange((box, value) -> setChecklist(value))
                 .build();
         checklistBox.setPosition(right - 150 - 10 - checklistBox.getWidth(), rowY);
+        checklistBox.setTooltip(Tooltip.create(Component.translatable("screen.stockframe.notes.checklist.tooltip")));
         addRenderableWidget(checklistBox);
         addRenderableWidget(Button.builder(Component.translatable("screen.stockframe.notes.add_todo"), b -> addTodo())
                 .bounds(right - 150, rowY, 80, 17).build());
@@ -128,18 +138,36 @@ public class NoteEditScreen extends Screen {
 
         // Bottom row: the sign-style option, then Cancel / Done.
         int bottomY = top + PANEL_HEIGHT - 24;
-        Checkbox centerBox = addRenderableWidget(Checkbox.builder(Component.translatable("screen.stockframe.notes.center"), font)
+        addRenderableWidget(Checkbox.builder(Component.translatable("screen.stockframe.notes.center"), font)
                 .pos(left + 8, bottomY)
                 .selected(centered)
                 .onValueChange((box, value) -> centered = value)
                 .build());
-        // Text size (Phase G3), between Centre text and Cancel: each click steps Fit, Small, Medium, Large, Huge.
-        int sizeX = centerBox.getX() + centerBox.getWidth() + 6;
+
+        // Style row: Size (Phase G3), then B / U, Shadow and Font (Phase G4). Each hands the keyboard back.
+        int styleY = top + STYLE_TOP;
+        int styleX = left + 8;
         addRenderableWidget(Button.builder(sizeLabel(), button -> {
                     size = size.next();
                     button.setMessage(sizeLabel());
+                    refocusEditor = true;
                 })
-                .bounds(sizeX, bottomY, Math.max(40, right - 164 - 6 - sizeX), 18).build());
+                .bounds(styleX, styleY, 70, 16).build());
+        styleX += 74;
+        addToggle(styleX, styleY, 18, "screen.stockframe.notes.bold", Style.EMPTY.withBold(true),
+                () -> style.bold(), () -> style = style.withBold(!style.bold()));
+        addToggle(styleX + 20, styleY, 18, "screen.stockframe.notes.underline", Style.EMPTY.withUnderlined(true),
+                () -> style.underline(), () -> style = style.withUnderline(!style.underline()));
+        styleX += 42;
+        addToggle(styleX, styleY, 56, "screen.stockframe.notes.shadow", Style.EMPTY,
+                () -> style.shadow(), () -> style = style.withShadow(!style.shadow()));
+        styleX += 60;
+        addRenderableWidget(Button.builder(fontLabel(), button -> {
+                    style = style.withTypeface(style.typeface().next());
+                    button.setMessage(fontLabel());
+                    refocusEditor = true;
+                })
+                .bounds(styleX, styleY, left + PANEL_WIDTH - 8 - styleX, 16).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
                 .bounds(right - 164, bottomY, 80, 18).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> save())
@@ -153,9 +181,8 @@ public class NoteEditScreen extends Screen {
         graphics.fill(left - 1, top - 1, left + PANEL_WIDTH + 1, top + PANEL_HEIGHT + 1, BORDER_COLOR);
         graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, PANEL_COLOR);
         graphics.text(font, title, left + 8, top + 10, TITLE_COLOR, false);
-        graphics.text(font, Component.translatable("screen.stockframe.notes.legend1"), left + 8, top + LEGEND_TOP, HINT_COLOR, false);
-        graphics.text(font, Component.translatable("screen.stockframe.notes.legend2"), left + 8, top + LEGEND_TOP + 11, HINT_COLOR, false);
-        graphics.text(font, Component.translatable("screen.stockframe.notes.legend3"), left + 8, top + LEGEND_TOP + 22, HINT_COLOR, false);
+        graphics.text(font, Component.translatable("screen.stockframe.notes.legend2"), left + 8, top + LEGEND_TOP, HINT_COLOR, false);
+        graphics.text(font, Component.translatable("screen.stockframe.notes.legend3"), left + 8, top + LEGEND_TOP + 11, HINT_COLOR, false);
         drawLook(graphics);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
@@ -194,12 +221,32 @@ public class NoteEditScreen extends Screen {
     }
 
     private void save() {
-        ClientPacketDistributor.sendToServer(new SaveNotesPayload(pos, NoteText.parse(text, centered, checklist).withSize(size), look));
+        ClientPacketDistributor.sendToServer(new SaveNotesPayload(pos, NoteText.parse(text, centered, checklist).withSize(size).withStyle(style), look));
         onClose();
     }
 
     private Component sizeLabel() {
         return Component.translatable("screen.stockframe.notes.size", Component.translatable(size.translationKey()));
+    }
+
+    private Component fontLabel() {
+        return Component.translatable("screen.stockframe.notes.font", Component.translatable(style.typeface().translationKey()));
+    }
+
+    /** A small on/off button (B, U, Shadow): its label is drawn in that style, yellow when on, grey when off. */
+    private void addToggle(int x, int y, int width, String key, Style letter, BooleanSupplier on, Runnable flip) {
+        addRenderableWidget(Button.builder(toggleLabel(key, letter, on.getAsBoolean()), button -> {
+                    flip.run();
+                    button.setMessage(toggleLabel(key, letter, on.getAsBoolean()));
+                    refocusEditor = true;
+                })
+                .bounds(x, y, width, 16)
+                .tooltip(Tooltip.create(Component.translatable(key + ".tooltip")))
+                .build());
+    }
+
+    private static Component toggleLabel(String key, Style letter, boolean on) {
+        return Component.translatable(key).withStyle(letter.withColor(on ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
     }
 
     private int lookLabelWidth() {
@@ -222,18 +269,24 @@ public class NoteEditScreen extends Screen {
         graphics.fill(x0 - 1, y - 1, x1 + 1, y1 + 1, BORDER_COLOR);
         graphics.fill(x0, y, x1, y1, background);
         int rowY = y + 2;
-        for (PreviewLine line : previewLines(LookColors.noteText(look.text(), background), background)) {
-            graphics.text(font, Component.literal(fit(line.text(), x1 - x0 - 4)).withStyle(line.style()), x0 + 2, rowY, line.color(), false);
+        for (PreviewLine line : previewLines(LookColors.noteText(look.text(), background), background, x1 - x0 - 4)) {
+            graphics.text(font, line.text(), x0 + 2, rowY, line.color(), style.shadow());
             rowY += 10;
         }
     }
 
-    /** Up to two lines as the screen will draw them: the title, then the first non-blank lines; a sample if empty. */
-    private List<PreviewLine> previewLines(int textColor, int background) {
+    /**
+     * Up to two lines as the screen will draw them (colours, style, ticks): the title, then the first non-blank lines;
+     * a sample if the note is empty. Each is fitted to {@code maxWidth}.
+     */
+    private List<PreviewLine> previewLines(int textColor, int background, int maxWidth) {
         NoteContent content = NoteText.parse(text, centered, checklist);
+        Style base = NoteFonts.style(style);
         List<PreviewLine> lines = new ArrayList<>();
         if (!content.title().isEmpty()) {
-            lines.add(new PreviewLine(content.title(), Style.EMPTY.withUnderlined(true), NoteColors.argb(content.titleColor(), textColor)));
+            Style titleStyle = base.withUnderlined(true);
+            lines.add(new PreviewLine(NoteLayout.styled(fit(content.title(), titleStyle, maxWidth), titleStyle),
+                    NoteColors.argb(content.titleColor(), textColor)));
         }
         for (NoteContent.Line line : content.lines()) {
             if (lines.size() >= 2) {
@@ -243,23 +296,29 @@ public class NoteEditScreen extends Screen {
                 continue;
             }
             int color = NoteColors.argb(line.color(), textColor);
+            Style lineStyle = base;
             if (line.checked()) {
                 color = ScreenLook.blend(color, background, 0.45);
+                lineStyle = base.withStrikethrough(true);
             }
-            lines.add(new PreviewLine(NoteLayout.prefix(line) + line.text(),
-                    line.checked() ? Style.EMPTY.withStrikethrough(true) : Style.EMPTY, color));
+            Component box = NoteLayout.prefixOf(line, lineStyle);
+            lines.add(new PreviewLine(box.copy().append(NoteLayout.styled(
+                    fit(line.text(), lineStyle, maxWidth - font.width(box)), lineStyle)), color));
         }
         if (lines.isEmpty()) {
-            lines.add(new PreviewLine(Component.translatable("screen.stockframe.look.sample").getString(), Style.EMPTY, textColor));
+            String sample = Component.translatable("screen.stockframe.look.sample").getString();
+            lines.add(new PreviewLine(NoteLayout.styled(fit(sample, base, maxWidth), base), textColor));
         }
         return lines;
     }
 
-    private String fit(String value, int maxWidth) {
-        if (font.width(value) <= maxWidth) {
+    /** Shortens {@code value} to {@code maxWidth} measured in its style (bold and other fonts are wider). */
+    private String fit(String value, Style valueStyle, int maxWidth) {
+        if (font.width(NoteLayout.styled(value, valueStyle)) <= maxWidth) {
             return value;
         }
-        return font.plainSubstrByWidth(value, Math.max(0, maxWidth - font.width(".."))).stripTrailing() + "..";
+        int dots = font.width(NoteLayout.styled("..", valueStyle));
+        return font.substrByWidth(NoteLayout.styled(value, valueStyle), Math.max(0, maxWidth - dots)).getString().stripTrailing() + "..";
     }
 
     @Override

@@ -61,7 +61,7 @@ public final class ClientNoteInteractions implements NoteInteractions.ClientHand
         float areaHeight = origin.getScreenHeight() - 2 * ScreenGeometry.BEZEL;
         NoteLayout layout = NoteLayout.compute(notes, areaWidth, areaHeight, Minecraft.getInstance().font);
         int row = line + (layout.hasTitle() ? 1 : 0);
-        float y = layout.top() + (row + 0.5F) * NoteLayout.ROW_HEIGHT * layout.scale();
+        float y = layout.top() + (row + 0.5F) * layout.rowHeight() * layout.scale();
         float x = areaWidth / 2F;
         Vec3 center = Vec3.atCenterOf(origin.getBlockPos());
         return center

@@ -51,7 +51,6 @@
   "screen.stockframe.notes.title": "Note Screen",
   "screen.stockframe.notes.placeholder": "Type your note here. Tick Checklist for a to-do list.",
   "screen.stockframe.notes.center": "Centre text",
-  "screen.stockframe.notes.legend1": "Checklist: every line becomes a to-do. [x] = done.",
   "screen.stockframe.notes.legend2": "# Title on line one. Colours: &a green, &c red, &e yellow",
   "screen.stockframe.notes.legend3": "In the world: click a to-do to tick it, sneak-click to edit.",
   "screen.stockframe.notes.empty": "Click to write",
@@ -69,5 +68,15 @@
   "screen.stockframe.notes.size.small": "Small",
   "screen.stockframe.notes.size.medium": "Medium",
   "screen.stockframe.notes.size.large": "Large",
-  "screen.stockframe.notes.size.huge": "Huge"
+  "screen.stockframe.notes.size.huge": "Huge",
+  "screen.stockframe.notes.checklist.tooltip": "Every line becomes a to-do; [x] marks a done item.",
+  "screen.stockframe.notes.bold": "B",
+  "screen.stockframe.notes.bold.tooltip": "Bold",
+  "screen.stockframe.notes.underline": "U",
+  "screen.stockframe.notes.underline.tooltip": "Underline",
+  "screen.stockframe.notes.shadow": "Shadow",
+  "screen.stockframe.notes.shadow.tooltip": "A drop shadow behind the letters",
+  "screen.stockframe.notes.font": "Font: %s",
+  "screen.stockframe.notes.font.default": "Default",
+  "screen.stockframe.notes.font.uniform": "Uniform"
 }

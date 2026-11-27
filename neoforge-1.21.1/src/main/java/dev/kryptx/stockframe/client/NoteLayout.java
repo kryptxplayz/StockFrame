@@ -2,17 +2,26 @@ package dev.kryptx.stockframe.client;
 
 import dev.kryptx.stockframe.notes.NoteContent;
 import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 
 /**
  * How a note screen's rows are laid out. Used by BOTH the renderer (drawing) and the click handler (which line did the
  * player click), so the two can never disagree. The text is made as large as possible while every row fits the screen's
- * height and the widest row fits its width, up to the note's {@link NoteSize} (Fit: no limit). Rows start at the top;
+ * height and the widest row fits its width (measured in the note's style: bold and other fonts are wider), up to the
+ * note's {@link NoteSize} (Fit: no limit). Rows start at the top;
  * a centred note (sign style) is centred vertically too, {@code top} blocks down.
  */
-public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, float top) {
+public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, float top, int rowHeight) {
 
     /** Font units per row: the 9-unit font line plus 1 unit of spacing (same as storage screens). */
     public static final int ROW_HEIGHT = 10;
+    /**
+     * Extra font units between the rows of an UNDERLINED note: an underline sits on the row's bottom edge, right against
+     * the next row's to-do box (Kryptx saw the lines touch in scene g4).
+     */
+    public static final int UNDERLINE_GAP = 2;
     public static final int PADDING = 2;
     public static final float MIN_SCALE = (14F / 16F) / (8 * ROW_HEIGHT);
 
@@ -24,24 +33,47 @@ public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, f
         return line.checked() ? "☑ " : "☐ ";
     }
 
+    /** A piece of note text in a style (bold, underline, font, strike-through...). */
+    public static MutableComponent styled(String text, Style style) {
+        return Component.literal(text).withStyle(style);
+    }
+
+    /**
+     * The to-do box in front of a line, in the line's own style AND font. One font per line: a default-font box in front
+     * of Unifont text, underlined, drew the underline as big white bars past the screen's edge (scene g4, Kryptx saw it).
+     */
+    public static MutableComponent prefixOf(NoteContent.Line line, Style style) {
+        return styled(prefix(line), style);
+    }
+
+    /** A content line's width as drawn: box plus text, in {@code style}. */
+    public static int width(Font font, NoteContent.Line line, Style style) {
+        return font.width(prefixOf(line, style)) + font.width(styled(line.text(), style));
+    }
+
     public static NoteLayout compute(NoteContent notes, float areaWidth, float areaHeight, Font font) {
         boolean hasTitle = !notes.title().isEmpty();
         int rows = (hasTitle ? 1 : 0) + notes.lines().size();
         if (rows == 0) {
-            return new NoteLayout(MIN_SCALE, false, 0, 0, 0F);
+            return new NoteLayout(MIN_SCALE, false, 0, 0, 0F, ROW_HEIGHT);
         }
-        int widest = hasTitle ? font.width(notes.title()) : 0;
+        Style style = NoteFonts.style(notes.style());
+        int widest = hasTitle ? font.width(styled(notes.title(), style.withUnderlined(true))) : 0;
         for (NoteContent.Line line : notes.lines()) {
-            widest = Math.max(widest, font.width(prefix(line) + line.text()));
+            widest = Math.max(widest, width(font, line, style));
         }
-        widest += 2 * PADDING;
-        float scale = Math.min(Math.min(areaHeight / (rows * ROW_HEIGHT), areaWidth / Math.max(1, widest)),
-                notes.size().maxRowHeight() / ROW_HEIGHT); // Fit: infinite, so no limit
+        // A drop shadow sits 1 unit right of and below the letters (and under an underline): keep room for it, or Fit,
+        // which fills the screen exactly, pushes the bottom row's shadow into the bezel.
+        int shadow = notes.style().shadow() ? 1 : 0;
+        widest += 2 * PADDING + shadow;
+        int rowHeight = ROW_HEIGHT + (notes.style().underline() ? UNDERLINE_GAP : 0);
+        float scale = Math.min(Math.min(areaHeight / (rows * rowHeight + shadow), areaWidth / Math.max(1, widest)),
+                notes.size().maxRowHeight() / rowHeight); // Fit: infinite, so no limit
         scale = Math.max(scale, MIN_SCALE);
-        int rowsFit = Math.max(1, (int) Math.floor(areaHeight / (ROW_HEIGHT * scale) + 1e-3F));
-        float used = Math.min(rows, rowsFit) * ROW_HEIGHT * scale;
+        int rowsFit = Math.max(1, (int) Math.floor(areaHeight / (rowHeight * scale) + 1e-3F));
+        float used = Math.min(rows, rowsFit) * rowHeight * scale;
         float top = notes.centered() ? Math.max(0F, (areaHeight - used) / 2F) : 0F;
-        return new NoteLayout(scale, hasTitle, rows, rowsFit, top);
+        return new NoteLayout(scale, hasTitle, rows, rowsFit, top, rowHeight);
     }
 
     /**
@@ -53,7 +85,7 @@ public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, f
         if (y < 0) {
             return -1;
         }
-        int row = (int) Math.floor(y / (ROW_HEIGHT * scale));
+        int row = (int) Math.floor(y / (rowHeight * scale));
         if (row >= Math.min(rows, rowsFit)) {
             return -1;
         }

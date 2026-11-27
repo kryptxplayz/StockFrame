@@ -7,6 +7,7 @@ import dev.kryptx.stockframe.block.ScreenFrame;
 import dev.kryptx.stockframe.block.ScreenLook;
 import dev.kryptx.stockframe.notes.NoteColors;
 import dev.kryptx.stockframe.notes.NoteContent;
+import dev.kryptx.stockframe.notes.NoteStyle;
 import dev.kryptx.stockframe.storage.StockEntry;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -233,7 +234,8 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
 
     /**
      * A note screen: centred underlined title, then text and to-do lines (☐ / ☑; ticked ones dimmed and struck through),
-     * left-aligned or centred (sign style). Layout from {@link NoteLayout}, the same one the click handler uses.
+     * left-aligned or centred (sign style), in the note's style (bold, underline, font) and an optional drop
+     * shadow. Layout from {@link NoteLayout}, the same one the click handler uses.
      */
     private void drawNotes(MultiBufferSource collector, PoseStack poseStack, DisplayMonitorRenderState state, float areaWidth, float areaHeight) {
         NoteContent notes = state.notes;
@@ -245,29 +247,31 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         float scale = layout.scale();
         float widthUnits = areaWidth / scale;
         int maxText = (int) (widthUnits - 2 * NoteLayout.PADDING + 0.01F); // see drawRow: exact fits must not lose a unit
+        Style base = NoteFonts.style(notes.style()); // bold, underline, font (Phase G4)
         poseStack.pushPose();
         poseStack.translate(0F, -layout.top(), 0F); // a centred (sign) note is centred vertically too
         poseStack.scale(scale, -scale, scale);
         int row = 0;
         if (layout.hasTitle()) {
-            String title = fit(notes.title(), maxText);
+            Style titleStyle = base.withUnderlined(true);
+            Component title = NoteLayout.styled(fit(notes.title(), titleStyle, maxText), titleStyle);
             float x = (widthUnits - font.width(title)) / 2F;
-            text(collector, poseStack, x, 1, FormattedCharSequence.forward(title, Style.EMPTY.withUnderlined(true)),
-                    NoteColors.argb(notes.titleColor(), state.nameColor));
+            noteText(collector, poseStack, x, 1, title.getVisualOrderText(), NoteColors.argb(notes.titleColor(), state.nameColor), notes.style());
             row++;
         }
         for (NoteContent.Line line : notes.lines()) {
             if (row >= layout.rowsFit()) {
                 break;
             }
-            String shown = fit(NoteLayout.prefix(line) + line.text(), maxText);
+            Style style = line.checked() ? base.withStrikethrough(true) : base;
+            Component box = NoteLayout.prefixOf(line, style);
+            Component shown = box.copy().append(NoteLayout.styled(fit(line.text(), style, maxText - font.width(box)), style));
             float x = notes.centered() ? (widthUnits - font.width(shown)) / 2F : NoteLayout.PADDING;
-            Style style = line.checked() ? Style.EMPTY.withStrikethrough(true) : Style.EMPTY;
             int color = NoteColors.argb(line.color(), state.nameColor); // an "&" code wins over the screen colour
             if (line.checked()) {
                 color = ScreenLook.blend(color, state.background, 0.45); // fade towards the background
             }
-            text(collector, poseStack, x, row * ROW_HEIGHT + 1, FormattedCharSequence.forward(shown, style), color);
+            noteText(collector, poseStack, x, row * layout.rowHeight() + 1, shown.getVisualOrderText(), color, notes.style());
             row++;
         }
         poseStack.popPose();
@@ -306,6 +310,20 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
     }
 
     /**
+     * Note text, with a drop shadow when the note asks for one (Phase G4). BOLD text is drawn a second time a tenth of a
+     * unit to the right: 1.21.1 draws bold as two copies of each letter one unit apart, edge to edge, and at doorway-sign
+     * sizes the shared edge shows as a 1-pixel crack through the strokes (scene g4). 26.1 draws bold letters 0.1 unit
+     * fatter instead, so it has no crack and needs no second pass.
+     */
+    private void noteText(MultiBufferSource buffers, PoseStack poseStack, float x, float y, FormattedCharSequence line, int color,
+            NoteStyle style) {
+        font.drawInBatch(line, x, y, color, style.shadow(), poseStack.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL_BRIGHT);
+        if (style.bold()) {
+            font.drawInBatch(line, x + 0.1F, y, color, false, poseStack.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL_BRIGHT);
+        }
+    }
+
+    /**
      * Rotation whose local axes are the screen's right (X), top (Y) and front (Z). For a wall monitor facing south this
      * is the identity, matching the milestone 1-4 renderer (which rotated by -facing.toYRot()).
      */
@@ -319,6 +337,15 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
                 t.getX(), t.getY(), t.getZ(),
                 f.getX(), f.getY(), f.getZ());
         return new Quaternionf().setFromNormalized(basis);
+    }
+
+    /** Like {@link #fit(String, int)}, measured in a note's style (bold and other fonts change widths). */
+    private String fit(String text, Style style, int maxWidth) {
+        if (font.width(NoteLayout.styled(text, style)) <= maxWidth) {
+            return text;
+        }
+        int dots = font.width(NoteLayout.styled("..", style));
+        return font.substrByWidth(NoteLayout.styled(text, style), Math.max(0, maxWidth - dots)).getString().stripTrailing() + "..";
     }
 
     /** Shortens a name to {@code maxWidth} font units, ending in ".." when cut. */

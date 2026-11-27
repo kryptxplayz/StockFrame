@@ -8,6 +8,7 @@ import dev.kryptx.stockframe.client.NoteEditScreen;
 import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
 import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.notes.NoteSize;
+import dev.kryptx.stockframe.notes.NoteStyle;
 import dev.kryptx.stockframe.notes.NoteText;
 import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.storage.ResourceKind;
@@ -21,8 +22,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scenes {@code g1} (Phase G1: storage-screen colours), {@code g2} (Phase G2: note-screen colours) and
- * {@code g3} (Phase G3: note text sizes), identical in every version folder.
+ * DEV ONLY. Scenes {@code g1} (Phase G1: storage-screen colours), {@code g2} (Phase G2: note-screen colours),
+ * {@code g3} (Phase G3: note text sizes) and {@code g4} (Phase G4: note text styles), identical in every version folder.
  *
  * <p>Four storage screens on the dev storage (items, fluids, energy) in different colours, day and night: black with
  * yellow names, white with default names (must turn dark; amounts darkened to stay readable), light blue with white
@@ -286,6 +287,102 @@ final class DevLookScene {
             }
         });
         shots.shot("g3-4-saved");
+
+        shots.cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 20) + " " + (y + 9) + " " + (z + 13) + " minecraft:air");
+        shots.cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
+        shots.finish(player);
+    }
+
+    /**
+     * Scene {@code g4}: note text styles. Four 3x2 boards (Bold; Underline; Shadow, white on light blue;
+     * Uniform font), an 8x2 bold "STORAGE" doorway banner (yellow on black) and a 6x1 bold "MAIN
+     * STORAGE" (black on brown). Day and night. Then a real click on the bold board's second to-do, and the editor on
+     * the Underline board: B, Shadow and Font once (Uniform) with real clicks, Done, and the board must carry that
+     * style. (A glow outline, italic and the enchanting runes were tried and dropped on Kryptx's call.)
+     */
+    static void planStyles(DevShots shots, BlockPos player) {
+        int x = player.getX() - 10;
+        int y = player.getY() + 40;
+        int z = player.getZ();
+        String note = "stockframe:note_screen[facing=south]";
+        NoteStyle plain = NoteStyle.PLAIN;
+        String[] titles = {"Bold", "Underline", "Shadow", "Uniform"};
+        NoteStyle[] styles = {
+            plain.withBold(true),
+            plain.withUnderline(true),
+            plain.withShadow(true),
+            plain.withTypeface(NoteStyle.Typeface.UNIFORM),
+        };
+        ScreenLook[] looks = {ScreenLook.DEFAULT_LOOK, ScreenLook.DEFAULT_LOOK, new ScreenLook(3, 0), ScreenLook.DEFAULT_LOOK};
+        BlockPos[] boards = new BlockPos[titles.length];
+
+        shots.cmd("time set noon");
+        shots.cmd("weather clear");
+        for (int i = 0; i < titles.length; i++) {
+            int bx = x + 4 * i;
+            boards[i] = new BlockPos(bx, y + 1, z);
+            shots.cmd("fill " + bx + " " + y + " " + z + " " + (bx + 2) + " " + (y + 1) + " " + z + " " + note);
+        }
+        BlockPos banner = new BlockPos(x + 5, y + 4, z);
+        BlockPos main = new BlockPos(x + 6, y + 7, z);
+        shots.cmd("fill " + (x + 5) + " " + (y + 3) + " " + z + " " + (x + 12) + " " + (y + 4) + " " + z + " " + note);
+        shots.cmd("fill " + (x + 6) + " " + (y + 7) + " " + z + " " + (x + 11) + " " + (y + 7) + " " + z + " " + note);
+        shots.pause(10);
+        for (int i = 0; i < titles.length; i++) {
+            notes(shots, boards[i], NoteText.parse("# " + titles[i] + "\n[ ] Glass\n[ ] Iron", false, false).withStyle(styles[i]),
+                    looks[i]);
+        }
+        NoteStyle bannerStyle = plain.withBold(true);
+        notes(shots, banner, NoteText.parse("STORAGE", true, false).withStyle(bannerStyle), new ScreenLook(15, 4));
+        notes(shots, main, NoteText.parse("MAIN STORAGE", true, false).withStyle(bannerStyle), new ScreenLook(12, 15));
+
+        shots.cmd("tp @s " + (x + 9) + ".5 " + y + " " + (z + 12) + ".5 180 0");
+        shots.pause(60);
+        shots.shot("g4-1-styles");
+        shots.cmd("time set midnight");
+        shots.pause(40);
+        shots.shot("g4-2-night");
+        shots.cmd("time set noon");
+
+        // A real click on line 1 ("Iron") of the bold board: bold text is wider, the layout must still hit the right row.
+        BlockPos bold = boards[0];
+        shots.cmd("tp @s " + (bold.getX() + 1) + ".5 " + y + " " + (z + 5) + ".5 180 0");
+        shots.pause(20);
+        shots.action(() -> DevShots.clickNoteLine(bold, 1, false));
+        shots.pause(30);
+        shots.action(() -> {
+            if (Minecraft.getInstance().level.getBlockEntity(bold) instanceof DisplayMonitorBlockEntity screen) {
+                NoteContent content = screen.originMonitor().getNotes();
+                DevShots.LOG.info("[devshot] Bold board after clicking line 1: Glass ticked={}, Iron ticked={}, style kept={}",
+                        content.lines().get(0).checked(), content.lines().get(1).checked(), content.style().bold());
+            }
+        });
+        shots.shot("g4-3-ticked");
+
+        // The editor on the Underline board: B on, Shadow on, Font x1 (Uniform), Done.
+        BlockPos underlined = boards[1];
+        shots.cmd("tp @s " + (underlined.getX() + 1) + ".5 " + y + " " + (z + 5) + ".5 180 0");
+        shots.pause(20);
+        shots.action(() -> DevShots.clickNoteLine(underlined, 0, true));
+        shots.pause(20);
+        shots.click("screen.stockframe.notes.bold");
+        shots.click("screen.stockframe.notes.shadow");
+        shots.click("screen.stockframe.notes.font");
+        shots.action(() -> {
+            Screen screen = Minecraft.getInstance().screen;
+            DevShots.LOG.info("[devshot] after the style clicks the text box has the keyboard: {}",
+                    screen != null && screen.getFocused() instanceof MultiLineEditBox);
+        });
+        shots.pause(5);
+        shots.shot("g4-4-editor");
+        shots.click("gui.done");
+        shots.pause(30);
+        shots.action(() -> {
+            if (Minecraft.getInstance().level.getBlockEntity(underlined) instanceof DisplayMonitorBlockEntity screen) {
+                DevShots.LOG.info("[devshot] Underline board after the editor: {}", screen.originMonitor().getNotes().style());
+            }
+        });
+        shots.shot("g4-5-saved");
 
         shots.cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 20) + " " + (y + 9) + " " + (z + 13) + " minecraft:air");
         shots.cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");

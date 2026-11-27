@@ -51,6 +51,10 @@ public final class DevServerCheck {
     private static final ScreenLook LOOK = new ScreenLook(15, 4);
     /** The note screen's colours (Phase G2): green background, white text. */
     private static final ScreenLook NOTE_LOOK = new ScreenLook(13, 0);
+    /** The note's text style (Phase G4): bold, shadow, Unifont. */
+    private static final dev.kryptx.stockframe.notes.NoteStyle NOTE_STYLE = dev.kryptx.stockframe.notes.NoteStyle.PLAIN
+            .withBold(true).withShadow(true)
+            .withTypeface(dev.kryptx.stockframe.notes.NoteStyle.Typeface.UNIFORM);
 
     private int ticksSinceBuild = -1;
 
@@ -80,7 +84,7 @@ public final class DevServerCheck {
         level.setBlockAndUpdate(NOTE, ModRegistry.NOTE_SCREEN.get().defaultBlockState().setValue(DisplayMonitorBlock.FACING, Direction.SOUTH));
         if (level.getBlockEntity(NOTE) instanceof DisplayMonitorBlockEntity note) {
             note.configureNotes(NoteText.parse("# Server check\n[ ] works on a dedicated server", false, false)
-                    .withSize(dev.kryptx.stockframe.notes.NoteSize.LARGE), NOTE_LOOK);
+                    .withSize(dev.kryptx.stockframe.notes.NoteSize.LARGE).withStyle(NOTE_STYLE), NOTE_LOOK);
         }
         LOG.info("[servercheck] built chest, 2 monitors and a note screen; Linker would accept the chest: {}",
                 StorageReader.hasAnyStorage(level, CHEST));
@@ -123,9 +127,11 @@ public final class DevServerCheck {
             failures.add("note colours are " + note.getLook() + ", expected " + NOTE_LOOK);
         } else if (note.getNotes().size() != dev.kryptx.stockframe.notes.NoteSize.LARGE) {
             failures.add("note size is " + note.getNotes().size() + ", expected LARGE");
+        } else if (!NOTE_STYLE.equals(note.getNotes().style())) {
+            failures.add("note style is " + note.getNotes().style() + ", expected " + NOTE_STYLE);
         }
         if (failures.isEmpty()) {
-            LOG.info("[servercheck] PASS: the screen merged, linked and reads 40 iron on a dedicated server, both blocks keep the colours; the note, its colours and size are stored");
+            LOG.info("[servercheck] PASS: the screen merged, linked and reads 40 iron on a dedicated server, both blocks keep the colours; the note, its colours, size and style are stored");
         } else {
             LOG.error("[servercheck] FAIL: {}", String.join("; ", failures));
         }

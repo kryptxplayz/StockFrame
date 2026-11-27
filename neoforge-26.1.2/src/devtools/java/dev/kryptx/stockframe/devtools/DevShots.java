@@ -176,6 +176,7 @@ public final class DevShots {
             case "g1" -> DevLookScene.plan(this, player);
             case "g2" -> DevLookScene.planNotes(this, player);
             case "g3" -> DevLookScene.planSizes(this, player);
+            case "g4" -> DevLookScene.planStyles(this, player);
             case "b" -> {
                 if (ModList.get().isLoaded("ae2")) {
                     DevAe2Scene.plan(this, player); // the only reference; DevAe2Scene holds every AE2 type
