@@ -72,6 +72,8 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
     private BlockPos linkedPos;
     private List<SelectedItem> selection = List.of();
     private CountStyle countStyle = CountStyle.EXACT;
+    /** Background and text colours (Phase G); storage screens colour item names with the text colour. */
+    private ScreenLook look = ScreenLook.DEFAULT_LOOK;
     /** Note Screens only: the player-written content (title, text, to-dos). */
     private NoteContent notes = NoteContent.EMPTY;
     private Status status = Status.NOT_LINKED;
@@ -98,7 +100,8 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     /** Called by {@link MonitorGroups} when screens are (re)formed. Server side. */
     void joinScreen(
-            int column, int row, int width, int height, BlockPos link, List<SelectedItem> picks, CountStyle style, NoteContent notes) {
+            int column, int row, int width, int height, BlockPos link, List<SelectedItem> picks, CountStyle style, NoteContent notes,
+            ScreenLook look) {
         this.column = column;
         this.row = row;
         this.screenWidth = width;
@@ -107,6 +110,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         this.selection = picks;
         this.countStyle = style;
         this.notes = notes;
+        this.look = look;
         if (level == null) {
             return;
         }
@@ -126,7 +130,6 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         refreshOrigin();
     }
 
-    /** Sets the item picks and number style of the whole screen (picks already validated). Server side. */
     /** Replaces the whole screen's note content (already sanitized by the network handler). Server side. */
     public void configureNotes(NoteContent content) {
         forEachMember(member -> member.notes = content);
@@ -142,13 +145,20 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         }
     }
 
-    public void configureScreen(List<SelectedItem> picks, CountStyle style) {
+    /** Sets the item picks, number style and colours of the whole screen (picks already validated). Server side. */
+    public void configureScreen(List<SelectedItem> picks, CountStyle style, ScreenLook look) {
         List<SelectedItem> copy = List.copyOf(picks);
         forEachMember(member -> {
             member.selection = copy;
             member.countStyle = style;
+            member.look = look;
         });
         refreshOrigin();
+    }
+
+    /** Sets the item picks and number style, keeping the screen's colours. Server side. */
+    public void configureScreen(List<SelectedItem> picks, CountStyle style) {
+        configureScreen(picks, style, originMonitor().look);
     }
 
     /** Sends {@code player} the item-picking menu for this monitor's screen. Server side. */
@@ -168,7 +178,8 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
                 origin.linkedPos != null ? origin.linkedPos : BlockPos.ZERO,
                 available,
                 origin.selection,
-                origin.countStyle));
+                origin.countStyle,
+                origin.look));
     }
 
     public boolean isOrigin() {
@@ -194,6 +205,10 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     public CountStyle getCountStyle() {
         return countStyle;
+    }
+
+    public ScreenLook getLook() {
+        return look;
     }
 
     public Status getStatus() {
@@ -325,9 +340,10 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         }
         store(tag, ops, "Selection", SelectedItem.LIST_CODEC, selection);
         store(tag, ops, "Numbers", Codecs.COUNT_STYLE, countStyle);
-        if (!notes.isEmpty()) {
-            store(tag, ops, "Notes", NoteCodecs.CONTENT, notes);
-        }
+        // Always written, even when empty or default: a client applies an update ON TOP of what it has and keeps any
+        // field that is absent, so a field left out when cleared would never clear on screen.
+        store(tag, ops, "Notes", NoteCodecs.CONTENT, notes);
+        store(tag, ops, "Look", Codecs.SCREEN_LOOK, look);
         tag.putString("Status", status.name());
         store(tag, ops, "Entries", StockEntry.LIST_CODEC, entries);
         tag.putInt("Column", column);
@@ -349,6 +365,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         read(tag, ops, "Selection", SelectedItem.LIST_CODEC).ifPresent(value -> selection = List.copyOf(value));
         read(tag, ops, "Numbers", Codecs.COUNT_STYLE).ifPresent(value -> countStyle = value);
         read(tag, ops, "Notes", NoteCodecs.CONTENT).ifPresent(value -> notes = value);
+        read(tag, ops, "Look", Codecs.SCREEN_LOOK).ifPresent(value -> look = value);
         if (tag.contains("Column", Tag.TAG_INT)) {
             column = tag.getInt("Column");
         }

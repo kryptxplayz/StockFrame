@@ -58,5 +58,8 @@
   "screen.stockframe.notes.checklist": "Checklist",
   "screen.stockframe.notes.add_todo": "+ Add to-do",
   "screen.stockframe.notes.clear_done": "Clear done",
-  "screen.stockframe.source": "Source"
+  "screen.stockframe.source": "Source",
+  "screen.stockframe.look.background": "Background",
+  "screen.stockframe.look.names": "Names",
+  "screen.stockframe.look.default": "Default"
 }

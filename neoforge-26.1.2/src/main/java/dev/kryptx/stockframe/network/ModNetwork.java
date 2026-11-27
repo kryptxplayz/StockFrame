@@ -23,8 +23,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class ModNetwork {
 
-    // 3: CHEMICAL appended to ResourceKind, 4: SOURCE (packets carry the ordinal). A mismatched client is refused.
-    private static final String PROTOCOL_VERSION = "4";
+    // 3: CHEMICAL appended to ResourceKind, 4: SOURCE (packets carry the ordinal), 5: screen colours in the menu packets.
+    // A mismatched client is refused.
+    private static final String PROTOCOL_VERSION = "5";
 
     private ModNetwork() {}
 
@@ -46,7 +47,7 @@ public final class ModNetwork {
                 return;
             }
             if (player.level().getBlockEntity(payload.pos()) instanceof DisplayMonitorBlockEntity monitor) {
-                monitor.configureScreen(sanitize(payload.selection()), payload.style());
+                monitor.configureScreen(sanitize(payload.selection()), payload.style(), payload.look());
             }
         });
     }

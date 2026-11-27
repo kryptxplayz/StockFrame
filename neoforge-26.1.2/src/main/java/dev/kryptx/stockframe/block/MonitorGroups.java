@@ -23,8 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * plane (left, right, up, down as the reader sees it). A connected cluster is split into rectangles by
  * {@link RectanglePacker} (unit-tested): a full rectangle always becomes one screen, odd shapes become a few. Each
  * rectangle's top-left monitor is its origin: it holds the data and draws the whole screen. A screen keeps the link,
- * item picks and number style of its origin, or of its first configured member, so merging onto a configured screen
- * keeps the setup and breaking a screen leaves every piece configured.
+ * item picks, number style, notes and colours of its origin, or of its first configured member, so merging onto a
+ * configured screen keeps the setup and breaking a screen leaves every piece configured.
  */
 public final class MonitorGroups {
 
@@ -75,6 +75,7 @@ public final class MonitorGroups {
         List<SelectedItem> picks = List.of();
         CountStyle style = CountStyle.EXACT;
         NoteContent notes = NoteContent.EMPTY;
+        ScreenLook look = ScreenLook.DEFAULT_LOOK;
         for (int dy = 0; dy < height; dy++) {
             for (int dx = 0; dx < width; dx++) {
                 if (level.getBlockEntity(frame.step(origin, dx, dy)) instanceof DisplayMonitorBlockEntity monitor) {
@@ -90,6 +91,9 @@ public final class MonitorGroups {
                     }
                     if (notes.isEmpty()) {
                         notes = monitor.getNotes();
+                    }
+                    if (look.isDefault()) {
+                        look = monitor.getLook();
                     }
                 }
             }
@@ -111,7 +115,7 @@ public final class MonitorGroups {
                     level.setBlock(pos, connected, Block.UPDATE_CLIENTS);
                 }
                 if (level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity monitor) {
-                    monitor.joinScreen(dx, dy, width, height, link, picks, style, notes);
+                    monitor.joinScreen(dx, dy, width, height, link, picks, style, notes, look);
                 }
             }
         }

@@ -1,5 +1,6 @@
 package dev.kryptx.stockframe.client;
 
+import dev.kryptx.stockframe.block.ScreenLook;
 import dev.kryptx.stockframe.network.OpenMonitorConfigPayload;
 import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
 import dev.kryptx.stockframe.storage.CountStyle;
@@ -31,12 +32,13 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 /**
  * The picking menu. Left: what can be added (what the linked storage holds now, or everything in the game: every item,
  * every fluid and energy). Right: what the screen shows, in order, with optional labels. Nothing picked = the screen
- * shows everything (energy, fluids, items; largest first). Done sends the picks to the server, which validates them.
+ * shows everything (energy, fluids, items; largest first). Bottom: the screen's background and name colours (Phase G),
+ * with a preview. Done sends it all to the server, which validates it.
  */
 public class MonitorConfigScreen extends Screen {
 
     private static final int PANEL_WIDTH = 344;
-    private static final int PANEL_HEIGHT = 224;
+    private static final int PANEL_HEIGHT = 230; // the smallest GUI is 240 tall
     private static final int ROW = 18;
     private static final int LIST_WIDTH = 160;
 
@@ -50,6 +52,13 @@ public class MonitorConfigScreen extends Screen {
     private static final int TITLE_COLOR = 0xFFFFFFFF;
 
     private enum Source { STORAGE, EVERYTHING }
+
+    /** The two swatch rows (Phase G), as {@link ColorSwatch#row()}. */
+    public static final int ROW_BACKGROUND = 0;
+    public static final int ROW_NAMES = 1;
+
+    /** A preview line: a name, its amount and the amount's kind (for its colour). */
+    private record PreviewRow(String name, String amount, ResourceKind kind) {}
 
     /** A pick being edited: mutable so the label box can change it in place. */
     private static final class Pick {
@@ -75,6 +84,7 @@ public class MonitorConfigScreen extends Screen {
     private final List<Pick> picks = new ArrayList<>();
 
     private CountStyle style;
+    private ScreenLook look;
     private Source source = Source.STORAGE;
     private String search = "";
     private List<Candidate> candidates = List.of();
@@ -95,6 +105,7 @@ public class MonitorConfigScreen extends Screen {
         this.linkedPos = data.linkedPos();
         this.available = data.available();
         this.style = data.style();
+        this.look = data.look();
         for (StockEntry entry : available) {
             storageAmounts.put(key(entry.kind(), entry.id()), entry.amount());
         }
@@ -131,7 +142,7 @@ public class MonitorConfigScreen extends Screen {
                 .bounds(leftX, top + 50, LIST_WIDTH, 16)
                 .build());
 
-        int buttonY = top + 156;
+        int buttonY = top + 130;
         int third = (LIST_WIDTH - 4) / 3;
         addRenderableWidget(Button.builder(Component.translatable("screen.stockframe.config.up"), b -> move(-1))
                 .bounds(rightX, buttonY, third, 16).build());
@@ -140,7 +151,7 @@ public class MonitorConfigScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("screen.stockframe.config.remove"), b -> removeSelected())
                 .bounds(rightX + 2 * (third + 2), buttonY, LIST_WIDTH - 2 * (third + 2), 16).build());
 
-        labelBox = new EditBox(font, rightX, top + 176, LIST_WIDTH, 16, Component.translatable("screen.stockframe.config.label"));
+        labelBox = new EditBox(font, rightX, top + 150, LIST_WIDTH, 16, Component.translatable("screen.stockframe.config.label"));
         labelBox.setHint(Component.translatable("screen.stockframe.config.label"));
         labelBox.setMaxLength(SelectedItem.MAX_LABEL_LENGTH);
         labelBox.setValue(selectedPick >= 0 ? picks.get(selectedPick).label : "");
@@ -150,6 +161,18 @@ public class MonitorConfigScreen extends Screen {
             }
         });
         addRenderableWidget(labelBox);
+
+        // Colours: Default + the 16 dyes, edge to edge, one row for the background and one for the names.
+        int swatchX = left + 8 + lookLabelWidth();
+        for (int color = ScreenLook.DEFAULT; color < ScreenLook.DYE_NAMES.size(); color++) {
+            int c = color;
+            int x = swatchX + (color + 1) * ColorSwatch.SIZE;
+            addRenderableWidget(new ColorSwatch(x, lookTop(), ROW_BACKGROUND, c,
+                    () -> LookColors.background(c), () -> look.background(), picked -> look = look.withBackground(picked)));
+            addRenderableWidget(new ColorSwatch(x, lookTop() + ColorSwatch.SIZE + 2, ROW_NAMES, c,
+                    () -> LookColors.text(c, LookColors.background(look.background())), () -> look.text(),
+                    picked -> look = look.withText(picked)));
+        }
 
         int bottomY = top + PANEL_HEIGHT - 24;
         addRenderableWidget(Button.builder(Component.translatable("screen.stockframe.config.clear"), b -> {
@@ -188,6 +211,7 @@ public class MonitorConfigScreen extends Screen {
 
         drawCandidates(graphics, mouseX, mouseY);
         drawPicks(graphics, mouseX, mouseY, rightX);
+        drawLook(graphics);
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
@@ -249,6 +273,33 @@ public class MonitorConfigScreen extends Screen {
             graphics.text(font, fit((i + 1) + ". " + name, LIST_WIDTH - 24), x + 20, y + 5, TEXT_COLOR, false);
         }
         graphics.disableScissor();
+    }
+
+    /** The colour rows' labels and a preview of the screen with the chosen colours (the swatches are widgets). */
+    private void drawLook(GuiGraphicsExtractor graphics) {
+        int y = lookTop();
+        graphics.text(font, Component.translatable("screen.stockframe.look.background"), left + 8, y + 1, TEXT_COLOR, false);
+        graphics.text(font, Component.translatable("screen.stockframe.look.names"), left + 8, y + ColorSwatch.SIZE + 3, TEXT_COLOR, false);
+        int x0 = left + 8 + lookLabelWidth() + (ScreenLook.DYE_NAMES.size() + 1) * ColorSwatch.SIZE + 6;
+        int x1 = left + PANEL_WIDTH - 8;
+        int y0 = y;
+        int y1 = y + 2 * ColorSwatch.SIZE + 2;
+        if (x1 - x0 < 40) {
+            return; // a long translation of the labels left no room
+        }
+        int background = LookColors.background(look.background());
+        graphics.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, BORDER_COLOR);
+        graphics.fill(x0, y0, x1, y1, background);
+        int nameColor = LookColors.text(look.text(), background);
+        List<PreviewRow> rows = previewRows();
+        int rowY = rows.size() == 1 ? (y0 + y1 - 8) / 2 : y0 + 2;
+        for (PreviewRow row : rows) {
+            int amountWidth = font.width(row.amount());
+            graphics.text(font, fit(row.name(), x1 - x0 - 4 - amountWidth - 4), x0 + 2, rowY, nameColor, false);
+            graphics.text(font, row.amount(), x1 - 2 - amountWidth, rowY,
+                    ScreenLook.readableOn(ResourceDisplay.amountColor(row.kind()), background), false);
+            rowY += 10;
+        }
     }
 
     private void drawWrapped(GuiGraphicsExtractor graphics, Component text, int x, int y, int width) {
@@ -357,7 +408,7 @@ public class MonitorConfigScreen extends Screen {
         for (Pick pick : picks) {
             selection.add(new SelectedItem(pick.kind, pick.id, pick.label.strip()));
         }
-        ClientPacketDistributor.sendToServer(new SaveMonitorConfigPayload(pos, selection, style));
+        ClientPacketDistributor.sendToServer(new SaveMonitorConfigPayload(pos, selection, style, look));
         onClose();
     }
 
@@ -462,7 +513,7 @@ public class MonitorConfigScreen extends Screen {
     }
 
     private int leftListBottom() {
-        return top + PANEL_HEIGHT - 30;
+        return lookTop() - 6;
     }
 
     private int rightListTop() {
@@ -470,7 +521,38 @@ public class MonitorConfigScreen extends Screen {
     }
 
     private int rightListBottom() {
-        return top + 152;
+        return top + 126;
+    }
+
+    /** Top of the two swatch rows (background, then names), above the bottom buttons. */
+    private int lookTop() {
+        return top + 174;
+    }
+
+    private int lookLabelWidth() {
+        return Math.max(font.width(Component.translatable("screen.stockframe.look.background")),
+                font.width(Component.translatable("screen.stockframe.look.names"))) + 6;
+    }
+
+    /** Up to two lines as the screen will show them: the first picks, else what the storage holds, else a sample. */
+    private List<PreviewRow> previewRows() {
+        List<PreviewRow> rows = new ArrayList<>();
+        for (Pick pick : picks.subList(0, Math.min(2, picks.size()))) {
+            Long amount = storageAmounts.get(key(pick.kind, pick.id));
+            String name = pick.label.isBlank() ? ResourceDisplay.name(pick.kind, pick.id) : pick.label.strip();
+            rows.add(new PreviewRow(name, pick.kind.formatAmount(style, amount == null ? 0 : amount, 0), pick.kind));
+        }
+        if (picks.isEmpty()) {
+            for (StockEntry entry : available.subList(0, Math.min(2, available.size()))) {
+                rows.add(new PreviewRow(ResourceDisplay.name(entry.kind(), entry.id()),
+                        entry.kind().formatAmount(style, entry.amount(), 0), entry.kind()));
+            }
+        }
+        if (rows.isEmpty()) {
+            rows.add(new PreviewRow(ResourceDisplay.name(ResourceKind.ITEM, BuiltInRegistries.ITEM.getKey(Items.IRON_INGOT)),
+                    style.format(1234), ResourceKind.ITEM));
+        }
+        return rows;
     }
 
     private static int rowsIn(int y0, int y1) {

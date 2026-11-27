@@ -1,0 +1,175 @@
+package dev.kryptx.stockframe.devtools;
+
+import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
+import dev.kryptx.stockframe.block.ScreenLook;
+import dev.kryptx.stockframe.client.ColorSwatch;
+import dev.kryptx.stockframe.client.MonitorConfigScreen;
+import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
+import dev.kryptx.stockframe.notes.NoteContent;
+import dev.kryptx.stockframe.notes.NoteText;
+import dev.kryptx.stockframe.storage.CountStyle;
+import dev.kryptx.stockframe.storage.ResourceKind;
+import dev.kryptx.stockframe.storage.SelectedItem;
+import dev.kryptx.stockframe.storage.StorageReader;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+
+/**
+ * DEV ONLY. Scene {@code g1} (Phase G1: screen colours), identical in every version folder.
+ *
+ * <p>Four storage screens on the dev storage (items, fluids, energy) in different colours, day and night: black with
+ * yellow names, white with default names (must turn dark; amounts darkened to stay readable), light blue with white
+ * names, red with default names. The red one is then extended (the merged screen must stay red) and broken in two
+ * (both pieces must stay red). The light blue one is reset to Default through the REAL Save packet (it must turn navy
+ * again: a cleared value must reach clients), and a note screen is emptied (must show "empty", same reason). A far shot
+ * checks the coloured sheet does not flicker against the face. Last, the menu: opened through the server, two swatches
+ * clicked with real clicks, Done pressed, and the screen must show the new colours.
+ */
+final class DevLookScene {
+
+    private DevLookScene() {}
+
+    static void plan(DevShots shots, BlockPos player) {
+        int x = player.getX() - 8;
+        int y = player.getY() + 40;
+        int z = player.getZ();
+        BlockPos storage = new BlockPos(x - 2, y, z - 2);
+        String monitor = "stockframe:display_monitor[facing=south]" + DevShots.link(storage);
+        BlockPos a = new BlockPos(x, y + 2, z);           // 4x3
+        BlockPos b = new BlockPos(x + 5, y + 2, z);       // 4x2
+        BlockPos c = new BlockPos(x + 10, y + 2, z);      // 4x2
+        BlockPos d = new BlockPos(x + 15, y + 2, z);      // 2x2, later 3x2, then split
+        BlockPos note = new BlockPos(x + 5, y + 4, z);    // 4x1 note screen above B
+
+        shots.cmd("time set noon");
+        shots.cmd("weather clear");
+        shots.cmd("fill " + (x + 6) + " " + (y - 1) + " " + (z + 8) + " " + (x + 10) + " " + (y - 1) + " " + (z + 10) + " minecraft:glass");
+        shots.cmd("setblock " + DevShots.at(storage) + " stockframe:dev_storage");
+        shots.cmd("fill " + x + " " + y + " " + z + " " + (x + 3) + " " + (y + 2) + " " + z + " " + monitor);
+        shots.cmd("fill " + (x + 5) + " " + (y + 1) + " " + z + " " + (x + 8) + " " + (y + 2) + " " + z + " " + monitor);
+        shots.cmd("fill " + (x + 10) + " " + (y + 1) + " " + z + " " + (x + 13) + " " + (y + 2) + " " + z + " " + monitor);
+        shots.cmd("fill " + (x + 15) + " " + (y + 1) + " " + z + " " + (x + 16) + " " + (y + 2) + " " + z + " " + monitor);
+        shots.cmd("fill " + (x + 5) + " " + (y + 4) + " " + z + " " + (x + 8) + " " + (y + 4) + " " + z
+                + " stockframe:note_screen[facing=south]");
+        shots.pause(10);
+        List<SelectedItem> picks = List.of(
+                new SelectedItem(ResourceKind.ENERGY, StorageReader.ENERGY_ID, "Power"),
+                new SelectedItem(ResourceKind.FLUID, DevShots.id("lava"), ""),
+                new SelectedItem(ResourceKind.ITEM, DevShots.id("iron_ingot"), "Iron"));
+        look(shots, a, List.of(), CountStyle.GROUPED, new ScreenLook(15, 4));   // black, yellow names, auto mode
+        look(shots, b, picks, CountStyle.GROUPED, new ScreenLook(0, ScreenLook.DEFAULT));  // white, default names
+        look(shots, c, picks, CountStyle.SHORT, new ScreenLook(3, 0));          // light blue, white names
+        look(shots, d, picks, CountStyle.SHORT, new ScreenLook(14, ScreenLook.DEFAULT));   // red, default names
+        shots.onServer(level -> {
+            if (level.getBlockEntity(note) instanceof DisplayMonitorBlockEntity screen) {
+                screen.configureNotes(NoteText.parse("# To clear\nthis note is emptied below", false, false));
+            }
+        });
+
+        shots.cmd("tp @s " + (x + 8) + ".5 " + y + " " + (z + 9) + ".5 180 0");
+        shots.pause(60);
+        shots.shot("g1-1-colours");
+        shots.cmd("time set midnight");
+        shots.pause(40);
+        shots.shot("g1-2-night");
+        shots.cmd("time set noon");
+
+        // Merge: a third column on the red screen (blocks placed by command start with default colours).
+        shots.cmd("fill " + (x + 17) + " " + (y + 1) + " " + z + " " + (x + 17) + " " + (y + 2) + " " + z + " " + monitor);
+        shots.pause(10);
+        logLook(shots, "red screen extended to 3x2", d);
+        // Split: remove the top-left block. What remains must keep red in every piece.
+        shots.cmd("setblock " + DevShots.at(d) + " minecraft:air");
+        shots.pause(10);
+        logLook(shots, "red screen after split, piece at bottom-left", d.below());
+        logLook(shots, "red screen after split, piece at top-middle", d.east());
+        // Reset C to Default through the real Save packet; empty the note screen.
+        shots.sendToServer(new SaveMonitorConfigPayload(c, picks, CountStyle.SHORT, ScreenLook.DEFAULT_LOOK));
+        shots.onServer(level -> {
+            if (level.getBlockEntity(note) instanceof DisplayMonitorBlockEntity screen) {
+                screen.configureNotes(NoteContent.EMPTY);
+            }
+        });
+        shots.pause(30);
+        logLook(shots, "light blue screen reset to default", c);
+        shots.action(() -> {
+            if (Minecraft.getInstance().level.getBlockEntity(note) instanceof DisplayMonitorBlockEntity screen) {
+                DevShots.LOG.info("[devshot] emptied note screen on the client: isEmpty={}", screen.getNotes().isEmpty());
+            }
+        });
+        shots.shot("g1-3-merge-split-reset");
+
+        // 32 blocks: far enough for depth precision to matter, near enough that flicker would show as stripes.
+        shots.cmd("tp @s " + (x + 8) + ".5 " + y + " " + (z + 32) + ".5 180 0");
+        shots.pause(40);
+        shots.shot("g1-4-far");
+        // Within reach of screen A: the server ignores a Save from a player out of reach (8.5 blocks).
+        shots.cmd("tp @s " + (x + 2) + ".0 " + y + " " + (z + 5) + ".5 180 0");
+        shots.pause(20);
+
+        // The menu: shows black + yellow picked; click light blue background + Default names; Done.
+        shots.openMenu(a);
+        shots.pause(20);
+        shots.shot("g1-5-menu");
+        clickSwatch(shots, MonitorConfigScreen.ROW_BACKGROUND, 3);
+        clickSwatch(shots, MonitorConfigScreen.ROW_NAMES, ScreenLook.DEFAULT);
+        shots.pause(5);
+        shots.shot("g1-6-menu-picked");
+        shots.click("gui.done");
+        shots.pause(30);
+        logLook(shots, "screen A after the menu", a);
+        shots.shot("g1-7-saved");
+
+        shots.cmd("fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 18) + " " + (y + 5) + " " + (z + 11) + " minecraft:air");
+        shots.cmd("kill @e[type=item,x=" + x + ",y=" + y + ",z=" + z + ",distance=..30]");
+        shots.cmd("tp @s " + player.getX() + ".5 " + player.getY() + " " + player.getZ() + ".5");
+        shots.finish(player);
+    }
+
+    private static void look(DevShots shots, BlockPos origin, List<SelectedItem> picks, CountStyle style, ScreenLook look) {
+        shots.onServer(level -> {
+            if (level.getBlockEntity(origin) instanceof DisplayMonitorBlockEntity screen) {
+                screen.configureScreen(picks, style, look);
+            }
+        });
+    }
+
+    /** Logs what the CLIENT's copy of the screen at {@code pos} holds (so it checks the sync, not just the server). */
+    private static void logLook(DevShots shots, String what, BlockPos pos) {
+        shots.action(() -> {
+            if (Minecraft.getInstance().level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity monitor) {
+                DisplayMonitorBlockEntity origin = monitor.originMonitor();
+                ScreenLook look = origin.getLook();
+                DevShots.LOG.info("[devshot] {}: screen {}x{} at {}, background={}, text={}", what, origin.getScreenWidth(),
+                        origin.getScreenHeight(), origin.getBlockPos(), ScreenLook.name(look.background()), ScreenLook.name(look.text()));
+            } else {
+                DevShots.LOG.warn("[devshot] {}: no monitor at {}", what, pos);
+            }
+        });
+    }
+
+    /** A real click on the menu's swatch for {@code color} in swatch row {@code row}. */
+    private static void clickSwatch(DevShots shots, int row, int color) {
+        shots.action(() -> {
+            Screen screen = Minecraft.getInstance().screen;
+            if (screen == null) {
+                DevShots.LOG.warn("[devshot] no screen open to click a swatch");
+                return;
+            }
+            for (GuiEventListener child : screen.children()) {
+                if (child instanceof ColorSwatch swatch && swatch.row() == row && swatch.color() == color) {
+                    double cx = swatch.getX() + swatch.getWidth() / 2.0;
+                    double cy = swatch.getY() + swatch.getHeight() / 2.0;
+                    boolean handled = DevShots.clickAt(screen, cx, cy);
+                    DevShots.LOG.info("[devshot] clicked swatch row {} colour {} at ({}, {}): handled={}", row,
+                            ScreenLook.name(color), cx, cy, handled);
+                    return;
+                }
+            }
+            DevShots.LOG.warn("[devshot] no swatch row {} colour {}", row, color);
+        });
+    }
+}

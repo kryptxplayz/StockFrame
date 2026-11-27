@@ -3,6 +3,7 @@ package dev.kryptx.stockframe.devtools;
 import com.mojang.logging.LogUtils;
 import dev.kryptx.stockframe.StockFrame;
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
+import dev.kryptx.stockframe.block.ScreenLook;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.BlockHitResult;
 import dev.kryptx.stockframe.notes.NoteText;
@@ -59,6 +60,8 @@ import org.slf4j.Logger;
 public final class DevShots {
 
     static final Logger LOG = LogUtils.getLogger();
+    private static final java.util.function.Consumer<net.minecraft.network.protocol.common.custom.CustomPacketPayload> SEND =
+            ClientPacketDistributor::sendToServer;
 
     private sealed interface Step permits Command, Action, Wait, Shot, Quit {}
 
@@ -151,6 +154,7 @@ public final class DevShots {
             case "a" -> planPhaseA(player);
             case "d" -> planPhaseD(player);
             case "e" -> planPhaseE(player);
+            case "g1" -> DevLookScene.plan(this, player);
             case "b" -> {
                 if (ModList.get().isLoaded("ae2")) {
                     DevAe2Scene.plan(this, player); // the only reference; DevAe2Scene holds every AE2 type
@@ -567,7 +571,7 @@ public final class DevShots {
                 new SelectedItem(id("iron_ingot"), "Iron (for plates)"),
                 new SelectedItem(id("netherite_ingot"), ""),
                 new SelectedItem(id("redstone"), ""),
-                new SelectedItem(id("coal"), "")), CountStyle.EXACT))));
+                new SelectedItem(id("coal"), "")), CountStyle.EXACT, ScreenLook.DEFAULT_LOOK))));
         steps.add(new Wait(40));
         steps.add(new Shot("m3-2-picked"));
 
@@ -599,7 +603,7 @@ public final class DevShots {
         steps.add(new Action(() -> Minecraft.getInstance().setScreen(null)));
 
         // Clear all picks: the screen must fall back to "everything, largest first".
-        steps.add(new Action(() -> ClientPacketDistributor.sendToServer(new SaveMonitorConfigPayload(origin, List.of(), CountStyle.EXACT))));
+        steps.add(new Action(() -> ClientPacketDistributor.sendToServer(new SaveMonitorConfigPayload(origin, List.of(), CountStyle.EXACT, ScreenLook.DEFAULT_LOOK))));
         steps.add(new Wait(40));
         steps.add(new Shot("m3-5-cleared"));
 
@@ -681,6 +685,47 @@ public final class DevShots {
         steps.add(new Wait(40));
         steps.add(new Quit());
         LOG.info("[devshot] planned {} steps around {}", steps.size(), player);
+    }
+
+    /** Opens the item-picking menu of the screen whose top-left block is {@code origin}, via the real server path. */
+    void openMenu(BlockPos origin) {
+        steps.add(new Action(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            MinecraftServer server = mc.getSingleplayerServer();
+            ServerPlayer serverPlayer = server.getPlayerList().getPlayer(mc.player.getUUID());
+            server.execute(() -> {
+                if (serverPlayer.level().getBlockEntity(origin) instanceof DisplayMonitorBlockEntity screen) {
+                    screen.openConfig(serverPlayer);
+                }
+            });
+        }));
+    }
+
+    /** A real click on the open screen's widget labelled {@code key}, in step order. */
+    void click(String key) {
+        steps.add(new Action(() -> clickWidget(key)));
+    }
+
+    void closeScreen() {
+        steps.add(new Action(() -> Minecraft.getInstance().setScreen(null)));
+    }
+
+    /** Arbitrary client-thread code, in step order. */
+    void action(Runnable run) {
+        steps.add(new Action(run));
+    }
+
+    /** Sends a packet to the server exactly as the mod's own client code does, in step order. */
+    void sendToServer(net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
+        steps.add(new Action(() -> SEND.accept(payload)));
+    }
+
+    /** A real left click at ({@code x}, {@code y}) on {@code screen}, through its own click handling. */
+    static boolean clickAt(Screen screen, double x, double y) {
+        MouseButtonEvent event = new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0));
+        boolean handled = screen.mouseClicked(event, false);
+        screen.mouseReleased(event);
+        return handled;
     }
 
     void pause(int ticks) {

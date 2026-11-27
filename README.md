@@ -9,6 +9,8 @@ rows with amounts. Built for Potter's FTB Evolution 2 base; planned for public r
   Monitors placed side by side merge into one big screen (up to 16x16); the text sizes itself to fit.
 - **Pick what shows:** an empty-hand click opens a menu to choose rows, order them, label them and set the number
   style. Nothing picked = everything, largest first. Picks show even at 0, so you can plan before you produce.
+- **Colours:** each screen picks a background and a name colour from the 16 dye colours (or Default), with a live
+  preview in the menu. Amounts keep their own colours and are shaded darker on light backgrounds so they stay readable.
 - **Flat Monitors** (2-pixel panels) for walls, floors and ceilings.
 - **Note Screens** for signs and to-do lists: a title, colours, and a Checklist switch so players just type one item
   per line; click an item in the world to tick it.

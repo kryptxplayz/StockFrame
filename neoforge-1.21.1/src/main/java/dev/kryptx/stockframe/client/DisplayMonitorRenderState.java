@@ -21,6 +21,11 @@ public class DisplayMonitorRenderState {
     public int screenHeight = 1;
     public DisplayMonitorBlockEntity.Status status = DisplayMonitorBlockEntity.Status.NOT_LINKED;
     public CountStyle style = CountStyle.EXACT;
+    /** Phase G colours: the face colour (drawn only when chosen), names, and status messages. */
+    public boolean customBackground;
+    public int background = LookColors.DEFAULT_FACE;
+    public int nameColor = LookColors.LIGHT_TEXT;
+    public int messageColor = 0xFFFFB347;
     public List<Row> rows = List.of();
     /** Note screens only (origin): the content to draw; null for storage screens. */
     public NoteContent notes;

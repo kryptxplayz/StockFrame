@@ -3,6 +3,7 @@ package dev.kryptx.stockframe.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
 import dev.kryptx.stockframe.block.ScreenFrame;
+import dev.kryptx.stockframe.block.ScreenLook;
 import dev.kryptx.stockframe.notes.NoteColors;
 import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.storage.StockEntry;
@@ -14,6 +15,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
@@ -42,6 +44,11 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
     private static final float BEZEL = ScreenGeometry.BEZEL;
     /** Pushes the text just off the face so it never z-fights with the block texture. */
     private static final float FACE_OFFSET = 0.0025F;
+    /**
+     * A chosen background is a coloured sheet this far in front of the face (0.16 of a pixel: invisible, but enough
+     * depth for it never to flicker against the face texture at a distance); the text moves forward by the same amount.
+     */
+    private static final float BACKGROUND_OFFSET = 0.01F;
     /** Smallest text: 8 rows on a single block (the milestone 1 size). Largest: rows about half a block tall. */
     private static final float MIN_SCALE = (14F / 16F) / (8 * ROW_HEIGHT);
     private static final float MAX_SCALE = 0.045F;
@@ -52,7 +59,6 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
     /** Space between columns, in blocks. */
     private static final float COLUMN_GAP = 0.25F;
 
-    private static final int NAME_COLOR = 0xFFD8DEE9;
     private static final int STATUS_COLOR = 0xFFFFB347;
 
     private final Font font;
@@ -82,6 +88,13 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         state.status = monitor.getStatus();
         state.style = monitor.getCountStyle();
         state.notes = state.origin && monitor.isNoteScreen() ? monitor.getNotes() : null;
+        // Colours: names in the chosen colour; amounts and messages keep their own colour unless it would not read on
+        // the background (then a darker or lighter shade of it).
+        ScreenLook look = monitor.getLook();
+        state.customBackground = look.background() != ScreenLook.DEFAULT;
+        state.background = LookColors.background(look.background());
+        state.nameColor = LookColors.text(look.text(), state.background);
+        state.messageColor = ScreenLook.readableOn(STATUS_COLOR, state.background);
         if (!state.origin) {
             state.rows = List.of();
             return;
@@ -108,7 +121,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             rows.add(new DisplayMonitorRenderState.Row(
                     names.get(i),
                     entry.kind().formatAmount(state.style, entry.amount(), entry.capacity()),
-                    ResourceDisplay.amountColor(entry.kind())));
+                    ScreenLook.readableOn(ResourceDisplay.amountColor(entry.kind()), state.background)));
         }
         state.rows = rows;
     }
@@ -138,13 +151,17 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.mulPose(orientation(state.frame));
         poseStack.translate(-0.5F + BEZEL, 0.5F - BEZEL, state.faceOffset + FACE_OFFSET);
+        if (state.customBackground) {
+            drawBackground(collector, poseStack, state.background, areaWidth, areaHeight);
+            poseStack.translate(0F, 0F, BACKGROUND_OFFSET); // the text stays just in front of the coloured sheet
+        }
 
         if (state.notes != null) {
-            drawNotes(collector, poseStack, state.notes, areaWidth, areaHeight);
+            drawNotes(collector, poseStack, state.notes, state.messageColor, areaWidth, areaHeight);
         } else if (state.status != DisplayMonitorBlockEntity.Status.OK) {
-            drawMessage(collector, poseStack, Component.translatable(state.status.translationKey()), areaWidth, areaHeight);
+            drawMessage(collector, poseStack, Component.translatable(state.status.translationKey()), state.messageColor, areaWidth, areaHeight);
         } else if (state.rows.isEmpty()) {
-            drawMessage(collector, poseStack, Component.translatable("screen.stockframe.empty"), areaWidth, areaHeight);
+            drawMessage(collector, poseStack, Component.translatable("screen.stockframe.empty"), state.messageColor, areaWidth, areaHeight);
         } else {
             drawRows(collector, poseStack, state, areaWidth, areaHeight);
         }
@@ -200,30 +217,29 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             if (column >= columns) {
                 break;
             }
-            drawRow(collector, poseStack, state.rows.get(i), column * columnStepUnits, line * ROW_HEIGHT + 1, columnWidthUnits);
+            drawRow(collector, poseStack, state.rows.get(i), column * columnStepUnits, line * ROW_HEIGHT + 1, columnWidthUnits, state.nameColor);
         }
         poseStack.popPose();
     }
 
     private void drawRow(
-            SubmitNodeCollector collector, PoseStack poseStack, DisplayMonitorRenderState.Row row, float x, float y, float width) {
+            SubmitNodeCollector collector, PoseStack poseStack, DisplayMonitorRenderState.Row row, float x, float y, float width, int nameColor) {
         int amountWidth = font.width(row.count());
         float amountX = x + width - PADDING - amountWidth;
         // +0.01: when the scale was chosen so the widest row fits EXACTLY, float rounding gives e.g. 114.999 and the
         // (int) cast would shave a unit off, cutting the last letters of a name that fits (found on a note sign).
         String name = fit(row.name(), (int) (amountX - x - PADDING - NAME_GAP + 0.01F));
-        text(collector, poseStack, x + PADDING, y, FormattedCharSequence.forward(name, Style.EMPTY), NAME_COLOR);
+        text(collector, poseStack, x + PADDING, y, FormattedCharSequence.forward(name, Style.EMPTY), nameColor);
         text(collector, poseStack, amountX, y, FormattedCharSequence.forward(row.count(), Style.EMPTY), row.countColor());
     }
 
-    /** A status line, centred, as large as the screen allows within the text size limits. */
     /**
      * A note screen: centred underlined title, then text and to-do lines (☐ / ☑; ticked ones dimmed and struck through),
      * left-aligned or centred (sign style). Layout from {@link NoteLayout}, the same one the click handler uses.
      */
-    private void drawNotes(SubmitNodeCollector collector, PoseStack poseStack, NoteContent notes, float areaWidth, float areaHeight) {
+    private void drawNotes(SubmitNodeCollector collector, PoseStack poseStack, NoteContent notes, int messageColor, float areaWidth, float areaHeight) {
         if (notes.isEmpty()) {
-            drawMessage(collector, poseStack, Component.translatable("screen.stockframe.notes.empty"), areaWidth, areaHeight);
+            drawMessage(collector, poseStack, Component.translatable("screen.stockframe.notes.empty"), messageColor, areaWidth, areaHeight);
             return;
         }
         NoteLayout layout = NoteLayout.compute(notes, areaWidth, areaHeight, font);
@@ -257,7 +273,23 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         poseStack.popPose();
     }
 
-    private void drawMessage(SubmitNodeCollector collector, PoseStack poseStack, Component message, float areaWidth, float areaHeight) {
+    /**
+     * The chosen background: one full-bright quad over the whole face inside the bezel, behind the text. Drawn from
+     * the text's top-left corner, so it sits {@link #BACKGROUND_OFFSET} in front of the face.
+     */
+    private static void drawBackground(SubmitNodeCollector collector, PoseStack poseStack, int color, float width, float height) {
+        float z = BACKGROUND_OFFSET - FACE_OFFSET;
+        collector.submitCustomGeometry(poseStack, RenderTypes.textBackground(), (pose, buffer) -> {
+            // Counter-clockwise as seen from the front: top-left, bottom-left, bottom-right, top-right.
+            buffer.addVertex(pose, 0F, 0F, z).setColor(color).setLight(FULL_BRIGHT);
+            buffer.addVertex(pose, 0F, -height, z).setColor(color).setLight(FULL_BRIGHT);
+            buffer.addVertex(pose, width, -height, z).setColor(color).setLight(FULL_BRIGHT);
+            buffer.addVertex(pose, width, 0F, z).setColor(color).setLight(FULL_BRIGHT);
+        });
+    }
+
+    /** A status line, centred, as large as the screen allows within the text size limits. */
+    private void drawMessage(SubmitNodeCollector collector, PoseStack poseStack, Component message, int color, float areaWidth, float areaHeight) {
         FormattedCharSequence line = message.getVisualOrderText();
         int width = Math.max(1, font.width(line) + 2 * PADDING);
         float scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.min(areaWidth / width, areaHeight / ROW_HEIGHT)));
@@ -265,7 +297,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         poseStack.scale(scale, -scale, scale);
         float x = (areaWidth / scale - font.width(line)) / 2F;
         float y = (areaHeight / scale - font.lineHeight) / 2F;
-        text(collector, poseStack, x, y, line, STATUS_COLOR);
+        text(collector, poseStack, x, y, line, color);
         poseStack.popPose();
     }
 

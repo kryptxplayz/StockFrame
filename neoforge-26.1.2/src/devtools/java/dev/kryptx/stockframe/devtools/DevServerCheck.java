@@ -5,6 +5,8 @@ import dev.kryptx.stockframe.ModRegistry;
 import dev.kryptx.stockframe.StockFrame;
 import dev.kryptx.stockframe.block.DisplayMonitorBlock;
 import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
+import dev.kryptx.stockframe.block.ScreenLook;
+import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.notes.NoteText;
 import dev.kryptx.stockframe.storage.StockEntry;
 import dev.kryptx.stockframe.storage.StorageReader;
@@ -31,7 +33,7 @@ import org.slf4j.Logger;
  * server in {@code run-server/}. A client-only class reached from common code would crash it at startup, which no
  * client run can show. Once started it builds a chest holding 40 iron ingots, a 2-block Display Monitor linked to it and
  * a Note Screen, lets the server tick, then checks on the server side that the monitors merged into one screen, that
- * the screen reads the chest (status OK, 40 iron) and that the note was stored. Logs "[servercheck] PASS" or
+ * the screen reads the chest (status OK, 40 iron), that both blocks keep the screen's colours and that the note was stored. Logs "[servercheck] PASS" or
  * "[servercheck] FAIL: ...", clears the blocks and stops the server. Inert unless {@code -Dstockframe.servercheck}.
  */
 @Mod(value = StockFrame.MODID, dist = Dist.DEDICATED_SERVER)
@@ -45,6 +47,8 @@ public final class DevServerCheck {
     private static final BlockPos NOTE = new BlockPos(2, 120, 6);
     /** Two refreshes at the default refresh rate (20 ticks), plus margin. */
     private static final int CHECK_AFTER_TICKS = 70;
+    /** Black background, yellow names. */
+    private static final ScreenLook LOOK = new ScreenLook(15, 4);
 
     private int ticksSinceBuild = -1;
 
@@ -69,6 +73,7 @@ public final class DevServerCheck {
         level.setBlockAndUpdate(RIGHT, monitor); // touching, same facing: must join into one 2x1 screen
         if (level.getBlockEntity(LEFT) instanceof DisplayMonitorBlockEntity screen) {
             screen.linkScreen(CHEST);
+            screen.configureScreen(List.of(), CountStyle.EXACT, LOOK); // Phase G colours: must reach every block
         }
         level.setBlockAndUpdate(NOTE, ModRegistry.NOTE_SCREEN.get().defaultBlockState().setValue(DisplayMonitorBlock.FACING, Direction.SOUTH));
         if (level.getBlockEntity(NOTE) instanceof DisplayMonitorBlockEntity note) {
@@ -101,6 +106,11 @@ public final class DevServerCheck {
             if (iron != 40) {
                 failures.add("screen reads " + iron + " iron ingots, expected 40 (rows " + origin.getEntries() + ")");
             }
+            for (BlockPos pos : List.of(LEFT, RIGHT)) {
+                if (level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity member && !LOOK.equals(member.getLook())) {
+                    failures.add("colours at " + pos + " are " + member.getLook() + ", expected " + LOOK);
+                }
+            }
         } else {
             failures.add("no monitor block entity at " + LEFT);
         }
@@ -108,7 +118,7 @@ public final class DevServerCheck {
             failures.add("note screen content not stored");
         }
         if (failures.isEmpty()) {
-            LOG.info("[servercheck] PASS: the screen merged, linked and reads 40 iron on a dedicated server; the note is stored");
+            LOG.info("[servercheck] PASS: the screen merged, linked and reads 40 iron on a dedicated server, both blocks keep the colours; the note is stored");
         } else {
             LOG.error("[servercheck] FAIL: {}", String.join("; ", failures));
         }

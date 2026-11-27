@@ -1,6 +1,8 @@
 package dev.kryptx.stockframe.network;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.kryptx.stockframe.block.ScreenLook;
 import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.storage.ResourceKind;
 import io.netty.buffer.ByteBuf;
@@ -21,6 +23,21 @@ public final class Codecs {
 
     public static final StreamCodec<ByteBuf, ResourceKind> RESOURCE_KIND_STREAM =
             ByteBufCodecs.VAR_INT.map(i -> ResourceKind.values()[Math.floorMod(i, ResourceKind.values().length)], ResourceKind::ordinal);
+
+    /** A dye colour saved by its name ("light_blue"); "default" and unknown names read as default. */
+    public static final Codec<Integer> DYE = Codec.STRING.xmap(ScreenLook::parse, ScreenLook::name);
+
+    /** A screen's colours, e.g. {background: "black", text: "yellow"}; a missing colour reads as default. */
+    public static final Codec<ScreenLook> SCREEN_LOOK = RecordCodecBuilder.create(instance -> instance.group(
+                    DYE.optionalFieldOf("background", ScreenLook.DEFAULT).forGetter(ScreenLook::background),
+                    DYE.optionalFieldOf("text", ScreenLook.DEFAULT).forGetter(ScreenLook::text))
+            .apply(instance, ScreenLook::new));
+
+    /** Out-of-range ids from a client become default in the record's constructor. */
+    public static final StreamCodec<ByteBuf, ScreenLook> SCREEN_LOOK_STREAM = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, ScreenLook::background,
+            ByteBufCodecs.VAR_INT, ScreenLook::text,
+            ScreenLook::new);
 
     private Codecs() {}
 }

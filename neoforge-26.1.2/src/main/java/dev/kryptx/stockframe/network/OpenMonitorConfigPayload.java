@@ -1,6 +1,7 @@
 package dev.kryptx.stockframe.network;
 
 import dev.kryptx.stockframe.StockFrame;
+import dev.kryptx.stockframe.block.ScreenLook;
 import dev.kryptx.stockframe.storage.CountStyle;
 import dev.kryptx.stockframe.storage.SelectedItem;
 import dev.kryptx.stockframe.storage.StockEntry;
@@ -14,7 +15,7 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: open the item-picking menu for the screen at {@code pos}. Carries what the linked storage holds
- * right now ({@code available}), the screen's current picks and its number style.
+ * right now ({@code available}), the screen's current picks, its number style and its colours.
  */
 public record OpenMonitorConfigPayload(
         BlockPos pos,
@@ -22,7 +23,8 @@ public record OpenMonitorConfigPayload(
         BlockPos linkedPos,
         List<StockEntry> available,
         List<SelectedItem> selection,
-        CountStyle style)
+        CountStyle style,
+        ScreenLook look)
         implements CustomPacketPayload {
 
     /** Most storage rows sent to the menu. A big drawer wall rarely holds more distinct items than this. */
@@ -31,14 +33,28 @@ public record OpenMonitorConfigPayload(
     public static final Type<OpenMonitorConfigPayload> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath(StockFrame.MODID, "open_monitor_config"));
 
-    public static final StreamCodec<ByteBuf, OpenMonitorConfigPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, OpenMonitorConfigPayload::pos,
-            ByteBufCodecs.BOOL, OpenMonitorConfigPayload::linked,
-            BlockPos.STREAM_CODEC, OpenMonitorConfigPayload::linkedPos,
-            StockEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_AVAILABLE)), OpenMonitorConfigPayload::available,
-            SelectedItem.LIST_STREAM_CODEC, OpenMonitorConfigPayload::selection,
-            Codecs.COUNT_STYLE_STREAM, OpenMonitorConfigPayload::style,
-            OpenMonitorConfigPayload::new);
+    private static final StreamCodec<ByteBuf, List<StockEntry>> AVAILABLE_STREAM =
+            StockEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_AVAILABLE));
+
+    // Written out by hand: seven fields, and 1.21.1's StreamCodec.composite stops at six.
+    public static final StreamCodec<ByteBuf, OpenMonitorConfigPayload> STREAM_CODEC = StreamCodec.of(
+            (buf, payload) -> {
+                BlockPos.STREAM_CODEC.encode(buf, payload.pos());
+                ByteBufCodecs.BOOL.encode(buf, payload.linked());
+                BlockPos.STREAM_CODEC.encode(buf, payload.linkedPos());
+                AVAILABLE_STREAM.encode(buf, payload.available());
+                SelectedItem.LIST_STREAM_CODEC.encode(buf, payload.selection());
+                Codecs.COUNT_STYLE_STREAM.encode(buf, payload.style());
+                Codecs.SCREEN_LOOK_STREAM.encode(buf, payload.look());
+            },
+            buf -> new OpenMonitorConfigPayload(
+                    BlockPos.STREAM_CODEC.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
+                    BlockPos.STREAM_CODEC.decode(buf),
+                    AVAILABLE_STREAM.decode(buf),
+                    SelectedItem.LIST_STREAM_CODEC.decode(buf),
+                    Codecs.COUNT_STYLE_STREAM.decode(buf),
+                    Codecs.SCREEN_LOOK_STREAM.decode(buf)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
