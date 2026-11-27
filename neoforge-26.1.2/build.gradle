@@ -124,6 +124,14 @@ dependencies {
         runtimeOnly nautecJars
         devtoolsRuntimeOnly nautecJars
     }
+
+    // -Pemojiful adds Emojiful (in FTB Evolution 2; it mixes into Minecraft's Font) to a dev run, OPT-IN: scene j1 checks
+    // note signs measure and draw the same width with it (Kryptx 2026-11-27: on his client a bold Default sign overflowed
+    // its board and a Uniform one sat small and left of centre).
+    if (providers.gradleProperty('emojiful').isPresent()) {
+        runtimeOnly files('libs-dev/Emojiful-Neoforge-26.1.2-5.3.2.jar')
+        devtoolsRuntimeOnly files('libs-dev/Emojiful-Neoforge-26.1.2-5.3.2.jar')
+    }
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

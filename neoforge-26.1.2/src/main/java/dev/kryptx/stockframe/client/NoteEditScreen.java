@@ -303,7 +303,7 @@ public class NoteEditScreen extends Screen {
             }
             Component box = NoteLayout.prefixOf(line, lineStyle);
             lines.add(new PreviewLine(box.copy().append(NoteLayout.styled(
-                    fit(line.text(), lineStyle, maxWidth - font.width(box)), lineStyle)), color));
+                    fit(line.text(), lineStyle, maxWidth - NoteLayout.drawnWidth(font, box)), lineStyle)), color));
         }
         if (lines.isEmpty()) {
             String sample = Component.translatable("screen.stockframe.look.sample").getString();
@@ -314,11 +314,11 @@ public class NoteEditScreen extends Screen {
 
     /** Shortens {@code value} to {@code maxWidth} measured in its style (bold and other fonts are wider). */
     private String fit(String value, Style valueStyle, int maxWidth) {
-        if (font.width(NoteLayout.styled(value, valueStyle)) <= maxWidth) {
+        if (NoteLayout.drawnWidth(font, NoteLayout.styled(value, valueStyle)) <= maxWidth) {
             return value;
         }
-        int dots = font.width(NoteLayout.styled("..", valueStyle));
-        return font.substrByWidth(NoteLayout.styled(value, valueStyle), Math.max(0, maxWidth - dots)).getString().stripTrailing() + "..";
+        int dots = NoteLayout.drawnWidth(font, NoteLayout.styled("..", valueStyle));
+        return NoteLayout.headByDrawnWidth(font, value, valueStyle, Math.max(0, maxWidth - dots)).stripTrailing() + "..";
     }
 
     @Override

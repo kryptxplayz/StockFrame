@@ -46,9 +46,35 @@ public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, f
         return styled(prefix(line), style);
     }
 
+    /**
+     * The width of {@code text} as it is DRAWN: measured on its visual-order form, the form the renderer submits.
+     * Never measure styled note text with {@code font.width(Component)}: Emojiful (in FTB Evolution 2) mixes into that
+     * overload and measures every style as plain default text, so on Kryptx's client a bold sign overflowed its board
+     * and a Uniform one shrank and sat left of centre (Potter's server, 2026-11-27). Scene j1 with -Pemojiful logged
+     * "measured 72" for drawn widths of 85, 57 and 50. Without Emojiful both forms agree, so this changes nothing there.
+     */
+    public static int drawnWidth(Font font, Component text) {
+        return font.width(text.getVisualOrderText());
+    }
+
+    /** The longest start of {@code text} (whole code points) drawn at most {@code maxWidth} wide in {@code style}. */
+    public static String headByDrawnWidth(Font font, String text, Style style, int maxWidth) {
+        int low = 0;
+        int high = text.codePointCount(0, text.length());
+        while (low < high) { // widths only grow with length: binary search
+            int mid = (low + high + 1) >>> 1;
+            if (drawnWidth(font, styled(text.substring(0, text.offsetByCodePoints(0, mid)), style)) <= maxWidth) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
+        }
+        return text.substring(0, text.offsetByCodePoints(0, low));
+    }
+
     /** A content line's width as drawn: box plus text, in {@code style}. */
     public static int width(Font font, NoteContent.Line line, Style style) {
-        return font.width(prefixOf(line, style)) + font.width(styled(line.text(), style));
+        return drawnWidth(font, prefixOf(line, style)) + drawnWidth(font, styled(line.text(), style));
     }
 
     public static NoteLayout compute(NoteContent notes, float areaWidth, float areaHeight, Font font) {
@@ -58,7 +84,7 @@ public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, f
             return new NoteLayout(MIN_SCALE, false, 0, 0, 0F, ROW_HEIGHT);
         }
         Style style = NoteFonts.style(notes.style());
-        int widest = hasTitle ? font.width(styled(notes.title(), style.withUnderlined(true))) : 0;
+        int widest = hasTitle ? drawnWidth(font, styled(notes.title(), style.withUnderlined(true))) : 0;
         for (NoteContent.Line line : notes.lines()) {
             widest = Math.max(widest, width(font, line, style));
         }

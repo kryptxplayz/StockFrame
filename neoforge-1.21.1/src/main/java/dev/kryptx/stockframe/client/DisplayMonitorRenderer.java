@@ -255,7 +255,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
         if (layout.hasTitle()) {
             Style titleStyle = base.withUnderlined(true);
             Component title = NoteLayout.styled(fit(notes.title(), titleStyle, maxText), titleStyle);
-            float x = (widthUnits - font.width(title)) / 2F;
+            float x = (widthUnits - NoteLayout.drawnWidth(font, title)) / 2F;
             noteText(collector, poseStack, x, 1, title.getVisualOrderText(), NoteColors.argb(notes.titleColor(), state.nameColor), notes.style());
             row++;
         }
@@ -265,8 +265,8 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
             }
             Style style = line.checked() ? base.withStrikethrough(true) : base;
             Component box = NoteLayout.prefixOf(line, style);
-            Component shown = box.copy().append(NoteLayout.styled(fit(line.text(), style, maxText - font.width(box)), style));
-            float x = notes.centered() ? (widthUnits - font.width(shown)) / 2F : NoteLayout.PADDING;
+            Component shown = box.copy().append(NoteLayout.styled(fit(line.text(), style, maxText - NoteLayout.drawnWidth(font, box)), style));
+            float x = notes.centered() ? (widthUnits - NoteLayout.drawnWidth(font, shown)) / 2F : NoteLayout.PADDING;
             int color = NoteColors.argb(line.color(), state.nameColor); // an "&" code wins over the screen colour
             if (line.checked()) {
                 color = ScreenLook.blend(color, state.background, 0.45); // fade towards the background
@@ -341,11 +341,11 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
 
     /** Like {@link #fit(String, int)}, measured in a note's style (bold and other fonts change widths). */
     private String fit(String text, Style style, int maxWidth) {
-        if (font.width(NoteLayout.styled(text, style)) <= maxWidth) {
+        if (NoteLayout.drawnWidth(font, NoteLayout.styled(text, style)) <= maxWidth) {
             return text;
         }
-        int dots = font.width(NoteLayout.styled("..", style));
-        return font.substrByWidth(NoteLayout.styled(text, style), Math.max(0, maxWidth - dots)).getString().stripTrailing() + "..";
+        int dots = NoteLayout.drawnWidth(font, NoteLayout.styled("..", style));
+        return NoteLayout.headByDrawnWidth(font, text, style, Math.max(0, maxWidth - dots)).stripTrailing() + "..";
     }
 
     /** Shortens a name to {@code maxWidth} font units, ending in ".." when cut. */
