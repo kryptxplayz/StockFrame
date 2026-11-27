@@ -25,6 +25,11 @@ public class StockFrameClient {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         // Clicks on note screens are decided here on the client (the layout needs the font).
         NoteInteractions.setClientHandler(new ClientNoteInteractions());
+        // The StockFrame Guide book: GuideME's guide when GuideME is installed, else the built-in reader.
+        dev.kryptx.stockframe.item.GuideBookItem.setClientOpener(GuideBookClient::open);
+        if (net.neoforged.fml.ModList.get().isLoaded("guideme")) {
+            dev.kryptx.stockframe.StockFrame.LOGGER.info("GuideME found: the StockFrame Guide opens as a GuideME guide");
+        }
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

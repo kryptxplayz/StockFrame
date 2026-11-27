@@ -15,6 +15,9 @@ rows with amounts. Built for Potter's FTB Evolution 2 base; planned for public r
 - **Sign sizes:** Note Screen text is as big as the screen allows by default (Fit, no limit: doorway signs with big
   letters), or capped at Small, Medium, Large or Huge. Centred notes sit in the middle of the screen.
 - **Sign styles:** bold, underline, a drop shadow, and the default font or Unifont.
+- **In-game guide:** the StockFrame Guide (a book and a Display Monitor) explains every block. With GuideME installed
+  it opens as a GuideME guide (and holding G over a StockFrame item jumps to its page); without GuideME it opens the same
+  pages in a built-in reader.
 - **Flat Monitors** (2-pixel panels) for walls, floors and ceilings.
 - **Note Screens** for signs and to-do lists: a title, colours, and a Checklist switch so players just type one item
   per line; click an item in the world to tick it.

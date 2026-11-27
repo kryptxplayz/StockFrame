@@ -18,6 +18,8 @@ sourceSets {
     // The shared plain-Java code and its tests (../common), compiled into THIS version's jar and run against it.
     main {
         java.srcDir rootProject.file('common/src/main/java')
+        // Shared resources: the StockFrame Guide's pages (one copy for both versions and both readers).
+        resources.srcDir rootProject.file('common/src/main/resources')
     }
     test {
         java.srcDir rootProject.file('common/src/test/java')
@@ -94,6 +96,10 @@ dependencies {
     // -PnoAe2 leaves AE2 out of dev runs, to prove StockFrame still loads without it.
     compileOnly files(project.dev_ae2_jar)
     devtoolsCompileOnly files(project.dev_ae2_jar)
+    // GuideME (optional; in dev it comes with AE2): the guide book opens StockFrame's GuideME guide when it is
+    // installed. Only compat/guideme/GuideMeCompat and devtools/DevGuideMeScene name its classes.
+    compileOnly files(project.dev_guideme_jar)
+    devtoolsCompileOnly files(project.dev_guideme_jar)
     if (!providers.gradleProperty('noAe2').isPresent()) {
         runtimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
         devtoolsRuntimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)

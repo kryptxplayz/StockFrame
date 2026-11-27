@@ -5,6 +5,7 @@ import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
 import dev.kryptx.stockframe.block.FlatMonitorBlock;
 import dev.kryptx.stockframe.block.FlatNoteScreenBlock;
 import dev.kryptx.stockframe.block.NoteScreenBlock;
+import dev.kryptx.stockframe.item.GuideBookItem;
 import dev.kryptx.stockframe.item.LinkToolItem;
 import java.util.function.Supplier;
 import net.minecraft.core.GlobalPos;
@@ -64,6 +65,9 @@ public final class ModRegistry {
 
     public static final DeferredItem<LinkToolItem> LINK_TOOL =
             ITEMS.registerItem("link_tool", LinkToolItem::new, new Item.Properties().stacksTo(1));
+    /** The StockFrame Guide (GuideME's guide when installed, else the built-in reader). */
+    public static final DeferredItem<GuideBookItem> GUIDE_BOOK =
+            ITEMS.registerItem("guide_book", GuideBookItem::new, new Item.Properties().stacksTo(1));
 
     public static final Supplier<BlockEntityType<DisplayMonitorBlockEntity>> DISPLAY_MONITOR_BE = BLOCK_ENTITIES.register(
             "display_monitor",

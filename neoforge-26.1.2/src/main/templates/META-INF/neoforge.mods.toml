@@ -38,3 +38,10 @@ item name and amount. Screens placed side by side merge into one big display.
     versionRange="*"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="guideme"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

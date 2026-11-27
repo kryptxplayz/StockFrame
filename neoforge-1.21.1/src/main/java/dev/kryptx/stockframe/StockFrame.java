@@ -60,6 +60,7 @@ public class StockFrame {
         }
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ModRegistry.LINK_TOOL);
+            event.accept(ModRegistry.GUIDE_BOOK);
         }
     }
 }

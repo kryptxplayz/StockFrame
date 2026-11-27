@@ -35,11 +35,11 @@ INTEGRATIONS = {  # -P flag that removes the mod -> the line StockFrame logs whe
 }
 VERSIONS = {
     "26.1.2": {
-        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4"],
+        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4", "h1"],
         "without": [["noAe2"], ["noRs"], ["noAe2", "noRs"]],
     },
     "1.21.1": {
-        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4"],
+        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "h1"],
         "without": [["noAe2"], ["noRs"], ["noMek"], ["noArs"], ["noAe2", "noRs", "noMek", "noArs"]],
     },
 }
@@ -155,6 +155,9 @@ def main():
         if "scenes" in parts:
             for scene in plan["scenes"]:
                 version_rows.append(one_run(version, f"scene-{scene}", task, [f"scene={scene}"], OUT))
+        if "scenes" in parts:
+            # The guide book WITHOUT GuideME (it comes with AE2 in dev): the built-in reader must open instead.
+            version_rows.append(one_run(version, "without-ae2-scene-h1", task, ["scene=h1", "noAe2"], OUT))
         if "without" in parts:
             for flags in plan["without"]:
                 version_rows.append(one_run(version, "without-" + "-".join(f[2:] for f in flags) + "-scene-a", task,

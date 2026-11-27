@@ -78,5 +78,8 @@
   "screen.stockframe.notes.shadow.tooltip": "A drop shadow behind the letters",
   "screen.stockframe.notes.font": "Font: %s",
   "screen.stockframe.notes.font.default": "Default",
-  "screen.stockframe.notes.font.uniform": "Uniform"
+  "screen.stockframe.notes.font.uniform": "Uniform",
+  "item.stockframe.guide_book": "StockFrame Guide",
+  "tooltip.stockframe.guide_book": "Right-click to read how every StockFrame block works",
+  "screen.stockframe.guide.empty": "No guide pages were found."
 }
