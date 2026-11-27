@@ -1,5 +1,6 @@
 package dev.kryptx.stockframe.client;
 
+import dev.kryptx.stockframe.block.AbstractScreenBlock;
 import dev.kryptx.stockframe.block.ScreenLook;
 import dev.kryptx.stockframe.network.OpenMonitorConfigPayload;
 import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
@@ -56,6 +57,8 @@ public class MonitorConfigScreen extends Screen {
     /** The two swatch rows (Phase G), as {@link ColorSwatch#row()}. */
     public static final int ROW_BACKGROUND = 0;
     public static final int ROW_NAMES = 1;
+    public static final int ROW_CASING = 2;
+    public static final int ROW_BEZEL = 3;
 
     /** A preview line: a name, its amount and the amount's kind (for its colour). */
     private record PreviewRow(String name, String amount, ResourceKind kind) {}
@@ -85,6 +88,10 @@ public class MonitorConfigScreen extends Screen {
 
     private CountStyle style;
     private ScreenLook look;
+    /** The colour part whose swatches show (v0.0.28): one of the ROW_ numbers. */
+    private int part = ROW_BACKGROUND;
+    private final List<ColorSwatch> swatches = new ArrayList<>();
+    private int tabsEnd;
     private Source source = Source.STORAGE;
     private String search = "";
     private List<Candidate> candidates = List.of();
@@ -162,16 +169,31 @@ public class MonitorConfigScreen extends Screen {
         });
         addRenderableWidget(labelBox);
 
-        // Colours: Default + the 16 dyes, edge to edge, one row for the background and one for the names.
-        int swatchX = left + 8 + lookLabelWidth();
-        for (int color = ScreenLook.DEFAULT; color < ScreenLook.DYE_NAMES.size(); color++) {
-            int c = color;
-            int x = swatchX + (color + 1) * ColorSwatch.SIZE;
-            addRenderableWidget(new ColorSwatch(x, lookTop(), ROW_BACKGROUND, c,
-                    () -> LookColors.background(c), () -> look.background(), picked -> look = look.withBackground(picked)));
-            addRenderableWidget(new ColorSwatch(x, lookTop() + ColorSwatch.SIZE + 2, ROW_NAMES, c,
-                    () -> LookColors.text(c, LookColors.background(look.background())), () -> look.text(),
-                    picked -> look = look.withText(picked)));
+        // Colours (v0.0.28): tabs pick the part (Background, the text, Casing on full blocks, Bezel) and ONE swatch
+        // row below shows Default + the 16 dyes for it, so four colours fit the height two rows used before.
+        int[] parts = hasCasing() ? new int[] {ROW_BACKGROUND, ROW_NAMES, ROW_CASING, ROW_BEZEL}
+                : new int[] {ROW_BACKGROUND, ROW_NAMES, ROW_BEZEL};
+        if (!hasCasing() && part == ROW_CASING) {
+            part = ROW_BACKGROUND;
+        }
+        int tabX = left + 8;
+        for (int p : parts) {
+            PartTab tab = addRenderableWidget(new PartTab(tabX, lookTop(), partLabel(p), p, () -> part, this::selectPart));
+            tabX += tab.getWidth() + 2;
+        }
+        tabsEnd = tabX;
+        swatches.clear();
+        for (int p : parts) {
+            for (int color = ScreenLook.DEFAULT; color < ScreenLook.DYE_NAMES.size(); color++) {
+                int c = color;
+                int x = left + 8 + (color + 1) * ColorSwatch.SIZE;
+                ColorSwatch swatch = addRenderableWidget(new ColorSwatch(x, lookTop() + ColorSwatch.SIZE + 2, p, c,
+                        () -> swatchFill(p, c), () -> partColor(p), picked -> {
+                            look = withPart(p, picked);
+                        }));
+                swatch.visible = p == part;
+                swatches.add(swatch);
+            }
         }
 
         int bottomY = top + PANEL_HEIGHT - 24;
@@ -278,9 +300,7 @@ public class MonitorConfigScreen extends Screen {
     /** The colour rows' labels and a preview of the screen with the chosen colours (the swatches are widgets). */
     private void drawLook(GuiGraphicsExtractor graphics) {
         int y = lookTop();
-        graphics.text(font, Component.translatable("screen.stockframe.look.background"), left + 8, y + 1, TEXT_COLOR, false);
-        graphics.text(font, Component.translatable("screen.stockframe.look.names"), left + 8, y + ColorSwatch.SIZE + 3, TEXT_COLOR, false);
-        int x0 = left + 8 + lookLabelWidth() + (ScreenLook.DYE_NAMES.size() + 1) * ColorSwatch.SIZE + 6;
+        int x0 = previewLeft();
         int x1 = left + PANEL_WIDTH - 8;
         int y0 = y;
         int y1 = y + 2 * ColorSwatch.SIZE + 2;
@@ -288,7 +308,10 @@ public class MonitorConfigScreen extends Screen {
             return; // a long translation of the labels left no room
         }
         int background = LookColors.background(look.background());
-        graphics.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, BORDER_COLOR);
+        if (hasCasing()) {
+            graphics.fill(x0 - 2, y0 - 2, x1 + 2, y1 + 2, LookColors.casing(look.casing()));
+        }
+        graphics.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, LookColors.bezel(look.bezel(), false));
         graphics.fill(x0, y0, x1, y1, background);
         int nameColor = LookColors.text(look.text(), background);
         List<PreviewRow> rows = previewRows();
@@ -529,9 +552,61 @@ public class MonitorConfigScreen extends Screen {
         return top + 174;
     }
 
-    private int lookLabelWidth() {
-        return Math.max(font.width(Component.translatable("screen.stockframe.look.background")),
-                font.width(Component.translatable("screen.stockframe.look.names"))) + 6;
+    /** False for a flat panel: it has a bezel but no casing to colour (v0.0.28). */
+    private boolean hasCasing() {
+        return !(net.minecraft.client.Minecraft.getInstance().level != null
+                && net.minecraft.client.Minecraft.getInstance().level.getBlockState(pos).getBlock() instanceof AbstractScreenBlock block
+                && !block.hasCasing());
+    }
+
+    /** Shows the swatch row of {@code picked} (the tabs' click). */
+    private void selectPart(int picked) {
+        part = picked;
+        for (ColorSwatch swatch : swatches) {
+            swatch.visible = swatch.row() == picked;
+        }
+    }
+
+    private static Component partLabel(int which) {
+        return Component.translatable(switch (which) {
+            case ROW_BACKGROUND -> "screen.stockframe.look.background";
+            case ROW_NAMES -> "screen.stockframe.look.names";
+            case ROW_CASING -> "screen.stockframe.look.casing";
+            default -> "screen.stockframe.look.bezel";
+        });
+    }
+
+    /** What a swatch of {@code which} part shows for colour {@code c}. */
+    private int swatchFill(int which, int c) {
+        return switch (which) {
+            case ROW_BACKGROUND -> LookColors.background(c);
+            case ROW_NAMES -> LookColors.text(c, LookColors.background(look.background()));
+            case ROW_CASING -> LookColors.casing(c);
+            default -> LookColors.bezel(c, false);
+        };
+    }
+
+    private int partColor(int which) {
+        return switch (which) {
+            case ROW_BACKGROUND -> look.background();
+            case ROW_NAMES -> look.text();
+            case ROW_CASING -> look.casing();
+            default -> look.bezel();
+        };
+    }
+
+    private ScreenLook withPart(int which, int c) {
+        return switch (which) {
+            case ROW_BACKGROUND -> look.withBackground(c);
+            case ROW_NAMES -> look.withText(c);
+            case ROW_CASING -> look.withCasing(c);
+            default -> look.withBezel(c);
+        };
+    }
+
+    /** Left edge of the preview: right of the swatch row and of the tabs, with room for the casing ring. */
+    private int previewLeft() {
+        return Math.max(left + 8 + (ScreenLook.DYE_NAMES.size() + 1) * ColorSwatch.SIZE, tabsEnd) + 8;
     }
 
     /** Up to two lines as the screen will show them: the first picks, else what the storage holds, else a sample. */

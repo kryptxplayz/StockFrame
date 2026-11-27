@@ -39,6 +39,29 @@ public final class LookColors {
                 : 0xFF000000 | DyeColor.byId(dye).getTextColor();
     }
 
+    /**
+     * Default casing tint (v0.0.28). The casing texture is grey ({@code display_monitor_casing}, drawn by
+     * tools/gen_monitor_assets.py from the original slate texture scaled to this colour), so tinting it with this
+     * gives back the original look and tinting it with a dye gives a dyed casing with the same vents and shading.
+     */
+    public static final int DEFAULT_CASING = 0xFF323946;
+    /** Default bezel tints: the original slate (storage screens) and brass (note screens). */
+    public static final int DEFAULT_BEZEL = 0xFF4C566A;
+    public static final int DEFAULT_NOTE_BEZEL = 0xFFB08D4A;
+
+    /** The casing tint: the dye's own colour (as wool and concrete), or the original slate. */
+    public static int casing(int dye) {
+        return dye == ScreenLook.DEFAULT ? DEFAULT_CASING : 0xFF000000 | DyeColor.byId(dye).getTextureDiffuseColor();
+    }
+
+    /** The bezel tint: the dye's own colour, or slate (storage screens) / brass (note screens). */
+    public static int bezel(int dye, boolean noteScreen) {
+        if (dye == ScreenLook.DEFAULT) {
+            return noteScreen ? DEFAULT_NOTE_BEZEL : DEFAULT_BEZEL;
+        }
+        return 0xFF000000 | DyeColor.byId(dye).getTextureDiffuseColor();
+    }
+
     /** "Light Blue", or "Default" (vanilla's own colour names). */
     public static Component name(int dye) {
         return dye == ScreenLook.DEFAULT

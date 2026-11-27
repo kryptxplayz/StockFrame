@@ -30,8 +30,15 @@ short form, like 1.25M.
 
 ## Colours
 
-* **Background** sets the screen's colour: Default or one of the 16 dye colours.
-* **Names** sets the colour of the names. Amounts keep their own colours.
+Click a tab above the colour row to choose what you are colouring, then pick Default or one of the 16 dye colours.
+
+* **Background** is the screen's colour.
+* **Names** is the colour of the names. Amounts keep their own colours.
+* **Casing** is the block around the screen (Display Monitors only: a Flat Monitor has no casing).
+* **Bezel** is the thin frame around the screen.
 * The preview next to the colours shows the result before you save.
+
+You can also dye a screen in the world: right-click it with any dye. The front dyes the bezel, any other side dyes
+the casing (on a Flat Monitor, any side dyes the bezel). It uses one dye and colours the whole screen.
 
 Press **Done** to save, or **Cancel** to leave the screen as it was.

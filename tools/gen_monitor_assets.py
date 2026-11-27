@@ -31,9 +31,6 @@ VERSIONS = {
 
 SCREEN = (0x10, 0x1A, 0x26, 255)      # dark navy: reads as a lit panel at full brightness
 
-# (bezel, bezel bottom) per family
-SLATE = ((0x4C, 0x56, 0x6A, 255), (0x3B, 0x42, 0x52, 255))
-BRASS = ((0xB0, 0x8D, 0x4A, 255), (0x8A, 0x6E, 0x3A, 255))
 
 UP, DOWN, LEFT, RIGHT = 1, 2, 4, 8
 FACING_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
@@ -49,65 +46,96 @@ FLAT_ROTATIONS = {
 }
 
 
-# Front textures are 32x32 so the bezel can be 1 of 32 pixels: half a vanilla pixel (Kryptx, 2026-11-27: the 1/16 bezel
-# was "a bit thick", halved). Java's ScreenGeometry.BEZEL (1/32 block) must match. The face is a flat colour, so the
-# finer pixels never look out of place next to 16x16 blocks.
-FRONT = 32
+# v0.0.28 (Kryptx: casing and bezel "fully customizable" with dyes): the front is no longer one texture. It is a screen
+# FACE element (flat navy, glowing) plus up to four thin BEZEL strips on the edges that are not joined, each its own
+# element, side by side on the same plane so nothing overlaps. Bezel strips use tint index 1 and full blocks' casing
+# tint index 0; the colours come from the block's ScreenLook at render time (client BlockTintSource / BlockColor), and an
+# undyed screen gets the original slate / brass back. Strip width = BEZEL model units = 1/32 block, Java's
+# ScreenGeometry.BEZEL (halved in v0.0.27). Flat panels have no customizable casing: their sides keep the slate texture.
+BEZEL = 0.5
+GREY_BOTTOM = 198          # bottom strip shade: 198/255 of the bezel colour (the original slate and brass bottoms)
+CASING_TINT = (0x32, 0x39, 0x46)  # LookColors.DEFAULT_CASING: the brightest pixel of the original side texture
 
 
-def front_texture(mask: int, colors) -> Image.Image:
-    """Bezel on every edge that is not joined. Left/right are as seen from the front of the screen."""
-    bezel, bezel_bottom = colors
-    img = Image.new("RGBA", (FRONT, FRONT), SCREEN)
-    last = FRONT - 1
-    for i in range(FRONT):
-        if not mask & UP:
-            img.putpixel((i, 0), bezel)
-        if not mask & DOWN:
-            img.putpixel((i, last), bezel_bottom)
-        if not mask & LEFT:
-            img.putpixel((0, i), bezel)
-        if not mask & RIGHT:
-            img.putpixel((last, i), bezel)
-    return img
+def flat(color, size: int = 16) -> Image.Image:
+    return Image.new("RGBA", (size, size), color)
 
 
-def textures(front: str) -> dict:
-    return {
-        "particle": "stockframe:block/display_monitor_side",
-        "side": "stockframe:block/display_monitor_side",
-        "front": front,
-    }
+def casing_texture(side: Image.Image) -> Image.Image:
+    """The original slate side texture as grey, scaled so that tinting it with CASING_TINT gives the original back."""
+    def lum(c):
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    top = lum(CASING_TINT)
+    out = Image.new("RGBA", side.size)
+    for y in range(side.height):
+        for x in range(side.width):
+            r, g, b, a = side.getpixel((x, y))
+            v = max(0, min(255, round(255 * lum((r, g, b)) / top)))
+            out.putpixel((x, y), (v, v, v, a))
+    return out
 
 
-def full_model(front: str, glow: dict) -> dict:
-    side = {"texture": "#side"}
+def front_elements(mask: int, z0: float, glow: dict, cull: bool) -> list:
+    """The screen face and the bezel strips on the north face at depth z0. Left/right as seen from the front: looking
+    at a north face, the viewer's left is +x, so the LEFT strip sits at x 16-BEZEL..16."""
+    up, down, left, right = (not mask & UP), (not mask & DOWN), (not mask & LEFT), (not mask & RIGHT)
+    y0 = BEZEL if down else 0
+    y1 = 16 - BEZEL if up else 16
+    x0 = BEZEL if right else 0
+    x1 = 16 - BEZEL if left else 16
+
+    def element(frm, to, face):
+        if cull:
+            face = dict(face, cullface="north")
+        return {"from": [frm[0], frm[1], z0], "to": [to[0], to[1], 16], "shade": False, **glow, "faces": {"north": face}}
+
+    bezel = {"texture": "#bezel", "tintindex": 1}
+    out = [element((x0, y0), (x1, y1), {"texture": "#face"})]
+    if up:
+        out.append(element((0, 16 - BEZEL), (16, 16), bezel))
+    if down:
+        out.append(element((0, 0), (16, BEZEL), {"texture": "#bezel_bottom", "tintindex": 1}))
+    if left:
+        out.append(element((16 - BEZEL, y0), (16, y1), bezel))
+    if right:
+        out.append(element((0, y0), (BEZEL, y1), bezel))
+    return out
+
+
+TEXTURES = {
+    "particle": "stockframe:block/display_monitor_side",
+    "face": "stockframe:block/screen_face",
+    "bezel": "stockframe:block/screen_bezel",
+    "bezel_bottom": "stockframe:block/screen_bezel_bottom",
+}
+
+
+def full_model(mask: int, glow: dict) -> dict:
+    casing = {"texture": "#casing", "tintindex": 0}
     return {
         "parent": "minecraft:block/block",
-        "textures": textures(front),
+        "textures": dict(TEXTURES, casing="stockframe:block/display_monitor_casing"),
         "elements": [
             {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {
-                "down": dict(side, cullface="down"), "up": dict(side, cullface="up"),
-                "south": dict(side, cullface="south"), "west": dict(side, cullface="west"),
-                "east": dict(side, cullface="east")}},
-            {"from": [0, 0, 0], "to": [16, 16, 16], "shade": False, **glow,
-             "faces": {"north": {"texture": "#front", "cullface": "north"}}},
+                "down": dict(casing, cullface="down"), "up": dict(casing, cullface="up"),
+                "south": dict(casing, cullface="south"), "west": dict(casing, cullface="west"),
+                "east": dict(casing, cullface="east")}},
+            *front_elements(mask, 0, glow, cull=True),
         ],
     }
 
 
-def flat_model(front: str, glow: dict) -> dict:
+def flat_model(mask: int, glow: dict) -> dict:
     side = {"texture": "#side"}
     t = 16 - 2  # the panel occupies z 14..16 (the side it is mounted on)
     return {
         "parent": "minecraft:block/block",
-        "textures": textures(front),
+        "textures": dict(TEXTURES, side="stockframe:block/display_monitor_side"),
         "elements": [
             {"from": [0, 0, t], "to": [16, 16, 16], "faces": {
                 "down": dict(side), "up": dict(side), "west": dict(side), "east": dict(side),
                 "south": dict(side, cullface="south")}},
-            {"from": [0, 0, t], "to": [16, 16, 16], "shade": False, **glow,
-             "faces": {"north": {"texture": "#front"}}},
+            *front_elements(mask, t, glow, cull=False),
         ],
     }
 
@@ -129,11 +157,15 @@ def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def write_item_model(root: Path, block: str, style: str) -> None:
+def write_item_model(root: Path, block: str, style: str, bezel_rgb: int) -> None:
+    """26.1: the item's model definition carries constant tints (casing, bezel) = the undyed look. 1.21.1 has no
+    data-driven item tints: StockFrameClient registers an ItemColor with the same defaults."""
     model = f"stockframe:block/{block}_0"
     if style == "definition":
         (root / "items").mkdir(parents=True, exist_ok=True)
-        write_json(root / "items" / f"{block}.json", {"model": {"type": "minecraft:model", "model": model}})
+        rgb = (CASING_TINT[0] << 16) | (CASING_TINT[1] << 8) | CASING_TINT[2]
+        tints = [{"type": "minecraft:constant", "value": rgb}, {"type": "minecraft:constant", "value": bezel_rgb}]
+        write_json(root / "items" / f"{block}.json", {"model": {"type": "minecraft:model", "model": model, "tints": tints}})
     else:
         (root / "models" / "item").mkdir(parents=True, exist_ok=True)
         write_json(root / "models" / "item" / f"{block}.json", {"parent": model})
@@ -153,21 +185,24 @@ def generate(root: Path, glow: dict, item_style: str) -> None:
     models.mkdir(parents=True, exist_ok=True)
     blockstates.mkdir(parents=True, exist_ok=True)
 
+    side = Image.open(textures_dir / "display_monitor_side.png").convert("RGBA")
+    casing_texture(side).save(textures_dir / "display_monitor_casing.png")
+    flat(SCREEN).save(textures_dir / "screen_face.png")
+    flat((255, 255, 255, 255)).save(textures_dir / "screen_bezel.png")
+    flat((GREY_BOTTOM, GREY_BOTTOM, GREY_BOTTOM, 255)).save(textures_dir / "screen_bezel_bottom.png")
+
     families = [
-        # block id, front texture prefix, bezel colours, model builder, is flat
-        ("display_monitor", "display_monitor_front", SLATE, full_model, False),
-        ("flat_monitor", "display_monitor_front", SLATE, flat_model, True),
-        ("note_screen", "note_screen_front", BRASS, full_model, False),
-        ("flat_note_screen", "note_screen_front", BRASS, flat_model, True),
+        # block id, default bezel RGB (LookColors.DEFAULT_BEZEL / DEFAULT_NOTE_BEZEL), model builder, is flat
+        ("display_monitor", 0x4C566A, full_model, False),
+        ("flat_monitor", 0x4C566A, flat_model, True),
+        ("note_screen", 0xB08D4A, full_model, False),
+        ("flat_note_screen", 0xB08D4A, flat_model, True),
     ]
-    written_textures = set()
-    for block, front_prefix, colors, builder, flat in families:
+    for block, bezel_rgb, builder, is_flat in families:
         variants = {}
         for mask in range(16):
-            if front_prefix not in written_textures:
-                front_texture(mask, colors).save(textures_dir / f"{front_prefix}_{mask}.png")
-            write_json(models / f"{block}_{mask}.json", builder(f"stockframe:block/{front_prefix}_{mask}", glow))
-            if flat:
+            write_json(models / f"{block}_{mask}.json", builder(mask, glow))
+            if is_flat:
                 for orientation, (x, y) in FLAT_ROTATIONS.items():
                     variant = {"model": f"stockframe:block/{block}_{mask}"}
                     if x:
@@ -181,9 +216,8 @@ def generate(root: Path, glow: dict, item_style: str) -> None:
                     if y:
                         variant["y"] = y
                     variants[variant_key(dict(edge_keys(mask), facing=facing))] = variant
-        written_textures.add(front_prefix)
         write_json(blockstates / f"{block}.json", {"variants": variants})
-        write_item_model(root, block, item_style)
+        write_item_model(root, block, item_style, bezel_rgb)
         print(f"{block}: 16 models, {len(variants)} blockstate variants, item model")
 
 

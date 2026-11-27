@@ -30,13 +30,18 @@ public final class Codecs {
     /** A screen's colours, e.g. {background: "black", text: "yellow"}; a missing colour reads as default. */
     public static final Codec<ScreenLook> SCREEN_LOOK = RecordCodecBuilder.create(instance -> instance.group(
                     DYE.optionalFieldOf("background", ScreenLook.DEFAULT).forGetter(ScreenLook::background),
-                    DYE.optionalFieldOf("text", ScreenLook.DEFAULT).forGetter(ScreenLook::text))
+                    DYE.optionalFieldOf("text", ScreenLook.DEFAULT).forGetter(ScreenLook::text),
+                    // v0.0.28: absent in older saves = DEFAULT (the original slate / brass), so they load unchanged
+                    DYE.optionalFieldOf("casing", ScreenLook.DEFAULT).forGetter(ScreenLook::casing),
+                    DYE.optionalFieldOf("bezel", ScreenLook.DEFAULT).forGetter(ScreenLook::bezel))
             .apply(instance, ScreenLook::new));
 
     /** Out-of-range ids from a client become default in the record's constructor. */
     public static final StreamCodec<ByteBuf, ScreenLook> SCREEN_LOOK_STREAM = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ScreenLook::background,
             ByteBufCodecs.VAR_INT, ScreenLook::text,
+            ByteBufCodecs.VAR_INT, ScreenLook::casing,
+            ByteBufCodecs.VAR_INT, ScreenLook::bezel,
             ScreenLook::new);
 
     private Codecs() {}

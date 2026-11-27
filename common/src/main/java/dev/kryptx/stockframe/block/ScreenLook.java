@@ -11,7 +11,7 @@ import java.util.List;
  * each version folder. Any out-of-range colour becomes {@link #DEFAULT}, so a record built from a packet is already
  * safe to store.
  */
-public record ScreenLook(int background, int text) {
+public record ScreenLook(int background, int text, int casing, int bezel) {
 
     public static final int DEFAULT = -1;
     public static final ScreenLook DEFAULT_LOOK = new ScreenLook(DEFAULT, DEFAULT);
@@ -29,6 +29,13 @@ public record ScreenLook(int background, int text) {
     public ScreenLook {
         background = clamp(background);
         text = clamp(text);
+        casing = clamp(casing);
+        bezel = clamp(bezel);
+    }
+
+    /** Background and text only; casing and bezel stay {@link #DEFAULT} (slate, or brass for note bezels). */
+    public ScreenLook(int background, int text) {
+        this(background, text, DEFAULT, DEFAULT);
     }
 
     public static int clamp(int color) {
@@ -36,15 +43,28 @@ public record ScreenLook(int background, int text) {
     }
 
     public boolean isDefault() {
-        return background == DEFAULT && text == DEFAULT;
+        return background == DEFAULT && text == DEFAULT && casing == DEFAULT && bezel == DEFAULT;
     }
 
     public ScreenLook withBackground(int color) {
-        return new ScreenLook(color, text);
+        return new ScreenLook(color, text, casing, bezel);
     }
 
     public ScreenLook withText(int color) {
-        return new ScreenLook(background, color);
+        return new ScreenLook(background, color, casing, bezel);
+    }
+
+    /**
+     * The block's casing (v0.0.28, Kryptx: "fully customizable"): full blocks only, a flat panel has no casing to
+     * colour. Drawn as a tint over a grey casing texture; {@link #DEFAULT} is the original slate.
+     */
+    public ScreenLook withCasing(int color) {
+        return new ScreenLook(background, text, color, bezel);
+    }
+
+    /** The thin frame around the screen face (every screen block); {@link #DEFAULT} is slate, or brass on notes. */
+    public ScreenLook withBezel(int color) {
+        return new ScreenLook(background, text, casing, color);
     }
 
     /** The saved name of a colour: a dye name, or "default". */

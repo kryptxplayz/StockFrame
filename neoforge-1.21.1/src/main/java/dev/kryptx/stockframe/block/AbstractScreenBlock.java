@@ -5,7 +5,14 @@ import dev.kryptx.stockframe.notes.NoteInteractions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -92,6 +99,37 @@ public abstract class AbstractScreenBlock extends BaseEntityBlock {
         if (removed && level instanceof ServerLevel) {
             MonitorGroups.afterRemoval(level, pos, state);
         }
+    }
+
+    /** Full blocks have a casing to dye; a flat panel only has a bezel (Kryptx, v0.0.28). */
+    public boolean hasCasing() {
+        return true;
+    }
+
+    /**
+     * Right-click with a dye (v0.0.28): the FRONT (the screen side) dyes the bezel, any other side the casing; a flat
+     * panel has no casing, so any side dyes its bezel. The whole screen changes, like its other colours, and the dye
+     * is used up unless in creative. The same colour again does nothing. Any other item in hand acts normally.
+     */
+    @Override
+    protected ItemInteractionResult useItemOn(
+            ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!(stack.getItem() instanceof DyeItem dyeItem) || !(level.getBlockEntity(pos) instanceof DisplayMonitorBlockEntity monitor)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        DyeColor dye = dyeItem.getDyeColor();
+        boolean bezel = !hasCasing() || hit.getDirection() == frame(state).front();
+        ScreenLook look = monitor.getLook();
+        ScreenLook dyed = bezel ? look.withBezel(dye.getId()) : look.withCasing(dye.getId());
+        if (dyed.equals(look)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide()) {
+            monitor.setScreenLook(dyed);
+            level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1F, 1F);
+            stack.consume(1, player);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
 
     /**

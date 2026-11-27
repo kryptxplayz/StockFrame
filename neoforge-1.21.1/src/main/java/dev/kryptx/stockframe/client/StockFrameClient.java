@@ -19,6 +19,8 @@ public class StockFrameClient {
 
     public StockFrameClient(IEventBus modEventBus, ModContainer container) {
         modEventBus.addListener(StockFrameClient::registerRenderers);
+        modEventBus.addListener(ScreenTints::registerBlocks); // casing + bezel colours (v0.0.28)
+        modEventBus.addListener(ScreenTints::registerItems);
         // The server's "open the item-picking menu" packet (registered in ModNetwork; 1.21.1 has no client-only event).
         ModNetwork.setOpenConfigHandler(payload -> Minecraft.getInstance().setScreen(new MonitorConfigScreen(payload)));
         // A "Config" button in the Mods list, generated from the config spec.

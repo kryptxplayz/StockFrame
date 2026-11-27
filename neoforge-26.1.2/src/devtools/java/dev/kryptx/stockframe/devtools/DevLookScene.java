@@ -5,6 +5,7 @@ import dev.kryptx.stockframe.block.ScreenLook;
 import dev.kryptx.stockframe.client.ColorSwatch;
 import dev.kryptx.stockframe.client.MonitorConfigScreen;
 import dev.kryptx.stockframe.client.NoteEditScreen;
+import dev.kryptx.stockframe.client.PartTab;
 import dev.kryptx.stockframe.network.SaveMonitorConfigPayload;
 import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.notes.NoteSize;
@@ -420,15 +421,21 @@ final class DevLookScene {
     }
 
     /** A real click on the menu's swatch for {@code color} in swatch row {@code row}. */
-    private static void clickSwatch(DevShots shots, int row, int color) {
+    static void clickSwatch(DevShots shots, int row, int color) {
         shots.action(() -> {
             Screen screen = Minecraft.getInstance().screen;
             if (screen == null) {
                 DevShots.LOG.warn("[devshot] no screen open to click a swatch");
                 return;
             }
+            // v0.0.28: the menus show one swatch row at a time; a real click on its tab first, as a player would.
             for (GuiEventListener child : screen.children()) {
-                if (child instanceof ColorSwatch swatch && swatch.row() == row && swatch.color() == color) {
+                if (child instanceof PartTab tab && tab.part() == row) {
+                    DevShots.clickAt(screen, tab.getX() + tab.getWidth() / 2.0, tab.getY() + tab.getHeight() / 2.0);
+                }
+            }
+            for (GuiEventListener child : screen.children()) {
+                if (child instanceof ColorSwatch swatch && swatch.row() == row && swatch.color() == color && swatch.visible) {
                     double cx = swatch.getX() + swatch.getWidth() / 2.0;
                     double cy = swatch.getY() + swatch.getHeight() / 2.0;
                     boolean handled = DevShots.clickAt(screen, cx, cy);

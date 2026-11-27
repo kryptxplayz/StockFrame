@@ -12,7 +12,9 @@ rows with amounts. Built for Potter's FTB Evolution 2 base; planned for public r
   style. Nothing picked = everything, largest first. Picks show even at 0, so you can plan before you produce.
 - **Colours:** each screen picks a background and a name colour from the 16 dye colours (or Default), with a live
   preview in the menu. Amounts keep their own colours and are shaded darker on light backgrounds so they stay readable.
-  Note Screens pick a background and a text colour in the editor; `&` colour codes in the text still win.
+  Note Screens pick a background and a text colour in the editor; `&` colour codes in the text still win. The
+  **casing** (full blocks) and the **bezel** (every screen) take any dye colour too: in the menu's colour tabs, or by
+  right-clicking the screen with a dye (front = bezel, other sides = casing; uses one dye).
 - **Sign sizes:** Note Screen text is as big as the screen allows by default (Fit, no limit: doorway signs with big
   letters), or capped at Small, Medium, Large or Huge. Centred notes sit in the middle of the screen.
 - **Sign styles:** bold, underline, a drop shadow, and the default font or Unifont.

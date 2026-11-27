@@ -2,8 +2,10 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "stockframe:block/display_monitor_side",
-    "side": "stockframe:block/display_monitor_side",
-    "front": "stockframe:block/note_screen_front_15"
+    "face": "stockframe:block/screen_face",
+    "bezel": "stockframe:block/screen_bezel",
+    "bezel_bottom": "stockframe:block/screen_bezel_bottom",
+    "side": "stockframe:block/display_monitor_side"
   },
   "elements": [
     {
@@ -54,7 +56,7 @@
       },
       "faces": {
         "north": {
-          "texture": "#front"
+          "texture": "#face"
         }
       }
     }

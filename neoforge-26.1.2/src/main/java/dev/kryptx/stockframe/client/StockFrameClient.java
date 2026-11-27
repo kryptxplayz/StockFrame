@@ -21,6 +21,7 @@ public class StockFrameClient {
     public StockFrameClient(IEventBus modEventBus, ModContainer container) {
         modEventBus.addListener(StockFrameClient::registerRenderers);
         modEventBus.addListener(StockFrameClient::registerPayloadHandlers);
+        modEventBus.addListener(ScreenTints::register); // casing + bezel colours (v0.0.28)
         // A "Config" button in the Mods list, generated from the config spec.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         // Clicks on note screens are decided here on the client (the layout needs the font).

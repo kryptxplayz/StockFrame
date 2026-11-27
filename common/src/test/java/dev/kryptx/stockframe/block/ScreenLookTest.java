@@ -1,6 +1,7 @@
 package dev.kryptx.stockframe.block;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -80,5 +81,21 @@ class ScreenLookTest {
     void contrastIsWcag() {
         assertEquals(21.0, ScreenLook.contrast(0xFF000000, 0xFFFFFFFF), 0.01);
         assertEquals(1.0, ScreenLook.contrast(0xFF3AB3DA, 0xFF3AB3DA), 0.0001);
+    }
+
+    @Test
+    void casingAndBezelAreKeptByEveryChangeAndDefaultUntilSet() {
+        ScreenLook twoColours = new ScreenLook(15, 4);
+        assertEquals(ScreenLook.DEFAULT, twoColours.casing());
+        assertEquals(ScreenLook.DEFAULT, twoColours.bezel());
+        ScreenLook dyed = twoColours.withCasing(14).withBezel(11);
+        assertEquals(new ScreenLook(15, 4, 14, 11), dyed);
+        assertEquals(new ScreenLook(0, 4, 14, 11), dyed.withBackground(0));
+        assertEquals(new ScreenLook(15, 5, 14, 11), dyed.withText(5));
+        assertEquals(ScreenLook.DEFAULT, new ScreenLook(-1, -1, 99, -5).casing());
+        assertEquals(ScreenLook.DEFAULT, new ScreenLook(-1, -1, 99, -5).bezel());
+        assertTrue(ScreenLook.DEFAULT_LOOK.isDefault());
+        assertFalse(ScreenLook.DEFAULT_LOOK.withBezel(0).isDefault());
+        assertFalse(ScreenLook.DEFAULT_LOOK.withCasing(15).isDefault());
     }
 }

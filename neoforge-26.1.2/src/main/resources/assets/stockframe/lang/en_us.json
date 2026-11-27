@@ -62,6 +62,8 @@
   "screen.stockframe.look.names": "Names",
   "screen.stockframe.look.default": "Default",
   "screen.stockframe.look.text": "Text",
+  "screen.stockframe.look.casing": "Casing",
+  "screen.stockframe.look.bezel": "Bezel",
   "screen.stockframe.look.sample": "Sample text",
   "screen.stockframe.notes.size": "Size: %s",
   "screen.stockframe.notes.size.fit": "Fit",

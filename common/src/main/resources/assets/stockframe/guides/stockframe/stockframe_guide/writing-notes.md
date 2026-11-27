@@ -39,6 +39,13 @@ Tick **Centre text** for a sign: the text sits in the middle of the board.
 
 ## Colours of the board
 
-* **Background** sets the board's colour: Default or one of the 16 dye colours.
-* **Text** sets the colour of every line without a colour code.
+Click a tab above the colour row to choose what you are colouring, then pick Default or one of the 16 dye colours.
+
+* **Background** is the board's colour.
+* **Text** is the colour of every line without a colour code.
+* **Casing** is the block around the board (Note Screens only: a Flat Note Screen has no casing).
+* **Bezel** is the thin brass frame around the board.
 * The preview next to them shows your note in those colours.
+
+You can also dye a board in the world: right-click it with any dye. The front dyes the bezel, any other side dyes
+the casing (on a Flat Note Screen, any side dyes the bezel). It uses one dye and colours the whole board.

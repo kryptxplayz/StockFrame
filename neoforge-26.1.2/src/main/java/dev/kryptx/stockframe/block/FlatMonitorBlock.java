@@ -31,6 +31,12 @@ public class FlatMonitorBlock extends AbstractScreenBlock {
     public static final MapCodec<FlatMonitorBlock> CODEC = simpleCodec(FlatMonitorBlock::new);
     public static final EnumProperty<FrontAndTop> ORIENTATION = BlockStateProperties.ORIENTATION;
 
+    /** A flat panel has no casing to dye, only a bezel (Kryptx, v0.0.28). */
+    @Override
+    public boolean hasCasing() {
+        return false;
+    }
+
     /** Panel thickness in pixels; the panel occupies the side of the block it is mounted on. */
     public static final int THICKNESS = 2;
 

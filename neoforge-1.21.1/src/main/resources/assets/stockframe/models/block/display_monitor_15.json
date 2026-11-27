@@ -2,8 +2,10 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "stockframe:block/display_monitor_side",
-    "side": "stockframe:block/display_monitor_side",
-    "front": "stockframe:block/display_monitor_front_15"
+    "face": "stockframe:block/screen_face",
+    "bezel": "stockframe:block/screen_bezel",
+    "bezel_bottom": "stockframe:block/screen_bezel_bottom",
+    "casing": "stockframe:block/display_monitor_casing"
   },
   "elements": [
     {
@@ -19,23 +21,28 @@
       ],
       "faces": {
         "down": {
-          "texture": "#side",
+          "texture": "#casing",
+          "tintindex": 0,
           "cullface": "down"
         },
         "up": {
-          "texture": "#side",
+          "texture": "#casing",
+          "tintindex": 0,
           "cullface": "up"
         },
         "south": {
-          "texture": "#side",
+          "texture": "#casing",
+          "tintindex": 0,
           "cullface": "south"
         },
         "west": {
-          "texture": "#side",
+          "texture": "#casing",
+          "tintindex": 0,
           "cullface": "west"
         },
         "east": {
-          "texture": "#side",
+          "texture": "#casing",
+          "tintindex": 0,
           "cullface": "east"
         }
       }
@@ -58,7 +65,7 @@
       },
       "faces": {
         "north": {
-          "texture": "#front",
+          "texture": "#face",
           "cullface": "north"
         }
       }

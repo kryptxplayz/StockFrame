@@ -137,11 +137,31 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     /** Replaces the whole screen's note content and colours (the note editor's Done). Server side. */
     public void configureNotes(NoteContent content, ScreenLook look) {
+        ScreenLook before = originMonitor().look;
         forEachMember(member -> {
             member.notes = content;
             member.look = look;
         });
         originMonitor().sync();
+        syncLookIfChanged(before, look);
+    }
+
+    /** Sets the whole screen's colours, keeping everything else (a dye right-click, v0.0.28). Server side. */
+    public void setScreenLook(ScreenLook newLook) {
+        ScreenLook before = originMonitor().look;
+        forEachMember(member -> member.look = newLook);
+        originMonitor().sync();
+        syncLookIfChanged(before, newLook);
+    }
+
+    /**
+     * Casing and bezel are drawn per BLOCK from each block's own look (v0.0.28), but {@link #sync()} on the origin only
+     * updates players' copy of the origin. When the look changed, every block of the screen is re-sent. Server side.
+     */
+    private void syncLookIfChanged(ScreenLook before, ScreenLook after) {
+        if (!before.equals(after)) {
+            forEachMember(DisplayMonitorBlockEntity::sync);
+        }
     }
 
     /** Ticks or unticks one to-do line on the whole screen. Server side. */
@@ -154,6 +174,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
 
     /** Sets the item picks, number style and colours of the whole screen (picks already validated). Server side. */
     public void configureScreen(List<SelectedItem> picks, CountStyle style, ScreenLook look) {
+        ScreenLook before = originMonitor().look;
         List<SelectedItem> copy = List.copyOf(picks);
         forEachMember(member -> {
             member.selection = copy;
@@ -161,6 +182,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
             member.look = look;
         });
         refreshOrigin();
+        syncLookIfChanged(before, look);
     }
 
     /** Sets the item picks and number style, keeping the screen's colours. Server side. */
@@ -372,7 +394,12 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         read(tag, ops, "Selection", SelectedItem.LIST_CODEC).ifPresent(value -> selection = List.copyOf(value));
         read(tag, ops, "Numbers", Codecs.COUNT_STYLE).ifPresent(value -> countStyle = value);
         read(tag, ops, "Notes", NoteCodecs.CONTENT).ifPresent(value -> notes = value);
+        ScreenLook before = look;
         read(tag, ops, "Look", Codecs.SCREEN_LOOK).ifPresent(value -> look = value);
+        // Casing and bezel are tints baked into the chunk mesh (v0.0.28): a change on the client must re-mesh the block.
+        if (level != null && level.isClientSide() && (before.casing() != look.casing() || before.bezel() != look.bezel())) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
+        }
         if (tag.contains("Column", Tag.TAG_INT)) {
             column = tag.getInt("Column");
         }
