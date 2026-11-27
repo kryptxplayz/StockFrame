@@ -204,6 +204,7 @@ public final class DevShots {
             case "h1" -> DevGuideScene.plan(this, player);
             case "i1" -> DevPlaceScene.plan(this, player);
             case "j1" -> DevFontScene.plan(this, player);
+            case "j2" -> DevCentreScene.plan(this, player);
             case "k1" -> DevDyeScene.plan(this, player);
             case "p1" -> DevPerfScene.plan(this, player);
             case "t1" -> DevTabScene.plan(this, player);

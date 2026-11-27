@@ -35,11 +35,11 @@ INTEGRATIONS = {  # -P flag that removes the mod -> the line StockFrame logs whe
 }
 VERSIONS = {
     "26.1.2": {
-        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "k1", "t1"],
+        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noAe2"], ["noRs"], ["noAe2", "noRs"]],
     },
     "1.21.1": {
-        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "k1", "t1"],
+        "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noAe2"], ["noRs"], ["noMek"], ["noArs"], ["noAe2", "noRs", "noMek", "noArs"]],
     },
 }
@@ -92,6 +92,8 @@ def one_run(version, name, task, flags, run_dir, server=False):
     # Scenes that check things log "[devshot] <scene> FAIL ..." (scene i1, v0.0.25): any such line fails the run.
     ours += [line for line in text.splitlines() if "[devshot]" in line and " FAIL " in line]
     others = [line for line in errors if not OURS.search(line)]
+    if name == "scene-j2":  # centred note text must really be centred (v0.0.31): measure the shots
+        ours += centring_problems(target)
     expected = {f: (f not in flags) for f in INTEGRATIONS if version == "1.21.1" or f in ("noAe2", "noRs")}
     wrong_mods = [f"{INTEGRATIONS[f]}={'yes' if (INTEGRATIONS[f] in text) else 'no'}"
                   for f, present in expected.items() if (INTEGRATIONS[f] in text) != present]
@@ -115,6 +117,20 @@ def one_run(version, name, task, flags, run_dir, server=False):
            "seconds": round(time.time() - started)}
     print(f"{status:5} {version:7} {name:28} {detail}  ({row['seconds']}s)" + ("".join(f"\n        {p[:200]}" for p in problems)), flush=True)
     return row
+
+
+def centring_problems(folder):
+    """Scene j2's shots: letters more than 1.5 pixels off the centre of the text area, as FAIL lines."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from measure_centring import offsets
+    problems = []
+    for png in sorted(folder.glob("j2-*.png")):
+        found = offsets(png)
+        if found is None or max(abs(found[0]), abs(found[1])) > 1.5:
+            problems.append(f"[devshot] j2 FAIL {png.name} off centre {found}")
+    if not any(folder.glob("j2-*.png")):
+        problems.append("[devshot] j2 FAIL no screenshots")
+    return problems
 
 
 def contact_sheet(version, rows):

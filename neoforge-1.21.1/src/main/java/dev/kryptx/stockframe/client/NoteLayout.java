@@ -1,6 +1,7 @@
 package dev.kryptx.stockframe.client;
 
 import dev.kryptx.stockframe.notes.NoteContent;
+import dev.kryptx.stockframe.notes.NoteStyle;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -55,6 +56,28 @@ public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, f
      */
     public static int drawnWidth(Font font, Component text) {
         return font.width(text.getVisualOrderText());
+    }
+
+    /**
+     * The width of {@code text}'s letters, for centring: the drawn width less the 1-unit gap every glyph's advance
+     * leaves after it, which is empty after the last letter. Centring on the drawn width put every centred line half
+     * a unit left of centre (Kryptx's sign, 2026-11-27; measured with scene j2 in every style).
+     */
+    public static int letterWidth(Font font, Component text) {
+        return Math.max(0, drawnWidth(font, text) - 1);
+    }
+
+    /**
+     * How far to move a centred note's text down, in font units, so its capital letters (not the 9-unit font line)
+     * are centred in the rows. Text is drawn 1 unit below a row's top: Default capitals fill the 7 units below that,
+     * so they sat half a unit high; Unifont capitals fill 5 units starting 2 below it, so they sat half a unit low
+     * (scene j2). Both nudges stay inside the row, descenders, underline and shadow included.
+     */
+    public static float capitalsNudge(NoteStyle.Typeface typeface) {
+        return switch (typeface) {
+            case DEFAULT -> 0.5F;
+            case UNIFORM -> -0.5F;
+        };
     }
 
     /** The longest start of {@code text} (whole code points) drawn at most {@code maxWidth} wide in {@code style}. */

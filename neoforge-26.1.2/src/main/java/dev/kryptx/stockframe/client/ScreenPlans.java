@@ -45,6 +45,8 @@ public final class ScreenPlans {
     /** Font units between a name and its amount, and padding inside each column. */
     private static final int NAME_GAP = 6;
     private static final int PADDING = 2;
+    /** Height of the default font's capital letters, in font units (the font line is 9). */
+    private static final int CAPITAL_HEIGHT = 7;
     /** Space between columns, in blocks. */
     private static final float COLUMN_GAP = 0.25F;
     private static final int STATUS_COLOR = 0xFFFFB347;
@@ -209,13 +211,15 @@ public final class ScreenPlans {
         Style base = NoteFonts.style(notes.style()); // bold, underline, font (Phase G4)
         boolean shadow = notes.style().shadow();
         boolean bold = notes.style().bold();
+        // Centred (sign style): the capitals sit in the middle of the rows, not the font line (NoteLayout).
+        float top = 1 + (notes.centered() ? NoteLayout.capitalsNudge(notes.style().typeface()) : 0F);
         List<Op> ops = new ArrayList<>();
         int row = 0;
         if (layout.hasTitle()) {
             Style titleStyle = base.withUnderlined(true);
             Component title = NoteLayout.styled(fit(notes.title(), titleStyle, maxText), titleStyle);
-            float x = (widthUnits - NoteLayout.drawnWidth(font, title)) / 2F;
-            ops.add(new Op(x, 1, title.getVisualOrderText(), NoteColors.argb(notes.titleColor(), textColor), shadow, bold));
+            float x = (widthUnits - NoteLayout.letterWidth(font, title)) / 2F;
+            ops.add(new Op(x, top, title.getVisualOrderText(), NoteColors.argb(notes.titleColor(), textColor), shadow, bold));
             row++;
         }
         for (NoteContent.Line line : notes.lines()) {
@@ -225,24 +229,27 @@ public final class ScreenPlans {
             Style style = line.checked() ? base.withStrikethrough(true) : base;
             Component box = NoteLayout.prefixOf(line, style);
             Component shown = box.copy().append(NoteLayout.styled(fit(line.text(), style, maxText - NoteLayout.drawnWidth(font, box)), style));
-            float x = notes.centered() ? (widthUnits - NoteLayout.drawnWidth(font, shown)) / 2F : NoteLayout.PADDING;
+            float x = notes.centered() ? (widthUnits - NoteLayout.letterWidth(font, shown)) / 2F : NoteLayout.PADDING;
             int color = NoteColors.argb(line.color(), textColor); // an "&" code wins over the screen colour
             if (line.checked()) {
                 color = ScreenLook.blend(color, background, 0.45); // fade towards the background
             }
-            ops.add(new Op(x, row * layout.rowHeight() + 1, shown.getVisualOrderText(), color, shadow, bold));
+            ops.add(new Op(x, row * layout.rowHeight() + top, shown.getVisualOrderText(), color, shadow, bold));
             row++;
         }
         return new Plan(layout.top(), scale, List.copyOf(ops));
     }
 
-    /** A status line, centred, as large as the screen allows within the text size limits. */
+    /**
+     * A status line, centred, as large as the screen allows within the text size limits. Its letters are centred:
+     * the drawn width less the empty unit after the last letter, and the 7-unit capitals, not the 9-unit font line.
+     */
     private Plan message(Component message, int color, float areaWidth, float areaHeight) {
         FormattedCharSequence line = message.getVisualOrderText();
         int width = Math.max(1, font.width(line) + 2 * PADDING);
         float scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.min(areaWidth / width, areaHeight / ROW_HEIGHT)));
-        float x = (areaWidth / scale - font.width(line)) / 2F;
-        float y = (areaHeight / scale - font.lineHeight) / 2F;
+        float x = (areaWidth / scale - Math.max(0, font.width(line) - 1)) / 2F;
+        float y = (areaHeight / scale - CAPITAL_HEIGHT) / 2F;
         return new Plan(0F, scale, List.of(new Op(x, y, line, color, false, false)));
     }
 
