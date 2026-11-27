@@ -41,6 +41,13 @@ Every integration is optional: StockFrame loads and works without any of them.
 
 Shared plain-Java code lives in `common/` and is compiled into both.
 
+## License
+
+- **Code: MIT** ([LICENSE](LICENSE)). Use it, learn from it, fork it or port it; keep the copyright notice.
+- **Textures: All Rights Reserved** ([LICENSE-ASSETS](LICENSE-ASSETS)), together with the script that draws them.
+  Play the mod, run it on servers, put it in modpacks and show it in videos; reusing the art anywhere else needs
+  permission.
+
 ## Build and check
 
 ```powershell

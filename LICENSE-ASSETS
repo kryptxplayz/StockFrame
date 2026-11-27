@@ -1,0 +1,14 @@
+StockFrame art: All Rights Reserved
+
+Copyright (c) 2026 KryptxPlayz. All rights reserved.
+
+This covers StockFrame's art, which is NOT under the MIT License in LICENSE:
+
+- every texture under assets/stockframe/textures/ (in the mod jar, and in each version folder's
+  src/main/resources/)
+- tools/gen_monitor_assets.py, the script that draws those textures
+
+You may use the art as part of the StockFrame mod as published by KryptxPlayz: play with it, run it on servers, include
+it in modpacks, and show it in videos, streams and screenshots. Resource packs may replace the textures with their
+own. Anything else, such as copying or editing the textures, or using them in another mod, a fork or a resource pack,
+needs written permission from KryptxPlayz.

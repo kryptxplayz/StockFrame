@@ -151,3 +151,16 @@ tasks.named('test', Test) {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// Both license texts ship inside the jar (MIT needs its notice in every copy), under META-INF with the mod id in the
+// name so they never clash with another mod's files: LICENSE (code, MIT) and LICENSE-ASSETS (textures, ARR).
+tasks.named('jar', Jar) {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+    from(rootProject.file('LICENSE-ASSETS')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+}
