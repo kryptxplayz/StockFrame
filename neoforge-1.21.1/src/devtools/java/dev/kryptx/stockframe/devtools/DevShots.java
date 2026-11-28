@@ -207,6 +207,7 @@ public final class DevShots {
             case "j2" -> DevCentreScene.plan(this, player);
             case "k1" -> DevDyeScene.plan(this, player);
             case "p1" -> DevPerfScene.plan(this, player);
+            case "v2" -> DevLinkerScene.plan(this, player);
             case "t1" -> DevTabScene.plan(this, player);
             case "b" -> {
                 if (ModList.get().isLoaded("ae2")) {

@@ -21,6 +21,7 @@ public class StockFrameClient {
         modEventBus.addListener(StockFrameClient::registerRenderers);
         modEventBus.addListener(ScreenTints::registerBlocks); // casing + bezel colours (v0.0.28)
         modEventBus.addListener(ScreenTints::registerItems);
+        modEventBus.addListener(StockFrameClient::setup);
         // The server's "open the item-picking menu" packet (registered in ModNetwork; 1.21.1 has no client-only event).
         ModNetwork.setOpenConfigHandler(payload -> Minecraft.getInstance().setScreen(new MonitorConfigScreen(payload)));
         // A "Config" button in the Mods list, generated from the config spec.
@@ -32,6 +33,17 @@ public class StockFrameClient {
         if (net.neoforged.fml.ModList.get().isLoaded("guideme")) {
             dev.kryptx.stockframe.StockFrame.LOGGER.info("GuideME found: the StockFrame Guide opens as a GuideME guide");
         }
+    }
+
+    /**
+     * The Monitor Linker shows whether it holds a storage (v0.0.33): its model's override picks link_tool_linked when
+     * this property is 1. 26.1 does the same with a has_component condition in items/link_tool.json.
+     */
+    private static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
+                ModRegistry.LINK_TOOL.get(),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(StockFrame.MODID, "linked"),
+                (stack, level, entity, seed) -> stack.has(ModRegistry.LINKED_STORAGE.get()) ? 1F : 0F));
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
