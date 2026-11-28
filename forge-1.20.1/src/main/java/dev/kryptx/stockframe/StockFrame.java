@@ -54,5 +54,8 @@ public class StockFrame {
         if (net.minecraftforge.fml.ModList.get().isLoaded(dev.kryptx.stockframe.compat.mekanism.MekanismCompat.MOD_ID)) {
             dev.kryptx.stockframe.compat.mekanism.MekanismCompat.register();
         }
+        if (net.minecraftforge.fml.ModList.get().isLoaded(dev.kryptx.stockframe.compat.ars.ArsCompat.MOD_ID)) {
+            dev.kryptx.stockframe.compat.ars.ArsCompat.register();
+        }
     }
 }

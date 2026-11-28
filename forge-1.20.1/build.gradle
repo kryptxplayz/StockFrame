@@ -119,6 +119,15 @@ dependencies {
     if (!providers.gradleProperty('noMek').isPresent()) {
         modRuntimeOnly "blank:${dev_mekanism}"
     }
+
+    // Ars Nouveau integration (source): same pattern; Ars needs Curios + GeckoLib to load. -PnoArs leaves all three
+    // out of dev runs.
+    modCompileOnly "blank:${dev_ars}"
+    if (!providers.gradleProperty('noArs').isPresent()) {
+        modRuntimeOnly "blank:${dev_ars}"
+        modRuntimeOnly "blank:${dev_curios}"
+        modRuntimeOnly "blank:${dev_geckolib}"
+    }
 }
 
 // Dev runs start SILENT even in a brand-new run folder (Kryptx, 2026-11-27: the first-launch narrator spoke on the first
