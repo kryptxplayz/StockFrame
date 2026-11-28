@@ -40,9 +40,9 @@ public final class LookColors {
     }
 
     /**
-     * Default casing tint (v0.0.28). The casing texture is grey ({@code display_monitor_casing}, drawn by
-     * tools/gen_monitor_assets.py from the original slate texture scaled to this colour), so tinting it with this
-     * gives back the original look and tinting it with a dye gives a dyed casing with the same vents and shading.
+     * Default casing tint (v0.0.28). The casing textures are grey ({@code casing_e*} / {@code casing_back_e*}, drawn
+     * by tools/gen_monitor_assets.py since v0.0.32: smooth, edge lines only where a screen is not joined), so tinting
+     * them with this gives the slate look and tinting them with a dye gives a dyed casing with the same edges and vents.
      */
     public static final int DEFAULT_CASING = 0xFF323946;
     /** Default bezel tints: the original slate (storage screens) and brass (note screens). */

@@ -1,20 +1,28 @@
-"""Generates every screen block's connected-screen assets.
+"""Generates every screen block's textures, models, blockstates and item models.
 
-Four blocks share one scheme: display_monitor (full) and flat_monitor (2-pixel panel) with a slate bezel, and
+Four blocks share one scheme: display_monitor (full block) and flat_monitor (2-pixel panel) with a slate bezel, and
 note_screen / flat_note_screen with a brass bezel so note boards read differently at a glance.
 
-For every combination of joined edges (up/down/left/right = 16 masks) it writes a front texture whose bezel is drawn
-only on the edges that are NOT joined, a block model using it, each block's blockstate and its item model. It writes
-EVERY version folder (VERSIONS below), so the versions cannot drift apart. Run from the repo root with any Python that
-has Pillow:
+For every combination of joined edges (up/down/left/right = 16 masks) it writes a block model whose frame and casing
+edges appear only where the screen is NOT joined, each block's blockstate and its item model. It writes EVERY version
+folder (VERSIONS below), so the versions cannot drift apart. Run from the repo root with any Python that has Pillow:
 
     <python with Pillow> tools/gen_monitor_assets.py
 
-Models: the body is lit normally; the front face is its own element at full light with no shading, so the screen glows
-like a backlit panel at night. The screen fill is flat so joined blocks tile without seams. The two versions differ in
-only two ways: how an element is made to glow (26.1: vanilla "light_emission"; 1.21.1: NeoForge's "neoforge_data"
-block/sky light, since 1.21.1's vanilla models have no light_emission) and how an item gets its model (26.1: an
-items/<id>.json definition; 1.21.1: a models/item/<id>.json parent).
+The look (v0.0.32, Kryptx's pick "B with the night fix" from output/look-concepts/look-concepts-V1.png, scene v1):
+
+* Screen face: its own element at full light with no shading, so the screen glows like a backlit panel at night. Flat
+  fill, so joined blocks tile without seams.
+* Frame: the bezel stands LIP in front of the face, so the screen sits IN a frame. Each strip is two elements with the
+  same bounds: its front face glows like the screen (the frame stays visible at night), its inner and outer edges are
+  shaded and lit normally (they read as depth by day).
+* Casing (full blocks): smooth, with one crisp edge (a dark line and a light rim) that is left out where a screen is
+  joined, so a wall of screens reads as one unit from the top, sides and back. Vents only on the back.
+* Flat panels: their edges take the bezel colour.
+
+The two versions differ in only two ways: how an element is made to glow (26.1: vanilla "light_emission"; 1.21.1:
+NeoForge's "neoforge_data" block/sky light, since 1.21.1's vanilla models have no light_emission) and how an item gets
+its model (26.1: an items/<id>.json definition; 1.21.1: a models/item/<id>.json parent).
 """
 import json
 from pathlib import Path
@@ -23,14 +31,13 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parent.parent
 
-# version folder -> (keys that make the front element glow, item model style)
+# version folder -> (keys that make an element glow, item model style)
 VERSIONS = {
     "neoforge-26.1.2": ({"light_emission": 15}, "definition"),
     "neoforge-1.21.1": ({"neoforge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
 }
 
 SCREEN = (0x10, 0x1A, 0x26, 255)      # dark navy: reads as a lit panel at full brightness
-
 
 UP, DOWN, LEFT, RIGHT = 1, 2, 4, 8
 FACING_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
@@ -45,60 +52,98 @@ FLAT_ROTATIONS = {
     "down_north": (90, 0), "down_east": (90, 90), "down_south": (90, 180), "down_west": (90, 270),
 }
 
-
-# v0.0.28 (Kryptx: casing and bezel "fully customizable" with dyes): the front is no longer one texture. It is a screen
-# FACE element (flat navy, glowing) plus up to four thin BEZEL strips on the edges that are not joined, each its own
-# element, side by side on the same plane so nothing overlaps. Bezel strips use tint index 1 and full blocks' casing
-# tint index 0; the colours come from the block's ScreenLook at render time (client BlockTintSource / BlockColor), and an
-# undyed screen gets the original slate / brass back. Strip width = BEZEL model units = 1/32 block, Java's
-# ScreenGeometry.BEZEL (halved in v0.0.27). Flat panels have no customizable casing: their sides keep the slate texture.
+# Colours come from the block's ScreenLook at render time (client BlockTintSource / BlockColor): tint index 0 = casing
+# (full blocks), 1 = bezel; an undyed screen gets slate / brass. Strip width = BEZEL model units = 1/32 block, Java's
+# ScreenGeometry.BEZEL (halved in v0.0.27, Kryptx).
 BEZEL = 0.5
+LIP = 0.5                  # how far the frame stands in front of the face, model units (1/32 block)
 GREY_BOTTOM = 198          # bottom strip shade: 198/255 of the bezel colour (the original slate and brass bottoms)
-CASING_TINT = (0x32, 0x39, 0x46)  # LookColors.DEFAULT_CASING: the brightest pixel of the original side texture
+CASING_TINT = (0x32, 0x39, 0x46)  # LookColors.DEFAULT_CASING
+E_TOP, E_BOTTOM, E_LEFT, E_RIGHT = 1, 2, 4, 8   # texture-space edges of a casing face that get the edge line
 
 
 def flat(color, size: int = 16) -> Image.Image:
     return Image.new("RGBA", (size, size), color)
 
 
-def casing_texture(side: Image.Image) -> Image.Image:
-    """The original slate side texture as grey, scaled so that tinting it with CASING_TINT gives the original back."""
-    def lum(c):
-        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-    top = lum(CASING_TINT)
-    out = Image.new("RGBA", side.size)
-    for y in range(side.height):
-        for x in range(side.width):
-            r, g, b, a = side.getpixel((x, y))
-            v = max(0, min(255, round(255 * lum((r, g, b)) / top)))
-            out.putpixel((x, y), (v, v, v, a))
-    return out
+def casing_texture(edges: int, vents: bool) -> Image.Image:
+    """A grey casing face (tinted by the casing colour): flat, with a dark outer line and a light rim on each edge in
+    `edges` and none on the others, so joined neighbours run together. With vents: a three-slot grille (the back)."""
+    base, rim, line, slot, sill = 214, 246, 118, 92, 236
+    img = Image.new("RGBA", (16, 16), (base, base, base, 255))
+    px = img.load()
+
+    def put(x, y, v):
+        px[x, y] = (v, v, v, 255)
+
+    if vents:
+        for y in (5, 8, 11):
+            for x in range(4, 12):
+                put(x, y, slot)
+                put(x, y + 1, sill)
+    for value, inset in ((rim, 1), (line, 0)):       # rims first, then lines, so lines win at the corners
+        for i in range(16):
+            if edges & E_TOP:
+                put(i, inset, value)
+            if edges & E_BOTTOM:
+                put(i, 15 - inset, value)
+            if edges & E_LEFT:
+                put(inset, i, value)
+            if edges & E_RIGHT:
+                put(15 - inset, i, value)
+    return img
+
+
+def casing_edges(mask: int) -> dict:
+    """Which texture edges of each casing face get the edge line, for a north-facing model with joins `mask`. Texture
+    orientation per face is vanilla's default UVs: up u=x v=z (v=0 front); down u=x v=16-z (v=0 back); south u=x;
+    west u=z (u=0 front); east u=16-z (u=0 back). The viewer's RIGHT (from the front) is west (x=0), LEFT is east."""
+    jl, jr, ju, jd = bool(mask & LEFT), bool(mask & RIGHT), bool(mask & UP), bool(mask & DOWN)
+    sides = (0 if jr else E_LEFT) | (0 if jl else E_RIGHT)       # u=0 is west on up, down and south
+    vertical = (0 if ju else E_TOP) | (0 if jd else E_BOTTOM)
+    return {
+        "up": E_TOP | E_BOTTOM | sides,
+        "down": E_TOP | E_BOTTOM | sides,
+        "south": sides | vertical,
+        "west": E_LEFT | E_RIGHT | vertical,
+        "east": E_LEFT | E_RIGHT | vertical,
+    }
 
 
 def front_elements(mask: int, z0: float, glow: dict, cull: bool) -> list:
-    """The screen face and the bezel strips on the north face at depth z0. Left/right as seen from the front: looking
-    at a north face, the viewer's left is +x, so the LEFT strip sits at x 16-BEZEL..16."""
+    """The glowing screen face on the north side at depth z0, inside the frame, and the frame on each edge that is not
+    joined: a LIP-deep strip in front of the face (z0 - LIP .. z0). Left/right as seen from the front: looking at a
+    north face, the viewer's left is +x, so the LEFT strip sits at x 16-BEZEL..16."""
     up, down, left, right = (not mask & UP), (not mask & DOWN), (not mask & LEFT), (not mask & RIGHT)
     y0 = BEZEL if down else 0
     y1 = 16 - BEZEL if up else 16
     x0 = BEZEL if right else 0
     x1 = 16 - BEZEL if left else 16
-
-    def element(frm, to, face):
-        if cull:
-            face = dict(face, cullface="north")
-        return {"from": [frm[0], frm[1], z0], "to": [to[0], to[1], 16], "shade": False, **glow, "faces": {"north": face}}
+    face = {"texture": "#face"}
+    if cull:
+        face["cullface"] = "north"
+    out = [{"from": [x0, y0, z0], "to": [x1, y1, 16], "shade": False, **glow, "faces": {"north": face}}]
 
     bezel = {"texture": "#bezel", "tintindex": 1}
-    out = [element((x0, y0), (x1, y1), {"texture": "#face"})]
+    bottom = {"texture": "#bezel_bottom", "tintindex": 1}
+
+    def strip(frm, to, front, edges):
+        """A frame strip as two elements with the same bounds: the glowing front, and the shaded edges."""
+        front = dict(front, cullface="north") if cull else front
+        bounds = {"from": [frm[0], frm[1], z0 - LIP], "to": [to[0], to[1], z0]}
+        out.append({**bounds, "shade": False, **glow, "faces": {"north": front}})
+        out.append({**bounds, "faces": {side: bezel for side in edges}})
+
+    # Strip ends at the block's sides show only where that side is not joined (else they touch the neighbour's strip).
+    ends = (["west"] if right else []) + (["east"] if left else [])
     if up:
-        out.append(element((0, 16 - BEZEL), (16, 16), bezel))
+        strip((0, 16 - BEZEL), (16, 16), bezel, ["down", "up"] + ends)
     if down:
-        out.append(element((0, 0), (16, BEZEL), {"texture": "#bezel_bottom", "tintindex": 1}))
+        strip((0, 0), (16, BEZEL), bottom, ["up", "down"] + ends)
     if left:
-        out.append(element((16 - BEZEL, y0), (16, y1), bezel))
+        strip((16 - BEZEL, y0), (16, y1), bezel, ["west", "east"])
     if right:
-        out.append(element((0, y0), (BEZEL, y1), bezel))
+        strip((0, y0), (BEZEL, y1), bezel, ["east", "west"])
     return out
 
 
@@ -111,32 +156,35 @@ TEXTURES = {
 
 
 def full_model(mask: int, glow: dict) -> dict:
-    casing = {"texture": "#casing", "tintindex": 0}
+    edges = casing_edges(mask)
+    textures = dict(TEXTURES)
+    for face, e in edges.items():
+        textures[f"c_{face}"] = f"stockframe:block/casing{'_back' if face == 'south' else ''}_e{e}"
+    casing = {face: {"texture": f"#c_{face}", "tintindex": 0, "cullface": face} for face in edges}
     return {
         "parent": "minecraft:block/block",
-        "textures": dict(TEXTURES, casing="stockframe:block/display_monitor_casing"),
-        "elements": [
-            {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {
-                "down": dict(casing, cullface="down"), "up": dict(casing, cullface="up"),
-                "south": dict(casing, cullface="south"), "west": dict(casing, cullface="west"),
-                "east": dict(casing, cullface="east")}},
-            *front_elements(mask, 0, glow, cull=True),
-        ],
+        "textures": textures,
+        "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": casing}, *front_elements(mask, 0, glow, cull=True)],
     }
 
 
 def flat_model(mask: int, glow: dict) -> dict:
-    side = {"texture": "#side"}
     t = 16 - 2  # the panel occupies z 14..16 (the side it is mounted on)
+    edge = {"texture": "#edge", "tintindex": 1}
+    faces = {"south": {"texture": "#side", "cullface": "south"}}
+    # Edges toward a joined neighbour are inside the screen: left out.
+    if not mask & UP:
+        faces["up"] = edge
+    if not mask & DOWN:
+        faces["down"] = edge
+    if not mask & RIGHT:
+        faces["west"] = edge
+    if not mask & LEFT:
+        faces["east"] = edge
     return {
         "parent": "minecraft:block/block",
-        "textures": dict(TEXTURES, side="stockframe:block/display_monitor_side"),
-        "elements": [
-            {"from": [0, 0, t], "to": [16, 16, 16], "faces": {
-                "down": dict(side), "up": dict(side), "west": dict(side), "east": dict(side),
-                "south": dict(side, cullface="south")}},
-            *front_elements(mask, t, glow, cull=False),
-        ],
+        "textures": dict(TEXTURES, side="stockframe:block/display_monitor_side", edge="stockframe:block/screen_edge"),
+        "elements": [{"from": [0, 0, t], "to": [16, 16, 16], "faces": faces}, *front_elements(mask, t, glow, cull=False)],
     }
 
 
@@ -185,11 +233,13 @@ def generate(root: Path, glow: dict, item_style: str) -> None:
     models.mkdir(parents=True, exist_ok=True)
     blockstates.mkdir(parents=True, exist_ok=True)
 
-    side = Image.open(textures_dir / "display_monitor_side.png").convert("RGBA")
-    casing_texture(side).save(textures_dir / "display_monitor_casing.png")
     flat(SCREEN).save(textures_dir / "screen_face.png")
     flat((255, 255, 255, 255)).save(textures_dir / "screen_bezel.png")
     flat((GREY_BOTTOM, GREY_BOTTOM, GREY_BOTTOM, 255)).save(textures_dir / "screen_bezel_bottom.png")
+    flat((255, 255, 255, 255)).save(textures_dir / "screen_edge.png")
+    for edges in range(16):
+        casing_texture(edges, vents=False).save(textures_dir / f"casing_e{edges}.png")
+        casing_texture(edges, vents=True).save(textures_dir / f"casing_back_e{edges}.png")
 
     families = [
         # block id, default bezel RGB (LookColors.DEFAULT_BEZEL / DEFAULT_NOTE_BEZEL), model builder, is flat

@@ -5,7 +5,8 @@
     "face": "stockframe:block/screen_face",
     "bezel": "stockframe:block/screen_bezel",
     "bezel_bottom": "stockframe:block/screen_bezel_bottom",
-    "side": "stockframe:block/display_monitor_side"
+    "side": "stockframe:block/display_monitor_side",
+    "edge": "stockframe:block/screen_edge"
   },
   "elements": [
     {
@@ -20,18 +21,6 @@
         16
       ],
       "faces": {
-        "down": {
-          "texture": "#side"
-        },
-        "up": {
-          "texture": "#side"
-        },
-        "west": {
-          "texture": "#side"
-        },
-        "east": {
-          "texture": "#side"
-        },
         "south": {
           "texture": "#side",
           "cullface": "south"
