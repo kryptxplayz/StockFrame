@@ -37,8 +37,10 @@ VERSIONS = {
     "neoforge-26.1.2": ({"light_emission": 15}, "definition"),
     "neoforge-1.21.1": ({"neoforge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
     "forge-1.20.1": ({"forge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
-    # Fabric 1.20.1 models have no per-element light: the screen renderer draws the face and frame full-bright.
+    # Fabric 1.20.1 and 1.21.1 models have no per-element light (vanilla adds it in 1.21.2): the screen renderer draws
+    # the face and frame full-bright.
     "fabric-1.20.1": ({}, "parent"),
+    "fabric-1.21.1": ({}, "parent"),
 }
 
 SCREEN = (0x10, 0x1A, 0x26, 255)      # dark navy: reads as a lit panel at full brightness

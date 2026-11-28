@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "stockframe:note_screen"
+    }
+  ],
+  "result": {
+    "id": "stockframe:flat_note_screen",
+    "count": 2
+  }
+}

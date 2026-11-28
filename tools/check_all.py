@@ -68,6 +68,14 @@ VERSIONS = {
         "scenes": ["m2", "m3", "m4", "a", "b", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noAe2", "noEnergy"]],
     },
+    "1.21.1-fabric": {
+        "folder": "fabric-1.21.1",
+        # Fabric 1.21.1 has Refined Storage and Team Reborn Energy (no AE2, Mekanism, Ars Nouveau or GuideME release).
+        "integrations": ["noRs", "noEnergy"],
+        "guideme": False,
+        "scenes": ["m2", "m3", "m4", "a", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
+        "without": [["noRs", "noEnergy"]],
+    },
 }
 # Other mods' own asset problems, and Minecraft skipping data a test world kept from a mod that is now absent.
 # The CableBusBlock line: AE2 26.1 beta's own cable model, "Recursive update" while loading, seen in 1 of 11 runs (F5).
