@@ -15,6 +15,7 @@ public final class MekanismCompat {
 
     public static void register() {
         StorageReader.registerContributor(new MekanismChemicalReader());
-        StockFrame.LOGGER.info("[{}] Mekanism found: screens can show chemicals", StockFrame.MODID);
+        StorageReader.registerAdapter(new MekanismQioAdapter()); // QIO: a whole frequency from any QIO block
+        StockFrame.LOGGER.info("[{}] Mekanism found: screens can show chemicals and QIO storage", StockFrame.MODID);
     }
 }
