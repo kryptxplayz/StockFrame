@@ -33,6 +33,7 @@ public final class ResourceDisplay {
             case ENERGY -> Component.translatable("screen.stockframe.energy").getString();
             case CHEMICAL -> chemicalName(id);
             case SOURCE -> Component.translatable("screen.stockframe.source").getString();
+            case EU -> Component.translatable("screen.stockframe.energy_eu").getString();
         };
     }
 
@@ -41,12 +42,17 @@ public final class ResourceDisplay {
      * class is needed; without a translation, the id's path in title case.
      */
     private static String chemicalName(ResourceLocation id) {
-        String key = "chemical." + id.getNamespace() + "." + id.getPath();
+        // 1.20.1 (Mekanism 10.4): ids carry the type, "mekanism:gas/hydrogen", and Mekanism's own key is
+        // "<type>.<namespace>.<name>" ("gas.mekanism.hydrogen" = "Hydrogen", "slurry.mekanism.dirty_iron" = "Dirty Iron Slurry").
+        int slash = id.getPath().indexOf('/');
+        String type = slash > 0 ? id.getPath().substring(0, slash) : "chemical";
+        String path = id.getPath().substring(slash + 1);
+        String key = type + "." + id.getNamespace() + "." + path;
         if (I18n.exists(key)) {
             return I18n.get(key);
         }
         StringBuilder name = new StringBuilder();
-        for (String word : id.getPath().split("_")) {
+        for (String word : path.split("_")) {
             if (!word.isEmpty()) {
                 name.append(name.isEmpty() ? "" : " ").append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
             }
@@ -72,6 +78,7 @@ public final class ResourceDisplay {
                 Item gem = BuiltInRegistries.ITEM.get(SOURCE_ICON);
                 yield new ItemStack(gem == Items.AIR ? Items.AMETHYST_SHARD : gem);
             }
+            case EU -> new ItemStack(Items.REDSTONE);
         };
     }
 
@@ -83,6 +90,7 @@ public final class ResourceDisplay {
             case ENERGY -> ENERGY_AMOUNT_COLOR;
             case CHEMICAL -> CHEMICAL_AMOUNT_COLOR;
             case SOURCE -> SOURCE_AMOUNT_COLOR;
+            case EU -> ENERGY_AMOUNT_COLOR;
         };
     }
 }

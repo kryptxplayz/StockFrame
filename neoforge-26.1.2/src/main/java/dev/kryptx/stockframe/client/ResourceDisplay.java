@@ -33,6 +33,7 @@ public final class ResourceDisplay {
             case ENERGY -> Component.translatable("screen.stockframe.energy").getString();
             case CHEMICAL -> chemicalName(id);
             case SOURCE -> Component.translatable("screen.stockframe.source").getString();
+            case EU -> Component.translatable("screen.stockframe.energy_eu").getString();
         };
     }
 
@@ -72,6 +73,7 @@ public final class ResourceDisplay {
                 Item gem = BuiltInRegistries.ITEM.getValue(SOURCE_ICON);
                 yield new ItemStack(gem == Items.AIR ? Items.AMETHYST_SHARD : gem);
             }
+            case EU -> new ItemStack(Items.REDSTONE);
         };
     }
 
@@ -83,6 +85,7 @@ public final class ResourceDisplay {
             case ENERGY -> ENERGY_AMOUNT_COLOR;
             case CHEMICAL -> CHEMICAL_AMOUNT_COLOR;
             case SOURCE -> SOURCE_AMOUNT_COLOR;
+            case EU -> ENERGY_AMOUNT_COLOR;
         };
     }
 }

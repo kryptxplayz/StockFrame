@@ -159,14 +159,18 @@ class GuidePageTest {
         return false;
     }
 
+    /** An instanceof chain, not a pattern switch: shared code also compiles for 1.20.1 (Java 17). */
     private static List<Span> spansOf(GuidePage.Block block) {
-        return switch (block) {
-            case Heading heading -> heading.spans();
-            case Paragraph paragraph -> paragraph.spans();
-            case ListItem item -> item.spans();
-            case TableRow row -> row.cells().stream().flatMap(List::stream).toList();
-            case Icons icons -> List.of();
-        };
+        if (block instanceof Heading heading) {
+            return heading.spans();
+        } else if (block instanceof Paragraph paragraph) {
+            return paragraph.spans();
+        } else if (block instanceof ListItem item) {
+            return item.spans();
+        } else if (block instanceof TableRow row) {
+            return row.cells().stream().flatMap(List::stream).toList();
+        }
+        return List.of(); // Icons
     }
 
     private static String read(Path file) {

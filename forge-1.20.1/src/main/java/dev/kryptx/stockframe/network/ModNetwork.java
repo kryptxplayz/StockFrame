@@ -140,6 +140,7 @@ public final class ModNetwork {
             case ENERGY -> StorageReader.ENERGY_ID.equals(id);
             case CHEMICAL -> StorageReader.isChemical(id);
             case SOURCE -> StorageReader.SOURCE_ID.equals(id);
+            case EU -> StorageReader.EU_ID.equals(id);
         };
     }
 }

@@ -125,6 +125,7 @@ public final class ModNetwork {
             case ENERGY -> StorageReader.ENERGY_ID.equals(id);
             case CHEMICAL -> StorageReader.isChemical(id);
             case SOURCE -> StorageReader.SOURCE_ID.equals(id);
+            case EU -> false; // GregTech energy exists only on Forge 1.20.1
         };
     }
 }

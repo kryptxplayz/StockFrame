@@ -475,6 +475,9 @@ public class MonitorConfigScreen extends Screen {
         if (everythingCache == null) {
             List<Candidate> all = new ArrayList<>();
             all.add(candidate(ResourceKind.ENERGY, StorageReader.ENERGY_ID));
+            if (net.minecraftforge.fml.ModList.get().isLoaded(StorageReader.GTCEU)) {
+                all.add(candidate(ResourceKind.EU, StorageReader.EU_ID));
+            }
             if (net.minecraftforge.fml.ModList.get().isLoaded(StorageReader.ARS_NOUVEAU)) {
                 all.add(candidate(ResourceKind.SOURCE, StorageReader.SOURCE_ID));
             }

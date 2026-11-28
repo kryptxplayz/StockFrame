@@ -12,7 +12,8 @@ import net.minecraft.world.level.material.Fluid;
 
 /**
  * Everything one linked storage holds right now: item totals, fluid totals (mB), its energy (FE), Mekanism chemical
- * totals (mB, by chemical id) and Ars Nouveau source (one pool with a capacity, like energy). Chemicals and source are
+ * totals (mB, by chemical id), Ars Nouveau source (one pool with a capacity, like energy) and GregTech energy (EU,
+ * one pool with a capacity; Forge 1.20.1 only). Chemicals and source are
  * only ever filled on 1.21.1. Built by {@link StorageReader} once per refresh; turned into
  * screen rows here. Same code in every version folder (only the registry API names differ).
  */
@@ -25,21 +26,29 @@ public record StorageSnapshot(
         Map<ResourceLocation, Long> chemicals,
         boolean hasSource,
         long source,
-        long sourceCapacity) {
+        long sourceCapacity,
+        boolean hasEu,
+        long eu,
+        long euCapacity) {
 
     /** A storage with only items, fluids and energy (every reader except the Mekanism and Ars ones). */
     public StorageSnapshot(Map<Item, Long> items, Map<Fluid, Long> fluids, boolean hasEnergy, long energy, long energyCapacity) {
-        this(items, fluids, hasEnergy, energy, energyCapacity, Map.of(), false, 0, 0);
+        this(items, fluids, hasEnergy, energy, energyCapacity, Map.of(), false, 0, 0, false, 0, 0);
     }
 
     /** Only chemicals: what the Mekanism reader adds to a block. */
     public static StorageSnapshot ofChemicals(Map<ResourceLocation, Long> chemicals) {
-        return new StorageSnapshot(Map.of(), Map.of(), false, 0, 0, chemicals, false, 0, 0);
+        return new StorageSnapshot(Map.of(), Map.of(), false, 0, 0, chemicals, false, 0, 0, false, 0, 0);
     }
 
     /** Only source: what the Ars Nouveau reader adds to a block. */
     public static StorageSnapshot ofSource(long source, long sourceCapacity) {
-        return new StorageSnapshot(Map.of(), Map.of(), false, 0, 0, Map.of(), true, source, sourceCapacity);
+        return new StorageSnapshot(Map.of(), Map.of(), false, 0, 0, Map.of(), true, source, sourceCapacity, false, 0, 0);
+    }
+
+    /** Only GregTech energy (EU): what the GregTech reader adds to a block. */
+    public static StorageSnapshot ofEu(long eu, long euCapacity) {
+        return new StorageSnapshot(Map.of(), Map.of(), false, 0, 0, Map.of(), false, 0, 0, true, eu, euCapacity);
     }
 
     /**
@@ -56,7 +65,10 @@ public record StorageSnapshot(
                 sum(chemicals, other.chemicals),
                 hasSource || other.hasSource,
                 source + other.source,
-                sourceCapacity + other.sourceCapacity);
+                sourceCapacity + other.sourceCapacity,
+                hasEu || other.hasEu,
+                eu + other.eu,
+                euCapacity + other.euCapacity);
     }
 
     /** Auto-mode rows: energy, source, fluids, chemicals, items; each kind largest first (ties by id), capped. */
@@ -64,6 +76,9 @@ public record StorageSnapshot(
         List<StockEntry> rows = new ArrayList<>();
         if (hasEnergy) {
             rows.add(new StockEntry(ResourceKind.ENERGY, StorageReader.ENERGY_ID, energy, energyCapacity, ""));
+        }
+        if (hasEu) {
+            rows.add(new StockEntry(ResourceKind.EU, StorageReader.EU_ID, eu, euCapacity, ""));
         }
         if (hasSource) {
             rows.add(new StockEntry(ResourceKind.SOURCE, StorageReader.SOURCE_ID, source, sourceCapacity, ""));
@@ -125,6 +140,7 @@ public record StorageSnapshot(
             case ENERGY -> hasEnergy ? energy : 0L;
             case CHEMICAL -> chemicals.getOrDefault(id, 0L);
             case SOURCE -> hasSource ? source : 0L;
+            case EU -> hasEu ? eu : 0L;
         };
     }
 
@@ -133,6 +149,7 @@ public record StorageSnapshot(
         return switch (kind) {
             case ENERGY -> hasEnergy ? energyCapacity : 0L;
             case SOURCE -> hasSource ? sourceCapacity : 0L;
+            case EU -> hasEu ? euCapacity : 0L;
             default -> 0L;
         };
     }

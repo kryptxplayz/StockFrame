@@ -45,6 +45,7 @@
   "stockframe.configuration.maxScreenSize": "Max screen size (blocks)",
   "stockframe.configuration.maxScreenSize.tooltip": "Largest screen in either direction. Bigger walls split into several screens.",
   "screen.stockframe.energy": "Energy",
+  "screen.stockframe.energy_eu": "Energy (EU)",
   "block.stockframe.flat_monitor": "Flat Monitor",
   "block.stockframe.note_screen": "Note Screen",
   "block.stockframe.flat_note_screen": "Flat Note Screen",

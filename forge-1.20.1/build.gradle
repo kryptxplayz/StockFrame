@@ -104,6 +104,21 @@ dependencies {
         modRuntimeOnly "blank:${dev_ae2}"
         modRuntimeOnly "blank:${dev_guideme}"
     }
+
+    // GregTech CEu integration (EU energy): same pattern; GregTech needs LDLib + Configuration to load. -PnoGt leaves
+    // all three out of dev runs.
+    modCompileOnly "blank:${dev_gtceu}"
+    if (!providers.gradleProperty('noGt').isPresent()) {
+        modRuntimeOnly "blank:${dev_gtceu}"
+        modRuntimeOnly "blank:${dev_ldlib}"
+        modRuntimeOnly "blank:${dev_configuration}"
+    }
+
+    // Mekanism integration (chemicals): same pattern. -PnoMek leaves it out of dev runs.
+    modCompileOnly "blank:${dev_mekanism}"
+    if (!providers.gradleProperty('noMek').isPresent()) {
+        modRuntimeOnly "blank:${dev_mekanism}"
+    }
 }
 
 // Dev runs start SILENT even in a brand-new run folder (Kryptx, 2026-11-27: the first-launch narrator spoke on the first

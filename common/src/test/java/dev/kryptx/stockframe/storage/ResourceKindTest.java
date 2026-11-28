@@ -24,9 +24,9 @@ class ResourceKindTest {
     @Test
     void displayOrderIsEnergySourceFluidsChemicalsItems() {
         java.util.List<ResourceKind> sorted = new java.util.ArrayList<>(java.util.List.of(ResourceKind.values()));
-        sorted.sort(java.util.Comparator.comparingInt(ResourceKind::displayOrder));
-        assertEquals(java.util.List.of(ResourceKind.ENERGY, ResourceKind.SOURCE, ResourceKind.FLUID, ResourceKind.CHEMICAL,
-                ResourceKind.ITEM), sorted);
+        sorted.sort(java.util.Comparator.comparingInt(ResourceKind::displayOrder)); // stable: FE before EU (both 0)
+        assertEquals(java.util.List.of(ResourceKind.ENERGY, ResourceKind.EU, ResourceKind.SOURCE, ResourceKind.FLUID,
+                ResourceKind.CHEMICAL, ResourceKind.ITEM), sorted);
     }
 
     @Test
@@ -37,8 +37,17 @@ class ResourceKindTest {
         assertEquals(2, ResourceKind.ITEM.ordinal());
         assertEquals(3, ResourceKind.CHEMICAL.ordinal());
         assertEquals(4, ResourceKind.SOURCE.ordinal());
+        assertEquals(5, ResourceKind.EU.ordinal());
         assertEquals(ResourceKind.CHEMICAL, ResourceKind.parse("CHEMICAL"));
         assertEquals(ResourceKind.SOURCE, ResourceKind.parse("SOURCE"));
+        assertEquals(ResourceKind.EU, ResourceKind.parse("EU"));
+    }
+
+    @Test
+    void gregTechEnergyIsInEuWithItsCapacity() {
+        assertEquals("1,000 / 16,000 EU", ResourceKind.EU.formatAmount(CountStyle.GROUPED, 1_000, 16_000));
+        assertEquals("2.5M EU", ResourceKind.EU.formatAmount(CountStyle.SHORT, 2_500_000, 0));
+        assertEquals("∞ EU", ResourceKind.EU.formatAmount(CountStyle.EXACT, Long.MAX_VALUE, Long.MAX_VALUE));
     }
 
     @Test

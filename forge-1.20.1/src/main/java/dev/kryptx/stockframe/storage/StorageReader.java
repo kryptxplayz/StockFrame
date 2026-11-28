@@ -3,6 +3,7 @@ package dev.kryptx.stockframe.storage;
 import dev.kryptx.stockframe.Config;
 import dev.kryptx.stockframe.StockFrame;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -38,6 +39,10 @@ public final class StorageReader {
 
     /** The id source rows and picks use (Ars Nouveau source is one pool, like energy; no registry entry). */
     public static final ResourceLocation SOURCE_ID = new ResourceLocation(StockFrame.MODID, "source");
+    /** The id of the GregTech energy row (EU; Forge 1.20.1 only). */
+    public static final ResourceLocation EU_ID = new ResourceLocation(StockFrame.MODID, "eu");
+    /** GregTech CEu's mod id: the menu offers an EU row only when it is installed. */
+    public static final String GTCEU = "gtceu";
 
     /** Ars Nouveau's mod id: the menu lists "Source" only when it is installed (never on 26.1.2). */
     public static final String ARS_NOUVEAU = "ars_nouveau";
@@ -49,10 +54,12 @@ public final class StorageReader {
     private static final List<ResourceContributor> CONTRIBUTORS = new CopyOnWriteArrayList<>();
 
     /**
-     * Mekanism's chemical registry, found BY NAME so that validating, naming and listing chemicals needs no Mekanism
-     * class (null without Mekanism, so always on 26.1.2, where Mekanism does not exist).
+     * Mekanism 10.4 (the 1.20.1 version) keeps FOUR chemical registries, not 10.7's one: gases, infusion types, pigments
+     * and slurries, and a gas and an infusion type can share a name ("carbon"). So a chemical row's id carries its type:
+     * {@code mekanism:gas/hydrogen}, {@code mekanism:infuse_type/carbon}. The registries are found BY NAME through Forge,
+     * so validating, naming and listing chemicals needs no Mekanism class (empty without Mekanism).
      */
-    public static final ResourceLocation CHEMICAL_REGISTRY_ID = new ResourceLocation("mekanism", "chemical");
+    public static final List<String> CHEMICAL_TYPES = List.of("gas", "infuse_type", "pigment", "slurry");
     private static final ResourceLocation EMPTY_CHEMICAL_ID = new ResourceLocation("mekanism", "empty");
 
     private StorageReader() {}
@@ -65,19 +72,40 @@ public final class StorageReader {
         CONTRIBUTORS.add(contributor);
     }
 
-    /** True for a real (non-empty) Mekanism chemical id; false without Mekanism. */
-    public static boolean isChemical(ResourceLocation id) {
-        Registry<?> registry = BuiltInRegistries.REGISTRY.get(CHEMICAL_REGISTRY_ID);
-        return registry != null && !EMPTY_CHEMICAL_ID.equals(id) && registry.containsKey(id);
+    /** A chemical row's id: the chemical's registry name with its type in front of the path. */
+    public static ResourceLocation chemicalId(String type, ResourceLocation chemical) {
+        return new ResourceLocation(chemical.getNamespace(), type + "/" + chemical.getPath());
     }
 
-    /** Every chemical id, for the menu's "everything" list (empty without Mekanism). */
-    public static List<ResourceLocation> chemicalIds() {
-        Registry<?> registry = BuiltInRegistries.REGISTRY.get(CHEMICAL_REGISTRY_ID);
-        if (registry == null) {
-            return List.of();
+    /** True for a real (non-empty) Mekanism chemical id ({@code mekanism:gas/hydrogen}); false without Mekanism. */
+    public static boolean isChemical(ResourceLocation id) {
+        int slash = id.getPath().indexOf('/');
+        if (slash <= 0 || !CHEMICAL_TYPES.contains(id.getPath().substring(0, slash))) {
+            return false;
         }
-        return registry.keySet().stream().filter(id -> !EMPTY_CHEMICAL_ID.equals(id)).toList();
+        net.minecraftforge.registries.IForgeRegistry<?> registry = chemicalRegistry(id.getPath().substring(0, slash));
+        ResourceLocation chemical = new ResourceLocation(id.getNamespace(), id.getPath().substring(slash + 1));
+        return registry != null && !EMPTY_CHEMICAL_ID.equals(chemical) && registry.containsKey(chemical);
+    }
+
+    /** Every chemical id of every type, for the menu's "everything" list (empty without Mekanism). */
+    public static List<ResourceLocation> chemicalIds() {
+        List<ResourceLocation> ids = new ArrayList<>();
+        for (String type : CHEMICAL_TYPES) {
+            net.minecraftforge.registries.IForgeRegistry<?> registry = chemicalRegistry(type);
+            if (registry != null) {
+                for (ResourceLocation key : registry.getKeys()) {
+                    if (!EMPTY_CHEMICAL_ID.equals(key)) {
+                        ids.add(chemicalId(type, key));
+                    }
+                }
+            }
+        }
+        return ids;
+    }
+
+    private static net.minecraftforge.registries.IForgeRegistry<?> chemicalRegistry(String type) {
+        return net.minecraftforge.registries.RegistryManager.ACTIVE.getRegistry(new ResourceLocation("mekanism", type));
     }
 
     /** True if the block is part of a known network or exposes items, fluids or energy: what the Linker accepts. */

@@ -48,5 +48,11 @@ public class StockFrame {
         if (net.minecraftforge.fml.ModList.get().isLoaded(dev.kryptx.stockframe.compat.ae2.Ae2Compat.MOD_ID)) {
             dev.kryptx.stockframe.compat.ae2.Ae2Compat.register();
         }
+        if (net.minecraftforge.fml.ModList.get().isLoaded(dev.kryptx.stockframe.compat.gtceu.GtceuCompat.MOD_ID)) {
+            dev.kryptx.stockframe.compat.gtceu.GtceuCompat.register();
+        }
+        if (net.minecraftforge.fml.ModList.get().isLoaded(dev.kryptx.stockframe.compat.mekanism.MekanismCompat.MOD_ID)) {
+            dev.kryptx.stockframe.compat.mekanism.MekanismCompat.register();
+        }
     }
 }

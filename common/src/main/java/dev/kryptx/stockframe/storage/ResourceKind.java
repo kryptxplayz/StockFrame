@@ -4,7 +4,7 @@ package dev.kryptx.stockframe.storage;
  * What a screen row counts. Pure Java (no Minecraft classes) so amount formatting is unit-tested directly.
  *
  * <p>New kinds are APPENDED, never inserted or reordered: saved data uses the name, packets the ordinal. The order on
- * screen (auto mode) is {@link #displayOrder()}: energy, source, fluids, chemicals, items.
+ * screen (auto mode) is {@link #displayOrder()}: energy (FE, then EU), source, fluids, chemicals, items.
  */
 public enum ResourceKind {
     ENERGY(" FE", 0),
@@ -16,7 +16,12 @@ public enum ResourceKind {
      * Ars Nouveau source: one pool with a capacity, like energy (a Source Jar holds up to 10,000). No unit: source has
      * only one, and the row is already named "Source" (a unit read "Source 4200 / 10000 Source"). 1.21.1 only.
      */
-    SOURCE("", 1);
+    SOURCE("", 1),
+    /**
+     * GregTech CEu energy, in GregTech's own unit: one pool with a capacity, like FE. Forge 1.20.1 only (the version
+     * All the Mods 9 Expert, a GregTech pack, runs); converting it to FE would show numbers GregTech players never see.
+     */
+    EU(" EU", 0);
 
     private final String unit;
     private final int displayOrder;
@@ -38,7 +43,7 @@ public enum ResourceKind {
     public String formatAmount(CountStyle style, long amount, long capacity) {
         String value = style.format(amount);
         // An infinite (creative) capacity adds nothing: "∞ FE" or "1.2M FE", never "... / ∞ FE".
-        if ((this == ENERGY || this == SOURCE) && capacity > 0 && !CountStyle.isInfinite(capacity)) {
+        if ((this == ENERGY || this == EU || this == SOURCE) && capacity > 0 && !CountStyle.isInfinite(capacity)) {
             return value + " / " + style.format(capacity) + unit;
         }
         return value + unit;

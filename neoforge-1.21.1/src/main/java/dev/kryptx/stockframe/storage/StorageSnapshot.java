@@ -125,6 +125,7 @@ public record StorageSnapshot(
             case ENERGY -> hasEnergy ? energy : 0L;
             case CHEMICAL -> chemicals.getOrDefault(id, 0L);
             case SOURCE -> hasSource ? source : 0L;
+            case EU -> 0L; // GregTech energy exists only on Forge 1.20.1
         };
     }
 
