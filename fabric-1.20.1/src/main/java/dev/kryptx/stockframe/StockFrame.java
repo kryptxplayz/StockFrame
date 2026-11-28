@@ -48,5 +48,11 @@ public class StockFrame implements ModInitializer {
      * loads a class that references a missing mod.
      */
     private static void registerOptionalIntegrations() {
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(dev.kryptx.stockframe.compat.ae2.Ae2Compat.MOD_ID)) {
+            dev.kryptx.stockframe.compat.ae2.Ae2Compat.register();
+        }
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(dev.kryptx.stockframe.compat.energy.TrEnergyCompat.MOD_ID)) {
+            dev.kryptx.stockframe.compat.energy.TrEnergyCompat.register();
+        }
     }
 }

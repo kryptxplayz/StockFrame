@@ -33,6 +33,7 @@ INTEGRATIONS = {  # -P flag that removes the mod -> the line StockFrame logs whe
     "noMek": "Mekanism found",
     "noArs": "Ars Nouveau found",
     "noGt": "GregTech CEu found",
+    "noEnergy": "Team Reborn Energy found",
 }
 # Per version: its folder, the scenes, the boots without optional mods, which integrations it has (their -P flag must
 # be absent from the log exactly when the flag is given) and whether GuideME exists there (then the guide book is also
@@ -61,10 +62,11 @@ VERSIONS = {
     },
     "1.20.1-fabric": {
         "folder": "fabric-1.20.1",
-        "integrations": [],
+        # AE2 Fabric bundles Team Reborn Energy, so "no energy" is only booted together with "no AE2".
+        "integrations": ["noAe2", "noEnergy"],
         "guideme": False,
-        "scenes": ["m2", "m3", "m4", "a", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
-        "without": [],
+        "scenes": ["m2", "m3", "m4", "a", "b", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
+        "without": [["noAe2", "noEnergy"]],
     },
 }
 # Other mods' own asset problems, and Minecraft skipping data a test world kept from a mod that is now absent.

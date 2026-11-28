@@ -201,6 +201,13 @@ public final class DevShots implements net.fabricmc.api.ClientModInitializer {
             case "p1" -> DevPerfScene.plan(this, player);
             case "v2" -> DevLinkerScene.plan(this, player);
             case "t1" -> DevTabScene.plan(this, player);
+            case "b" -> {
+                if (FabricLoader.getInstance().isModLoaded("ae2")) {
+                    DevAe2Scene.plan(this, player); // the only reference; DevAe2Scene holds every AE2 type
+                } else {
+                    LOG.warn("[devshot] scene 'b' needs AE2, which is not loaded");
+                }
+            }
             default -> LOG.warn("[devshot] unknown scene '{}', nothing to do", scene);
         }
     }

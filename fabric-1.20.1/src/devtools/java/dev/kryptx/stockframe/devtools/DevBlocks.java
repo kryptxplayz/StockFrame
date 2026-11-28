@@ -27,8 +27,8 @@ import net.minecraft.world.level.material.Fluids;
 /**
  * DEV ONLY (never in the jar). The dev mod's main entrypoint (both sides): registers a test block that exposes items and
  * fluids through Fabric's Transfer API with fixed contents, so the screenshot harness can check them without a storage
- * mod (lava sits in two tanks, iron in two slots, to test summing). Fabric has no standard energy API, so the dev
- * storage has no energy here. Also registers the dev container ({@link DevContainer}).
+ * mod (lava sits in two tanks, iron in two slots, to test summing). Energy comes through Team Reborn Energy when it is
+ * loaded ({@link DevEnergy}). Also registers the dev container ({@link DevContainer}).
  */
 public final class DevBlocks implements ModInitializer {
 
@@ -44,6 +44,9 @@ public final class DevBlocks implements ModInitializer {
         ItemStorage.SIDED.registerForBlocks((level, pos, state, blockEntity, side) -> InventoryStorage.of(items(), null), DEV_STORAGE);
         FluidStorage.SIDED.registerForBlocks((level, pos, state, blockEntity, side) -> fluids(), DEV_STORAGE);
         DevContainer.register();
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("team_reborn_energy")) {
+            DevEnergy.register();
+        }
     }
 
     private static SimpleContainer items() {
