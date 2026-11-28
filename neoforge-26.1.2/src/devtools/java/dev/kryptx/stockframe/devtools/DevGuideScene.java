@@ -15,7 +15,7 @@ import net.neoforged.fml.ModList;
  */
 final class DevGuideScene {
 
-    static final String[] PAGES = {"display-monitor.md", "writing-notes.md", "what-screens-read.md"};
+    static final String[] PAGES = {"display-monitor.md", "writing-notes.md", "what-screens-read.md", "monitor-linker.md"};
 
     private DevGuideScene() {}
 

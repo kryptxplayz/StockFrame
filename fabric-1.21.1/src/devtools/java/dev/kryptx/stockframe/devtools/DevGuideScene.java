@@ -15,7 +15,7 @@ import net.fabricmc.loader.api.FabricLoader;
  */
 final class DevGuideScene {
 
-    static final String[] PAGES = {"display-monitor.md", "writing-notes.md", "what-screens-read.md"};
+    static final String[] PAGES = {"display-monitor.md", "writing-notes.md", "what-screens-read.md", "monitor-linker.md"};
 
     private DevGuideScene() {}
 
