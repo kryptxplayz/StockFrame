@@ -42,8 +42,11 @@ public class StockFrame {
 
     /**
      * Network adapters for optional mods. Each compat class is only touched inside its isLoaded check, so the JVM never
-     * loads a class that references a missing mod. (Forge 1.20.1 port: AE2, Mekanism, GregTech and Ars come next.)
+     * loads a class that references a missing mod.
      */
     private static void registerOptionalIntegrations() {
+        if (net.minecraftforge.fml.ModList.get().isLoaded(dev.kryptx.stockframe.compat.ae2.Ae2Compat.MOD_ID)) {
+            dev.kryptx.stockframe.compat.ae2.Ae2Compat.register();
+        }
     }
 }

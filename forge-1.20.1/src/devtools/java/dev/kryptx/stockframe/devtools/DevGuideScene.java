@@ -29,7 +29,9 @@ final class DevGuideScene {
         shots.pause(30);
         shots.action(() -> DevShots.LOG.info("[devshot] guide book opened: {}", screenName()));
         shots.shot("h1-1-opened");
-        { // GuideME does not exist for 1.20.1: always the built-in reader
+        if (ModList.get().isLoaded("guideme")) {
+            DevGuideMeScene.pages(shots); // the only reference; DevGuideMeScene holds every GuideME type
+        } else {
             shots.action(() -> {
                 if (Minecraft.getInstance().screen instanceof GuideBookScreen reader) {
                     DevShots.LOG.info("[devshot] built-in reader pages: {}", reader.pageIds());

@@ -65,7 +65,7 @@ public final class ModRegistry {
 
     public static final RegistryObject<LinkToolItem> LINK_TOOL =
             ITEMS.register("link_tool", () -> new LinkToolItem(new Item.Properties().stacksTo(1)));
-    /** The StockFrame Guide (the built-in reader: GuideME does not exist for 1.20.1). */
+    /** The StockFrame Guide (GuideME's guide when installed, else the built-in reader). */
     public static final RegistryObject<GuideBookItem> GUIDE_BOOK =
             ITEMS.register("guide_book", () -> new GuideBookItem(new Item.Properties().stacksTo(1)));
 

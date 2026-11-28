@@ -22,8 +22,11 @@ public final class StockFrameClient {
         ModNetwork.setOpenConfigHandler(payload -> Minecraft.getInstance().setScreen(new MonitorConfigScreen(payload)));
         // Clicks on note screens are decided here on the client (the layout needs the font).
         NoteInteractions.setClientHandler(new ClientNoteInteractions());
-        // The StockFrame Guide book: the built-in reader (GuideME does not exist for 1.20.1).
+        // The StockFrame Guide book: GuideME's guide when GuideME is installed, else the built-in reader.
         dev.kryptx.stockframe.item.GuideBookItem.setClientOpener(GuideBookClient::open);
+        if (net.minecraftforge.fml.ModList.get().isLoaded("guideme")) {
+            StockFrame.LOGGER.info("GuideME found: the StockFrame Guide opens as a GuideME guide");
+        }
     }
 
     /**

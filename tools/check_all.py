@@ -53,10 +53,10 @@ VERSIONS = {
     },
     "1.20.1-forge": {
         "folder": "forge-1.20.1",
-        "integrations": [],
-        "guideme": False,
-        "scenes": ["m2", "m3", "m4", "a", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
-        "without": [],
+        "integrations": ["noAe2"],
+        "guideme": True,
+        "scenes": ["m2", "m3", "m4", "a", "b", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
+        "without": [["noAe2"]],
     },
 }
 # Other mods' own asset problems, and Minecraft skipping data a test world kept from a mod that is now absent.

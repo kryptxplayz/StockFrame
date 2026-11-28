@@ -36,6 +36,13 @@ signs and to-do lists.
     side="BOTH"
 
 [[dependencies.${mod_id}]]
+    modId="guideme"
+    mandatory=false
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
     modId="mekanism"
     mandatory=false
     versionRange="*"

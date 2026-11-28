@@ -27,8 +27,10 @@ sourceSets {
     }
     // DEV ONLY: the screenshot harness (src/devtools). Not part of the jar task, so it never ships.
     devtools {
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
+        // Main's full classpaths too: the remapped mod jars (AE2, Functional Storage...) are added to main by the
+        // mod* configurations, and the harness compiles against them and runs with them.
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
 }
 
@@ -91,6 +93,17 @@ dependencies {
     // Dev runs only: Functional Storage (+ Titanium) so the dev client has a real Storage Controller to link to.
     modRuntimeOnly "blank:${dev_functionalstorage}"
     modRuntimeOnly "blank:${dev_titanium}"
+
+    // AE2 integration: compiled against the real AE2 jar, OPTIONAL at runtime (registered only when AE2 is loaded).
+    // -PnoAe2 leaves it out of dev runs, to prove StockFrame still loads without it.
+    modCompileOnly "blank:${dev_ae2}"
+    // GuideME 20.1.x: AE2 15 needs it to load (so it comes with AE2 in dev runs, as on the newer versions), and the
+    // guide book can open StockFrame's GuideME guide when it is installed.
+    modCompileOnly "blank:${dev_guideme}"
+    if (!providers.gradleProperty('noAe2').isPresent()) {
+        modRuntimeOnly "blank:${dev_ae2}"
+        modRuntimeOnly "blank:${dev_guideme}"
+    }
 }
 
 // Dev runs start SILENT even in a brand-new run folder (Kryptx, 2026-11-27: the first-launch narrator spoke on the first
