@@ -64,6 +64,29 @@
         14.5
       ],
       "to": [
+        0.5,
+        0.5,
+        15
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      },
+      "faces": {
+        "north": {
+          "texture": "#bezel_bottom",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        0,
+        14.5
+      ],
+      "to": [
         16,
         0.5,
         15
@@ -84,6 +107,30 @@
       "from": [
         0,
         0,
+        14.495
+      ],
+      "to": [
+        16,
+        0.5,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bezel",
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            16,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        0,
         14.5
       ],
       "to": [
@@ -94,15 +141,13 @@
       "faces": {
         "up": {
           "texture": "#bezel",
-          "tintindex": 1
-        },
-        "down": {
-          "texture": "#bezel",
-          "tintindex": 1
-        },
-        "west": {
-          "texture": "#bezel",
-          "tintindex": 1
+          "tintindex": 1,
+          "uv": [
+            0.5,
+            0,
+            16,
+            0.5
+          ]
         }
       }
     },
@@ -132,6 +177,30 @@
     {
       "from": [
         0,
+        0,
+        14.495
+      ],
+      "to": [
+        0.5,
+        16,
+        15
+      ],
+      "faces": {
+        "west": {
+          "texture": "#bezel",
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            0.5,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
         0.5,
         14.5
       ],
@@ -143,11 +212,13 @@
       "faces": {
         "east": {
           "texture": "#bezel",
-          "tintindex": 1
-        },
-        "west": {
-          "texture": "#bezel",
-          "tintindex": 1
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            0.5,
+            15.5
+          ]
         }
       }
     }

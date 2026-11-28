@@ -94,6 +94,30 @@
       "from": [
         0,
         0,
+        -0.505
+      ],
+      "to": [
+        0.5,
+        16,
+        0
+      ],
+      "faces": {
+        "west": {
+          "texture": "#bezel",
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            0.5,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
         -0.5
       ],
       "to": [
@@ -104,11 +128,13 @@
       "faces": {
         "east": {
           "texture": "#bezel",
-          "tintindex": 1
-        },
-        "west": {
-          "texture": "#bezel",
-          "tintindex": 1
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            0.5,
+            16
+          ]
         }
       }
     }

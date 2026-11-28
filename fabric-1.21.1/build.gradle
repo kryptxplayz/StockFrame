@@ -51,6 +51,8 @@ repositories {
 }
 
 loom {
+    // Font.getFontSet, for the renderer's glowing face and frame (see the file).
+    accessWidenerPath = file('src/main/resources/stockframe.accesswidener')
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
@@ -140,6 +142,7 @@ def seedDevOptions = tasks.register('seedDevOptions') {
     }
 }
 tasks.matching { it.name in ['runClient', 'runDevshot'] }.configureEach { dependsOn seedDevOptions }
+
 
 tasks.named('test', Test) {
     useJUnitPlatform()

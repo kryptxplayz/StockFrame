@@ -46,6 +46,8 @@ repositories {
 }
 
 loom {
+    // Font.getFontSet, for the renderer's glowing face and frame (see the file).
+    accessWidenerPath = file('src/main/resources/stockframe.accesswidener')
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
@@ -62,6 +64,11 @@ loom {
             name = 'Devshot'
             source sourceSets.devtools
             vmArg "-Dstockframe.devshot=${providers.gradleProperty('scene').getOrElse('m2')}"
+            if (providers.gradleProperty('iris').isPresent()) {
+                // Loom's dev LWJGL is 3.3.2-snapshot; Sodium 0.5 refuses anything but 3.3.1 unless this check is off
+                // (dev runs only: a real 1.20.1 launcher ships 3.3.1).
+                vmArg '-Dsodium.checks.issue2561=false'
+            }
         }
         // gradlew :fabric-1.20.1:runDevserver: a REAL dedicated server in run-server/ that checks a linked screen and a
         // note screen server-side and stops (devtools DevServerCheck).
@@ -94,6 +101,18 @@ dependencies {
     modCompileOnly "teamreborn:energy:${tr_energy_version}"
     if (!providers.gradleProperty('noEnergy').isPresent()) {
         modRuntimeOnly "teamreborn:energy:${tr_energy_version}"
+    }
+
+    // -Piris adds Sodium + Iris (+ Indium) to a dev run, OPT-IN, with Kryptx's shader pack switched on (scene s1: screens
+    // under shaders; 2026-11-27 he saw the bezel tear and the face turn brown with Complementary Reimagined + Euphoria
+    // Patches in Homestead). Jars copied from his Homestead instance into libs-dev/, the pack into run/shaderpacks/
+    // (neither is committed).
+    if (providers.gradleProperty('iris').isPresent()) {
+        modRuntimeOnly 'blank:sodium-fabric-0.5.13+mc1.20.1'
+        modRuntimeOnly 'blank:iris-1.7.6+mc1.20.1'
+        modRuntimeOnly 'blank:indium-1.0.36+mc1.20.1'
+        // Iris's own bundled libraries (inside its jar; the dev run does not unpack them), extracted to libs-dev/iris-lib-*.jar.
+        runtimeOnly fileTree('libs-dev') { include 'iris-lib-*.jar' }
     }
 
     testImplementation platform('org.junit:junit-bom:5.11.3')
@@ -130,6 +149,20 @@ def seedDevOptions = tasks.register('seedDevOptions') {
     }
 }
 tasks.matching { it.name in ['runClient', 'runDevshot'] }.configureEach { dependsOn seedDevOptions }
+
+// -Piris: switch Iris on with his pack (the file is only read when Iris is loaded, so other runs ignore it).
+// Read at configuration time (the configuration cache forbids touching the project while a task runs).
+def irisShaderPack = providers.gradleProperty('irisPack').getOrElse('EXTREME ComplementaryReimagined_r5.9.3 + EuphoriaPatches_1.10.5')
+def irisOn = providers.gradleProperty('iris').isPresent()
+def irisConfigFile = file('run/config/iris.properties')
+def seedIrisConfig = tasks.register('seedIrisConfig') {
+    onlyIf { irisOn }
+    doLast {
+        irisConfigFile.parentFile.mkdirs()
+        irisConfigFile.text = "shaderPack=${irisShaderPack}\nenableShaders=true\n"
+    }
+}
+tasks.matching { it.name in ['runClient', 'runDevshot'] }.configureEach { dependsOn seedIrisConfig }
 
 tasks.named('test', Test) {
     useJUnitPlatform()

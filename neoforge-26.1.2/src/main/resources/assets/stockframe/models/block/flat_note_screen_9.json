@@ -61,6 +61,26 @@
         14.5
       ],
       "to": [
+        15.5,
+        0.5,
+        15
+      ],
+      "shade": false,
+      "light_emission": 15,
+      "faces": {
+        "north": {
+          "texture": "#bezel_bottom",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        15.5,
+        0,
+        14.5
+      ],
+      "to": [
         16,
         0.5,
         15
@@ -78,7 +98,7 @@
       "from": [
         0,
         0,
-        14.5
+        14.495
       ],
       "to": [
         16,
@@ -86,17 +106,39 @@
         15
       ],
       "faces": {
-        "up": {
-          "texture": "#bezel",
-          "tintindex": 1
-        },
         "down": {
           "texture": "#bezel",
-          "tintindex": 1
-        },
-        "east": {
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            16,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        14.5
+      ],
+      "to": [
+        15.5,
+        0.5,
+        15
+      ],
+      "faces": {
+        "up": {
           "texture": "#bezel",
-          "tintindex": 1
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            15.5,
+            0.5
+          ]
         }
       }
     },
@@ -123,6 +165,30 @@
     {
       "from": [
         15.5,
+        0,
+        14.495
+      ],
+      "to": [
+        16,
+        16,
+        15
+      ],
+      "faces": {
+        "east": {
+          "texture": "#bezel",
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            0.5,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        15.5,
         0.5,
         14.5
       ],
@@ -134,11 +200,13 @@
       "faces": {
         "west": {
           "texture": "#bezel",
-          "tintindex": 1
-        },
-        "east": {
-          "texture": "#bezel",
-          "tintindex": 1
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            0.5,
+            15.5
+          ]
         }
       }
     }

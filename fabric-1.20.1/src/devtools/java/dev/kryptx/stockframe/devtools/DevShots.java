@@ -198,6 +198,7 @@ public final class DevShots implements net.fabricmc.api.ClientModInitializer {
             case "j1" -> DevFontScene.plan(this, player);
             case "j2" -> DevCentreScene.plan(this, player);
             case "k1" -> DevDyeScene.plan(this, player);
+            case "s1" -> DevShaderScene.plan(this, player);
             case "p1" -> DevPerfScene.plan(this, player);
             case "v2" -> DevLinkerScene.plan(this, player);
             case "t1" -> DevTabScene.plan(this, player);

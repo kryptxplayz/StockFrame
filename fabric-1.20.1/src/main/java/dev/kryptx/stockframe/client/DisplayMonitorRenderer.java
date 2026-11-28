@@ -6,6 +6,8 @@ import dev.kryptx.stockframe.block.DisplayMonitorBlockEntity;
 import dev.kryptx.stockframe.block.ScreenFrame;
 import dev.kryptx.stockframe.block.ScreenLook;
 import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Style;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -150,15 +152,18 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
     }
 
     /**
-     * The chosen background: one full-bright quad over the whole face inside the bezel, behind the text. Drawn from
-     * the text's top-left corner, so it sits {@link #BACKGROUND_OFFSET} in front of the face.
+     * The chosen background (on Fabric always drawn, see extract): one full-bright sheet over the whole face inside the
+     * bezel, behind the text. Drawn from the text's top-left corner, so it sits {@link #BACKGROUND_OFFSET} in front of
+     * the face.
      */
-    private static void drawBackground(MultiBufferSource buffers, PoseStack poseStack, int color, float width, float height) {
+    private void drawBackground(MultiBufferSource buffers, PoseStack poseStack, int color, float width, float height) {
         float z = BACKGROUND_OFFSET - FACE_OFFSET;
         VertexConsumer buffer = buffers.getBuffer(RenderType.textBackground());
         Matrix4f matrix = poseStack.last().pose();
         int alpha = color >>> 24, red = color >> 16 & 0xFF, green = color >> 8 & 0xFF, blue = color & 0xFF;
-        // Counter-clockwise as seen from the front: top-left, bottom-left, bottom-right, top-right.
+        // Counter-clockwise as seen from the front: top-left, bottom-left, bottom-right, top-right. A plain coloured
+        // quad on purpose: through the font's white glyph (as the frame is drawn) shader packs made the face blotchy
+        // and see-through (Complementary Reimagined, scene s1, 2026-11-27).
         buffer.vertex(matrix, 0F, 0F, z).color(red, green, blue, alpha).uv2(FULL_BRIGHT).endVertex();
         buffer.vertex(matrix, 0F, -height, z).color(red, green, blue, alpha).uv2(FULL_BRIGHT).endVertex();
         buffer.vertex(matrix, width, -height, z).color(red, green, blue, alpha).uv2(FULL_BRIGHT).endVertex();
@@ -169,25 +174,30 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
      * The glowing frame (Fabric only, see extract): four full-bright strips on the frame's front plane around the whole
      * screen, BEZEL wide, the bottom one shaded like the model's (198/255). Drawn from the text area's top-left corner.
      */
-    private static void drawFrame(MultiBufferSource buffers, PoseStack poseStack, int color, float width, float height) {
+    private void drawFrame(MultiBufferSource buffers, PoseStack poseStack, int color, float width, float height) {
         float z = LIP_FRONT - FACE_OFFSET;
-        VertexConsumer buffer = buffers.getBuffer(RenderType.textBackground());
         Matrix4f matrix = poseStack.last().pose();
         int shaded = 0xFF000000 | ((color >> 16 & 0xFF) * 198 / 255) << 16 | ((color >> 8 & 0xFF) * 198 / 255) << 8
                 | ((color & 0xFF) * 198 / 255);
-        quad(buffer, matrix, -BEZEL, BEZEL, width + BEZEL, 0F, z, color);           // top
-        quad(buffer, matrix, -BEZEL, -height, width + BEZEL, -height - BEZEL, z, shaded); // bottom
-        quad(buffer, matrix, -BEZEL, 0F, 0F, -height, z, color);                      // left side (local -X)
-        quad(buffer, matrix, width, 0F, width + BEZEL, -height, z, color);            // right side (local +X)
+        fill(buffers, matrix, -BEZEL, BEZEL, width + BEZEL, 0F, z, color);           // top
+        fill(buffers, matrix, -BEZEL, -height, width + BEZEL, -height - BEZEL, z, shaded); // bottom
+        fill(buffers, matrix, -BEZEL, 0F, 0F, -height, z, color);                      // left side (local -X)
+        fill(buffers, matrix, width, 0F, width + BEZEL, -height, z, color);            // right side (local +X)
     }
 
-    /** One full-bright quad from (x0, y0) top-left to (x1, y1) bottom-right, counter-clockwise from the front. */
-    private static void quad(VertexConsumer buffer, Matrix4f matrix, float x0, float y0, float x1, float y1, float z, int color) {
-        int alpha = color >>> 24, red = color >> 16 & 0xFF, green = color >> 8 & 0xFF, blue = color & 0xFF;
-        buffer.vertex(matrix, x0, y0, z).color(red, green, blue, alpha).uv2(FULL_BRIGHT).endVertex();
-        buffer.vertex(matrix, x0, y1, z).color(red, green, blue, alpha).uv2(FULL_BRIGHT).endVertex();
-        buffer.vertex(matrix, x1, y1, z).color(red, green, blue, alpha).uv2(FULL_BRIGHT).endVertex();
-        buffer.vertex(matrix, x1, y0, z).color(red, green, blue, alpha).uv2(FULL_BRIGHT).endVertex();
+    /**
+     * One full-bright frame strip, (left, top) to (right, bottom), drawn the way Minecraft draws a text background: the
+     * font's white glyph in the text render type, with polygon offset. Shader packs (Iris) then light and layer it like
+     * the text itself (Kryptx, 2026-11-27, Complementary Reimagined + Euphoria Patches: as plain coloured quads the
+     * strips came out dull and could flicker against the model's own frame).
+     */
+    private void fill(MultiBufferSource buffers, Matrix4f matrix, float left, float top, float right, float bottom, float z, int color) {
+        BakedGlyph white = font.getFontSet(Style.DEFAULT_FONT).whiteGlyph();
+        VertexConsumer buffer = buffers.getBuffer(white.renderType(Font.DisplayMode.POLYGON_OFFSET));
+        float a = (color >>> 24) / 255F, r = (color >> 16 & 0xFF) / 255F, g = (color >> 8 & 0xFF) / 255F, b = (color & 0xFF) / 255F;
+        // renderEffect goes (x0, y0), (x1, y0), (x1, y1), (x0, y1): starting bottom-left keeps it counter-clockwise from
+        // the front, so the text render type's back-face culling keeps it.
+        white.renderEffect(new BakedGlyph.Effect(left, bottom, right, top, z, r, g, b, a), matrix, buffer, FULL_BRIGHT);
     }
 
     /**

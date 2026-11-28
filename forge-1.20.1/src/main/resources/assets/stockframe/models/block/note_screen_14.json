@@ -102,6 +102,30 @@
       "from": [
         0,
         15.5,
+        -0.505
+      ],
+      "to": [
+        16,
+        16,
+        0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bezel",
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            16,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        15.5,
         -0.5
       ],
       "to": [
@@ -112,11 +136,13 @@
       "faces": {
         "down": {
           "texture": "#bezel",
-          "tintindex": 1
-        },
-        "up": {
-          "texture": "#bezel",
-          "tintindex": 1
+          "tintindex": 1,
+          "uv": [
+            0,
+            0,
+            16,
+            0.5
+          ]
         }
       }
     }

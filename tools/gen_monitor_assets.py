@@ -65,6 +65,7 @@ FLAT_ROTATIONS = {
 # ScreenGeometry.BEZEL (halved in v0.0.27, Kryptx).
 BEZEL = 0.5
 LIP = 0.5                  # how far the frame stands in front of the face, model units (1/32 block)
+SEAL = 0.005               # the lip's outer sides overlap the front by this much (see front_elements)
 FLAT_THICKNESS = 1         # flat panels, model units = Java's FlatMonitorBlock.THICKNESS (2 until v0.0.34)
 GREY_BOTTOM = 198          # bottom strip shade: 198/255 of the bezel colour (the original slate and brass bottoms)
 CASING_TINT = (0x32, 0x39, 0x46)  # LookColors.DEFAULT_CASING
@@ -136,23 +137,58 @@ def front_elements(mask: int, z0: float, glow: dict, cull: bool) -> list:
     bezel = {"texture": "#bezel", "tintindex": 1}
     bottom = {"texture": "#bezel_bottom", "tintindex": 1}
 
-    def strip(frm, to, front, edges):
-        """A frame strip as two elements with the same bounds: the glowing front, and the shaded edges."""
-        front = dict(front, cullface="north") if cull else front
-        bounds = {"from": [frm[0], frm[1], z0 - LIP], "to": [to[0], to[1], z0]}
-        out.append({**bounds, "shade": False, **glow, "faces": {"north": front}})
-        out.append({**bounds, "faces": {side: bezel for side in edges}})
+    # WATERTIGHT (Kryptx, 2026-11-27: with a shader pack a dashed crack of sky showed along the bezel). Two faces that
+    # share an edge must share BOTH its corners: where one face's edge ran past a corner of the other (a "T-junction"),
+    # rounding opened hairline gaps that a shader pack's per-frame jitter made visible. So: each outer side of the lip is
+    # ONE face over the block's whole side (it meets the casing's or panel's side face corner to corner), each inner side
+    # spans exactly the screen face's edge, and the top and bottom fronts are cut where the side strips meet them.
+    def front(frm, to, texture):
+        """A front (glowing) face of the frame, LIP in front of the screen face."""
+        texture = dict(texture, cullface="north") if cull else texture
+        out.append({"from": [frm[0], frm[1], z0 - LIP], "to": [to[0], to[1], z0], "shade": False, **glow,
+                    "faces": {"north": texture}})
 
-    # Strip ends at the block's sides show only where that side is not joined (else they touch the neighbour's strip).
-    ends = (["west"] if right else []) + (["east"] if left else [])
+    def sides(frm, to, faces, outer=False):
+        """Shaded side faces of the frame's lip. An OUTER side reaches SEAL past the front: the front faces are cut where
+        the side strips meet them (so their corners sit inside the outer side's front edge), and the overlap closes the
+        hairline that would otherwise open along that corner edge. Invisible: 1/3200 of a block."""
+        front_z = z0 - LIP - (SEAL if outer else 0)
+        out.append({"from": [frm[0], frm[1], front_z], "to": [to[0], to[1], z0],
+                    "faces": {s: dict(bezel, uv=lip_uv(s, frm, to)) for s in faces}})
+
+    def lip_uv(side, frm, to):
+        """Explicit UVs inside the texture. Left to Minecraft, a side face's UV follows its z, and on a full block the lip
+        sits at z -0.5..0: a NEGATIVE u (or v) samples outside the sprite, into the atlas's transparent padding. Without
+        shaders that hid in a sub-pixel sliver; shader packs discard transparent pixels, so the sky showed through as a
+        dashed crack along the bezel (Kryptx, 2026-11-27)."""
+        depth = LIP
+        if side in ("west", "east"):
+            return [0, 16 - to[1], depth, 16 - frm[1]]
+        return [frm[0], 0, to[0], depth]
+
+    def cuts(lo, hi):
+        """0..16 cut at lo and hi (where the side strips are), empty pieces dropped."""
+        points = [0, lo, hi, 16]
+        return [(a, b) for a, b in zip(points, points[1:]) if b > a]
+
     if up:
-        strip((0, 16 - BEZEL), (16, 16), bezel, ["down", "up"] + ends)
+        for a, b in cuts(x0, x1):
+            front((a, 16 - BEZEL), (b, 16), bezel)
+        sides((0, 16 - BEZEL), (16, 16), ["up"], outer=True)
+        sides((x0, 16 - BEZEL), (x1, 16), ["down"])   # inner
     if down:
-        strip((0, 0), (16, BEZEL), bottom, ["up", "down"] + ends)
+        for a, b in cuts(x0, x1):
+            front((a, 0), (b, BEZEL), bottom)
+        sides((0, 0), (16, BEZEL), ["down"], outer=True)
+        sides((x0, 0), (x1, BEZEL), ["up"])
     if left:
-        strip((16 - BEZEL, y0), (16, y1), bezel, ["west", "east"])
+        front((16 - BEZEL, y0), (16, y1), bezel)
+        sides((16 - BEZEL, 0), (16, 16), ["east"], outer=True)  # the whole side, corners included
+        sides((16 - BEZEL, y0), (16, y1), ["west"])   # inner
     if right:
-        strip((0, y0), (BEZEL, y1), bezel, ["east", "west"])
+        front((0, y0), (BEZEL, y1), bezel)
+        sides((0, 0), (BEZEL, 16), ["west"], outer=True)
+        sides((0, y0), (BEZEL, y1), ["east"])
     return out
 
 
