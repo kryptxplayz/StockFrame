@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A 2-pixel panel that sits flat against whatever it was placed on: a wall, a floor or a ceiling. Uses vanilla's
+ * A 1-pixel panel that sits flat against whatever it was placed on: a wall, a floor or a ceiling. Uses vanilla's
  * front-and-top orientation (the jigsaw block's): front = the face it was placed on, pointing at the viewer; top = which
  * way the text runs. On a floor the top points away from the player (read it looking down); on a ceiling it points
  * back towards the player (read it looking up).
@@ -37,8 +37,11 @@ public class FlatMonitorBlock extends AbstractScreenBlock {
         return false;
     }
 
-    /** Panel thickness in pixels; the panel occupies the side of the block it is mounted on. */
-    public static final int THICKNESS = 2;
+    /**
+     * Panel thickness in pixels; the panel occupies the side of the block it is mounted on. 2 until v0.0.34, halved on
+     * Kryptx's ask (tools/gen_monitor_assets.py FLAT_THICKNESS must match: the models are drawn from it).
+     */
+    public static final int THICKNESS = 1;
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 

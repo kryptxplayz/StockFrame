@@ -10,7 +10,7 @@ item_ids:
 
 <BlockImage id="flat_monitor" scale="4" />
 
-The Flat Monitor works exactly like a [Display Monitor](display-monitor.md), as a thin panel two pixels deep. Place it
+The Flat Monitor works exactly like a [Display Monitor](display-monitor.md), as a thin panel one pixel deep. Place it
 on a wall, a floor or a ceiling.
 
 * On a floor, the top of the text points away from you.

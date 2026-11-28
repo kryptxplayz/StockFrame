@@ -1,6 +1,6 @@
 """Generates every screen block's textures, models, blockstates and item models.
 
-Four blocks share one scheme: display_monitor (full block) and flat_monitor (2-pixel panel) with a slate bezel, and
+Four blocks share one scheme: display_monitor (full block) and flat_monitor (1-pixel panel) with a slate bezel, and
 note_screen / flat_note_screen with a brass bezel so note boards read differently at a glance.
 
 For every combination of joined edges (up/down/left/right = 16 masks) it writes a block model whose frame and casing
@@ -57,6 +57,7 @@ FLAT_ROTATIONS = {
 # ScreenGeometry.BEZEL (halved in v0.0.27, Kryptx).
 BEZEL = 0.5
 LIP = 0.5                  # how far the frame stands in front of the face, model units (1/32 block)
+FLAT_THICKNESS = 1         # flat panels, model units = Java's FlatMonitorBlock.THICKNESS (2 until v0.0.34)
 GREY_BOTTOM = 198          # bottom strip shade: 198/255 of the bezel colour (the original slate and brass bottoms)
 CASING_TINT = (0x32, 0x39, 0x46)  # LookColors.DEFAULT_CASING
 E_TOP, E_BOTTOM, E_LEFT, E_RIGHT = 1, 2, 4, 8   # texture-space edges of a casing face that get the edge line
@@ -169,7 +170,7 @@ def full_model(mask: int, glow: dict) -> dict:
 
 
 def flat_model(mask: int, glow: dict) -> dict:
-    t = 16 - 2  # the panel occupies z 14..16 (the side it is mounted on)
+    t = 16 - FLAT_THICKNESS  # the panel occupies the side it is mounted on (z 15..16)
     edge = {"texture": "#edge", "tintindex": 1}
     faces = {"south": {"texture": "#side", "cullface": "south"}}
     # Edges toward a joined neighbour are inside the screen: left out.
