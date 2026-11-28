@@ -1,6 +1,8 @@
 pluginManagement {
     repositories {
         gradlePluginPortal()
+        // Fabric Loom (the fabric-* folders)
+        maven { url = 'https://maven.fabricmc.net/' }
     }
 }
 
@@ -15,3 +17,4 @@ rootProject.name = 'stock-frame'
 include 'neoforge-26.1.2'
 include 'neoforge-1.21.1'
 include 'forge-1.20.1'
+include 'fabric-1.20.1'

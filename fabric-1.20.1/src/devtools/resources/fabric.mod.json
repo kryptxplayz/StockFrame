@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "stockframe_dev",
+  "version": "1.0.0",
+  "name": "StockFrame dev harness",
+  "description": "DEV ONLY (never shipped): the screenshot harness and the dedicated-server check.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.kryptx.stockframe.devtools.DevBlocks"],
+    "client": ["dev.kryptx.stockframe.devtools.DevShots"],
+    "server": ["dev.kryptx.stockframe.devtools.DevServerCheck"]
+  },
+  "depends": {
+    "stockframe": "*"
+  }
+}

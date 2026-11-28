@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "item": "stockframe:display_monitor"
+    }
+  ],
+  "result": {
+    "item": "stockframe:guide_book"
+  }
+}

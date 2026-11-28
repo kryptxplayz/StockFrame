@@ -24,6 +24,10 @@ bin/
 # or ship them. "**/" so it matches inside every version folder (a bare "libs-dev/*.jar" only matches the repo root).
 **/libs-dev/*.jar
 
+# Python caches (tools/*.py run and import each other)
+__pycache__/
+*.pyc
+
 # Logs and OS noise
 *.log
 logs/

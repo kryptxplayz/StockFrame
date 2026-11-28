@@ -59,6 +59,13 @@ VERSIONS = {
         "scenes": ["m2", "m3", "m4", "a", "b", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "g5", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noAe2"], ["noGt"], ["noMek"], ["noArs"], ["noAe2", "noGt", "noMek", "noArs"]],
     },
+    "1.20.1-fabric": {
+        "folder": "fabric-1.20.1",
+        "integrations": [],
+        "guideme": False,
+        "scenes": ["m2", "m3", "m4", "a", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
+        "without": [],
+    },
 }
 # Other mods' own asset problems, and Minecraft skipping data a test world kept from a mod that is now absent.
 # The CableBusBlock line: AE2 26.1 beta's own cable model, "Recursive update" while loading, seen in 1 of 11 runs (F5).
@@ -69,7 +76,9 @@ NOISE = re.compile(
     r"titanium|GeckoLib|realms|telemetry|narrator|missing model for variant|Unable to load model"
     r"|Unable to bake model: 'CableBusBlock"
     r"|AttachmentHolder|Tried to load invalid item|unrecognized recipe|Ignoring unknown attribute"
-    r"|Error loading class: org/embeddedt/modernfix/|unidentified mapping",
+    r"|Error loading class: org/embeddedt/modernfix/|unidentified mapping"
+    # Fabric dev runs: Loom's offline dev account fails Mojang's auth check (and its stack trace lines).
+    r"|Failed to verify authentication|InvalidCredentialsException|MinecraftClientHttpException|Status: 401",
     re.IGNORECASE)
 OURS = re.compile(r"stockframe|NoClassDefFound|ClassNotFoundException", re.IGNORECASE)
 TIMEOUT = 400

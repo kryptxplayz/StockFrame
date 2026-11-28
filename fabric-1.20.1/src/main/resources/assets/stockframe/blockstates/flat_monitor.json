@@ -1,0 +1,852 @@
+{
+  "variants": {
+    "down=false,left=false,orientation=north_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0"
+    },
+    "down=false,left=false,orientation=east_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "y": 90
+    },
+    "down=false,left=false,orientation=south_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "y": 180
+    },
+    "down=false,left=false,orientation=west_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "y": 270
+    },
+    "down=false,left=false,orientation=up_south,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "x": 270
+    },
+    "down=false,left=false,orientation=up_west,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "x": 270,
+      "y": 90
+    },
+    "down=false,left=false,orientation=up_north,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "x": 270,
+      "y": 180
+    },
+    "down=false,left=false,orientation=up_east,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "x": 270,
+      "y": 270
+    },
+    "down=false,left=false,orientation=down_north,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "x": 90
+    },
+    "down=false,left=false,orientation=down_east,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "x": 90,
+      "y": 90
+    },
+    "down=false,left=false,orientation=down_south,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "x": 90,
+      "y": 180
+    },
+    "down=false,left=false,orientation=down_west,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_0",
+      "x": 90,
+      "y": 270
+    },
+    "down=false,left=false,orientation=north_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1"
+    },
+    "down=false,left=false,orientation=east_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "y": 90
+    },
+    "down=false,left=false,orientation=south_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "y": 180
+    },
+    "down=false,left=false,orientation=west_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "y": 270
+    },
+    "down=false,left=false,orientation=up_south,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "x": 270
+    },
+    "down=false,left=false,orientation=up_west,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "x": 270,
+      "y": 90
+    },
+    "down=false,left=false,orientation=up_north,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "x": 270,
+      "y": 180
+    },
+    "down=false,left=false,orientation=up_east,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "x": 270,
+      "y": 270
+    },
+    "down=false,left=false,orientation=down_north,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "x": 90
+    },
+    "down=false,left=false,orientation=down_east,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "x": 90,
+      "y": 90
+    },
+    "down=false,left=false,orientation=down_south,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "x": 90,
+      "y": 180
+    },
+    "down=false,left=false,orientation=down_west,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_1",
+      "x": 90,
+      "y": 270
+    },
+    "down=true,left=false,orientation=north_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2"
+    },
+    "down=true,left=false,orientation=east_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "y": 90
+    },
+    "down=true,left=false,orientation=south_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "y": 180
+    },
+    "down=true,left=false,orientation=west_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "y": 270
+    },
+    "down=true,left=false,orientation=up_south,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "x": 270
+    },
+    "down=true,left=false,orientation=up_west,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "x": 270,
+      "y": 90
+    },
+    "down=true,left=false,orientation=up_north,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "x": 270,
+      "y": 180
+    },
+    "down=true,left=false,orientation=up_east,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "x": 270,
+      "y": 270
+    },
+    "down=true,left=false,orientation=down_north,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "x": 90
+    },
+    "down=true,left=false,orientation=down_east,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "x": 90,
+      "y": 90
+    },
+    "down=true,left=false,orientation=down_south,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "x": 90,
+      "y": 180
+    },
+    "down=true,left=false,orientation=down_west,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_2",
+      "x": 90,
+      "y": 270
+    },
+    "down=true,left=false,orientation=north_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3"
+    },
+    "down=true,left=false,orientation=east_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "y": 90
+    },
+    "down=true,left=false,orientation=south_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "y": 180
+    },
+    "down=true,left=false,orientation=west_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "y": 270
+    },
+    "down=true,left=false,orientation=up_south,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "x": 270
+    },
+    "down=true,left=false,orientation=up_west,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "x": 270,
+      "y": 90
+    },
+    "down=true,left=false,orientation=up_north,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "x": 270,
+      "y": 180
+    },
+    "down=true,left=false,orientation=up_east,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "x": 270,
+      "y": 270
+    },
+    "down=true,left=false,orientation=down_north,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "x": 90
+    },
+    "down=true,left=false,orientation=down_east,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "x": 90,
+      "y": 90
+    },
+    "down=true,left=false,orientation=down_south,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "x": 90,
+      "y": 180
+    },
+    "down=true,left=false,orientation=down_west,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_3",
+      "x": 90,
+      "y": 270
+    },
+    "down=false,left=true,orientation=north_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4"
+    },
+    "down=false,left=true,orientation=east_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "y": 90
+    },
+    "down=false,left=true,orientation=south_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "y": 180
+    },
+    "down=false,left=true,orientation=west_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "y": 270
+    },
+    "down=false,left=true,orientation=up_south,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "x": 270
+    },
+    "down=false,left=true,orientation=up_west,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "x": 270,
+      "y": 90
+    },
+    "down=false,left=true,orientation=up_north,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "x": 270,
+      "y": 180
+    },
+    "down=false,left=true,orientation=up_east,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "x": 270,
+      "y": 270
+    },
+    "down=false,left=true,orientation=down_north,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "x": 90
+    },
+    "down=false,left=true,orientation=down_east,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "x": 90,
+      "y": 90
+    },
+    "down=false,left=true,orientation=down_south,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "x": 90,
+      "y": 180
+    },
+    "down=false,left=true,orientation=down_west,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_4",
+      "x": 90,
+      "y": 270
+    },
+    "down=false,left=true,orientation=north_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5"
+    },
+    "down=false,left=true,orientation=east_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "y": 90
+    },
+    "down=false,left=true,orientation=south_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "y": 180
+    },
+    "down=false,left=true,orientation=west_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "y": 270
+    },
+    "down=false,left=true,orientation=up_south,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "x": 270
+    },
+    "down=false,left=true,orientation=up_west,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "x": 270,
+      "y": 90
+    },
+    "down=false,left=true,orientation=up_north,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "x": 270,
+      "y": 180
+    },
+    "down=false,left=true,orientation=up_east,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "x": 270,
+      "y": 270
+    },
+    "down=false,left=true,orientation=down_north,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "x": 90
+    },
+    "down=false,left=true,orientation=down_east,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "x": 90,
+      "y": 90
+    },
+    "down=false,left=true,orientation=down_south,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "x": 90,
+      "y": 180
+    },
+    "down=false,left=true,orientation=down_west,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_5",
+      "x": 90,
+      "y": 270
+    },
+    "down=true,left=true,orientation=north_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6"
+    },
+    "down=true,left=true,orientation=east_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "y": 90
+    },
+    "down=true,left=true,orientation=south_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "y": 180
+    },
+    "down=true,left=true,orientation=west_up,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "y": 270
+    },
+    "down=true,left=true,orientation=up_south,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "x": 270
+    },
+    "down=true,left=true,orientation=up_west,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "x": 270,
+      "y": 90
+    },
+    "down=true,left=true,orientation=up_north,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "x": 270,
+      "y": 180
+    },
+    "down=true,left=true,orientation=up_east,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "x": 270,
+      "y": 270
+    },
+    "down=true,left=true,orientation=down_north,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "x": 90
+    },
+    "down=true,left=true,orientation=down_east,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "x": 90,
+      "y": 90
+    },
+    "down=true,left=true,orientation=down_south,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "x": 90,
+      "y": 180
+    },
+    "down=true,left=true,orientation=down_west,right=false,up=false": {
+      "model": "stockframe:block/flat_monitor_6",
+      "x": 90,
+      "y": 270
+    },
+    "down=true,left=true,orientation=north_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7"
+    },
+    "down=true,left=true,orientation=east_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "y": 90
+    },
+    "down=true,left=true,orientation=south_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "y": 180
+    },
+    "down=true,left=true,orientation=west_up,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "y": 270
+    },
+    "down=true,left=true,orientation=up_south,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "x": 270
+    },
+    "down=true,left=true,orientation=up_west,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "x": 270,
+      "y": 90
+    },
+    "down=true,left=true,orientation=up_north,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "x": 270,
+      "y": 180
+    },
+    "down=true,left=true,orientation=up_east,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "x": 270,
+      "y": 270
+    },
+    "down=true,left=true,orientation=down_north,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "x": 90
+    },
+    "down=true,left=true,orientation=down_east,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "x": 90,
+      "y": 90
+    },
+    "down=true,left=true,orientation=down_south,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "x": 90,
+      "y": 180
+    },
+    "down=true,left=true,orientation=down_west,right=false,up=true": {
+      "model": "stockframe:block/flat_monitor_7",
+      "x": 90,
+      "y": 270
+    },
+    "down=false,left=false,orientation=north_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8"
+    },
+    "down=false,left=false,orientation=east_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "y": 90
+    },
+    "down=false,left=false,orientation=south_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "y": 180
+    },
+    "down=false,left=false,orientation=west_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "y": 270
+    },
+    "down=false,left=false,orientation=up_south,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "x": 270
+    },
+    "down=false,left=false,orientation=up_west,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "x": 270,
+      "y": 90
+    },
+    "down=false,left=false,orientation=up_north,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "x": 270,
+      "y": 180
+    },
+    "down=false,left=false,orientation=up_east,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "x": 270,
+      "y": 270
+    },
+    "down=false,left=false,orientation=down_north,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "x": 90
+    },
+    "down=false,left=false,orientation=down_east,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "x": 90,
+      "y": 90
+    },
+    "down=false,left=false,orientation=down_south,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "x": 90,
+      "y": 180
+    },
+    "down=false,left=false,orientation=down_west,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_8",
+      "x": 90,
+      "y": 270
+    },
+    "down=false,left=false,orientation=north_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9"
+    },
+    "down=false,left=false,orientation=east_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "y": 90
+    },
+    "down=false,left=false,orientation=south_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "y": 180
+    },
+    "down=false,left=false,orientation=west_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "y": 270
+    },
+    "down=false,left=false,orientation=up_south,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "x": 270
+    },
+    "down=false,left=false,orientation=up_west,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "x": 270,
+      "y": 90
+    },
+    "down=false,left=false,orientation=up_north,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "x": 270,
+      "y": 180
+    },
+    "down=false,left=false,orientation=up_east,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "x": 270,
+      "y": 270
+    },
+    "down=false,left=false,orientation=down_north,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "x": 90
+    },
+    "down=false,left=false,orientation=down_east,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "x": 90,
+      "y": 90
+    },
+    "down=false,left=false,orientation=down_south,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "x": 90,
+      "y": 180
+    },
+    "down=false,left=false,orientation=down_west,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_9",
+      "x": 90,
+      "y": 270
+    },
+    "down=true,left=false,orientation=north_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10"
+    },
+    "down=true,left=false,orientation=east_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "y": 90
+    },
+    "down=true,left=false,orientation=south_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "y": 180
+    },
+    "down=true,left=false,orientation=west_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "y": 270
+    },
+    "down=true,left=false,orientation=up_south,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "x": 270
+    },
+    "down=true,left=false,orientation=up_west,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "x": 270,
+      "y": 90
+    },
+    "down=true,left=false,orientation=up_north,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "x": 270,
+      "y": 180
+    },
+    "down=true,left=false,orientation=up_east,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "x": 270,
+      "y": 270
+    },
+    "down=true,left=false,orientation=down_north,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "x": 90
+    },
+    "down=true,left=false,orientation=down_east,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "x": 90,
+      "y": 90
+    },
+    "down=true,left=false,orientation=down_south,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "x": 90,
+      "y": 180
+    },
+    "down=true,left=false,orientation=down_west,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_10",
+      "x": 90,
+      "y": 270
+    },
+    "down=true,left=false,orientation=north_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11"
+    },
+    "down=true,left=false,orientation=east_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "y": 90
+    },
+    "down=true,left=false,orientation=south_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "y": 180
+    },
+    "down=true,left=false,orientation=west_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "y": 270
+    },
+    "down=true,left=false,orientation=up_south,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "x": 270
+    },
+    "down=true,left=false,orientation=up_west,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "x": 270,
+      "y": 90
+    },
+    "down=true,left=false,orientation=up_north,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "x": 270,
+      "y": 180
+    },
+    "down=true,left=false,orientation=up_east,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "x": 270,
+      "y": 270
+    },
+    "down=true,left=false,orientation=down_north,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "x": 90
+    },
+    "down=true,left=false,orientation=down_east,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "x": 90,
+      "y": 90
+    },
+    "down=true,left=false,orientation=down_south,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "x": 90,
+      "y": 180
+    },
+    "down=true,left=false,orientation=down_west,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_11",
+      "x": 90,
+      "y": 270
+    },
+    "down=false,left=true,orientation=north_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12"
+    },
+    "down=false,left=true,orientation=east_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "y": 90
+    },
+    "down=false,left=true,orientation=south_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "y": 180
+    },
+    "down=false,left=true,orientation=west_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "y": 270
+    },
+    "down=false,left=true,orientation=up_south,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "x": 270
+    },
+    "down=false,left=true,orientation=up_west,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "x": 270,
+      "y": 90
+    },
+    "down=false,left=true,orientation=up_north,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "x": 270,
+      "y": 180
+    },
+    "down=false,left=true,orientation=up_east,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "x": 270,
+      "y": 270
+    },
+    "down=false,left=true,orientation=down_north,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "x": 90
+    },
+    "down=false,left=true,orientation=down_east,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "x": 90,
+      "y": 90
+    },
+    "down=false,left=true,orientation=down_south,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "x": 90,
+      "y": 180
+    },
+    "down=false,left=true,orientation=down_west,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_12",
+      "x": 90,
+      "y": 270
+    },
+    "down=false,left=true,orientation=north_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13"
+    },
+    "down=false,left=true,orientation=east_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "y": 90
+    },
+    "down=false,left=true,orientation=south_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "y": 180
+    },
+    "down=false,left=true,orientation=west_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "y": 270
+    },
+    "down=false,left=true,orientation=up_south,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "x": 270
+    },
+    "down=false,left=true,orientation=up_west,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "x": 270,
+      "y": 90
+    },
+    "down=false,left=true,orientation=up_north,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "x": 270,
+      "y": 180
+    },
+    "down=false,left=true,orientation=up_east,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "x": 270,
+      "y": 270
+    },
+    "down=false,left=true,orientation=down_north,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "x": 90
+    },
+    "down=false,left=true,orientation=down_east,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "x": 90,
+      "y": 90
+    },
+    "down=false,left=true,orientation=down_south,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "x": 90,
+      "y": 180
+    },
+    "down=false,left=true,orientation=down_west,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_13",
+      "x": 90,
+      "y": 270
+    },
+    "down=true,left=true,orientation=north_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14"
+    },
+    "down=true,left=true,orientation=east_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "y": 90
+    },
+    "down=true,left=true,orientation=south_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "y": 180
+    },
+    "down=true,left=true,orientation=west_up,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "y": 270
+    },
+    "down=true,left=true,orientation=up_south,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "x": 270
+    },
+    "down=true,left=true,orientation=up_west,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "x": 270,
+      "y": 90
+    },
+    "down=true,left=true,orientation=up_north,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "x": 270,
+      "y": 180
+    },
+    "down=true,left=true,orientation=up_east,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "x": 270,
+      "y": 270
+    },
+    "down=true,left=true,orientation=down_north,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "x": 90
+    },
+    "down=true,left=true,orientation=down_east,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "x": 90,
+      "y": 90
+    },
+    "down=true,left=true,orientation=down_south,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "x": 90,
+      "y": 180
+    },
+    "down=true,left=true,orientation=down_west,right=true,up=false": {
+      "model": "stockframe:block/flat_monitor_14",
+      "x": 90,
+      "y": 270
+    },
+    "down=true,left=true,orientation=north_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15"
+    },
+    "down=true,left=true,orientation=east_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "y": 90
+    },
+    "down=true,left=true,orientation=south_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "y": 180
+    },
+    "down=true,left=true,orientation=west_up,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "y": 270
+    },
+    "down=true,left=true,orientation=up_south,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "x": 270
+    },
+    "down=true,left=true,orientation=up_west,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "x": 270,
+      "y": 90
+    },
+    "down=true,left=true,orientation=up_north,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "x": 270,
+      "y": 180
+    },
+    "down=true,left=true,orientation=up_east,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "x": 270,
+      "y": 270
+    },
+    "down=true,left=true,orientation=down_north,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "x": 90
+    },
+    "down=true,left=true,orientation=down_east,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "x": 90,
+      "y": 90
+    },
+    "down=true,left=true,orientation=down_south,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "x": 90,
+      "y": 180
+    },
+    "down=true,left=true,orientation=down_west,right=true,up=true": {
+      "model": "stockframe:block/flat_monitor_15",
+      "x": 90,
+      "y": 270
+    }
+  }
+}
