@@ -76,6 +76,14 @@ VERSIONS = {
         "scenes": ["m2", "m3", "m4", "a", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noRs", "noEnergy"]],
     },
+    "26.1.2-fabric": {
+        "folder": "fabric-26.1.2",
+        # Fabric 26.1.2 has Refined Storage and Team Reborn Energy (no AE2, GuideME, Mekanism or Ars Nouveau release).
+        "integrations": ["noRs", "noEnergy"],
+        "guideme": False,
+        "scenes": ["m2", "m3", "m4", "a", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
+        "without": [["noRs", "noEnergy"]],
+    },
 }
 # Other mods' own asset problems, and Minecraft skipping data a test world kept from a mod that is now absent.
 # The CableBusBlock line: AE2 26.1 beta's own cable model, "Recursive update" while loading, seen in 1 of 11 runs (F5).
@@ -87,8 +95,10 @@ NOISE = re.compile(
     r"|Unable to bake model: 'CableBusBlock"
     r"|AttachmentHolder|Tried to load invalid item|unrecognized recipe|Ignoring unknown attribute"
     r"|Error loading class: org/embeddedt/modernfix/|unidentified mapping"
-    # Fabric dev runs: Loom's offline dev account fails Mojang's auth check (and its stack trace lines).
-    r"|Failed to verify authentication|InvalidCredentialsException|MinecraftClientHttpException|Status: 401",
+    # Fabric dev runs: Loom's offline dev account fails Mojang's auth check (and its stack trace lines); 26.1 words it
+    # "Failed to fetch user properties".
+    r"|Failed to verify authentication|Failed to fetch user properties|InvalidCredentialsException"
+    r"|MinecraftClientHttpException|Status: 401",
     re.IGNORECASE)
 OURS = re.compile(r"stockframe|NoClassDefFound|ClassNotFoundException", re.IGNORECASE)
 TIMEOUT = 400

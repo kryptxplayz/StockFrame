@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDERS = ["neoforge-26.1.2", "neoforge-1.21.1", "forge-1.20.1", "fabric-1.20.1", "fabric-1.21.1"]
+FOLDERS = ["neoforge-26.1.2", "neoforge-1.21.1", "forge-1.20.1", "fabric-1.20.1", "fabric-1.21.1", "fabric-26.1.2"]
 
 CLEAR = (0, 0, 0, 0)
 OUTLINE = (27, 31, 39, 255)

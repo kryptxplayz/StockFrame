@@ -1,0 +1,161 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "stockframe:block/display_monitor_side",
+    "face": "stockframe:block/screen_face",
+    "bezel": "stockframe:block/screen_bezel",
+    "bezel_bottom": "stockframe:block/screen_bezel_bottom",
+    "c_up": "stockframe:block/casing_e3",
+    "c_down": "stockframe:block/casing_e3",
+    "c_south": "stockframe:block/casing_back_e3",
+    "c_west": "stockframe:block/casing_e15",
+    "c_east": "stockframe:block/casing_e15"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#c_up",
+          "tintindex": 0,
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#c_down",
+          "tintindex": 0,
+          "cullface": "down"
+        },
+        "south": {
+          "texture": "#c_south",
+          "tintindex": 0,
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#c_west",
+          "tintindex": 0,
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#c_east",
+          "tintindex": 0,
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0.5,
+        0
+      ],
+      "to": [
+        16,
+        15.5,
+        16
+      ],
+      "shade": false,
+      "light_emission": 15,
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        15.5,
+        -0.5
+      ],
+      "to": [
+        16,
+        16,
+        0
+      ],
+      "shade": false,
+      "light_emission": 15,
+      "faces": {
+        "north": {
+          "texture": "#bezel",
+          "tintindex": 1,
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        15.5,
+        -0.5
+      ],
+      "to": [
+        16,
+        16,
+        0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bezel",
+          "tintindex": 1
+        },
+        "up": {
+          "texture": "#bezel",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        -0.5
+      ],
+      "to": [
+        16,
+        0.5,
+        0
+      ],
+      "shade": false,
+      "light_emission": 15,
+      "faces": {
+        "north": {
+          "texture": "#bezel_bottom",
+          "tintindex": 1,
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        -0.5
+      ],
+      "to": [
+        16,
+        0.5,
+        0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bezel",
+          "tintindex": 1
+        },
+        "down": {
+          "texture": "#bezel",
+          "tintindex": 1
+        }
+      }
+    }
+  ]
+}

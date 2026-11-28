@@ -30,7 +30,7 @@
   "screen.stockframe.config.remove": "Remove",
   "screen.stockframe.config.label": "Label (optional)",
   "screen.stockframe.config.clear": "Clear all",
-  "screen.stockframe.config.auto_hint": "Nothing picked, so the screen shows everything: energy, source, fluids, chemicals, then items, largest first. Click entries on the left to choose exactly what it shows.",
+  "screen.stockframe.config.auto_hint": "Nothing picked, so the screen shows everything: energy, fluids, then items, largest first. Click entries on the left to choose exactly what it shows.",
   "screen.stockframe.config.storage_empty": "The linked storage is empty or not linked. Switch to everything to pick ahead of time.",
   "screen.stockframe.config.no_match": "Nothing matches your search.",
   "screen.stockframe.count_style.exact": "Numbers: 92732",

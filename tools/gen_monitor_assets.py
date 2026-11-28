@@ -41,6 +41,8 @@ VERSIONS = {
     # the face and frame full-bright.
     "fabric-1.20.1": ({}, "parent"),
     "fabric-1.21.1": ({}, "parent"),
+    # Vanilla 26.1 models glow per element, so Fabric 26.1.2 uses the same models as NeoForge 26.1.2.
+    "fabric-26.1.2": ({"light_emission": 15}, "definition"),
 }
 
 SCREEN = (0x10, 0x1A, 0x26, 255)      # dark navy: reads as a lit panel at full brightness
