@@ -33,14 +33,30 @@ INTEGRATIONS = {  # -P flag that removes the mod -> the line StockFrame logs whe
     "noMek": "Mekanism found",
     "noArs": "Ars Nouveau found",
 }
+# Per version: its folder, the scenes, the boots without optional mods, which integrations it has (their -P flag must
+# be absent from the log exactly when the flag is given) and whether GuideME exists there (then the guide book is also
+# checked WITHOUT it). 1.20.1-forge (v0.0.35+): the Forge 1.20.1 port; its integrations come in a later step.
 VERSIONS = {
     "26.1.2": {
+        "folder": "neoforge-26.1.2",
+        "integrations": ["noAe2", "noRs"],
+        "guideme": True,
         "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noAe2"], ["noRs"], ["noAe2", "noRs"]],
     },
     "1.21.1": {
+        "folder": "neoforge-1.21.1",
+        "integrations": ["noAe2", "noRs", "noMek", "noArs"],
+        "guideme": True,
         "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noAe2"], ["noRs"], ["noMek"], ["noArs"], ["noAe2", "noRs", "noMek", "noArs"]],
+    },
+    "1.20.1-forge": {
+        "folder": "forge-1.20.1",
+        "integrations": [],
+        "guideme": False,
+        "scenes": ["m2", "m3", "m4", "a", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
+        "without": [],
     },
 }
 # Other mods' own asset problems, and Minecraft skipping data a test world kept from a mod that is now absent.
@@ -69,7 +85,7 @@ def gradle(task, flags):
 
 
 def one_run(version, name, task, flags, run_dir, server=False):
-    folder = ROOT / f"neoforge-{version}"
+    folder = ROOT / VERSIONS[version]["folder"]
     log = folder / ("run-server" if server else "run") / "logs" / "latest.log"
     shots_dir = folder / "run" / "screenshots"
     log.unlink(missing_ok=True)
@@ -94,7 +110,7 @@ def one_run(version, name, task, flags, run_dir, server=False):
     others = [line for line in errors if not OURS.search(line)]
     if name == "scene-j2":  # centred note text must really be centred (v0.0.31): measure the shots
         ours += centring_problems(target)
-    expected = {f: (f not in flags) for f in INTEGRATIONS if version == "1.21.1" or f in ("noAe2", "noRs")}
+    expected = {f: (f not in flags) for f in VERSIONS[version]["integrations"]}
     wrong_mods = [f"{INTEGRATIONS[f]}={'yes' if (INTEGRATIONS[f] in text) else 'no'}"
                   for f, present in expected.items() if (INTEGRATIONS[f] in text) != present]
     if server:
@@ -169,11 +185,11 @@ def main():
         shutil.rmtree(OUT / version, ignore_errors=True)  # this script's own previous report for this version
         plan = VERSIONS[version]
         version_rows = []
-        task = f":neoforge-{version}:runDevshot"
+        task = f":{plan['folder']}:runDevshot"
         if "scenes" in parts:
             for scene in plan["scenes"]:
                 version_rows.append(one_run(version, f"scene-{scene}", task, [f"scene={scene}"], OUT))
-        if "scenes" in parts:
+        if "scenes" in parts and plan["guideme"]:
             # The guide book WITHOUT GuideME (it comes with AE2 in dev): the built-in reader must open instead.
             version_rows.append(one_run(version, "without-ae2-scene-h1", task, ["scene=h1", "noAe2"], OUT))
         if "without" in parts:
@@ -181,7 +197,7 @@ def main():
                 version_rows.append(one_run(version, "without-" + "-".join(f[2:] for f in flags) + "-scene-a", task,
                                             ["scene=a"] + flags, OUT))
         if "server" in parts:
-            version_rows.append(one_run(version, "dedicated-server", f":neoforge-{version}:runDevserver", [], OUT, server=True))
+            version_rows.append(one_run(version, "dedicated-server", f":{plan['folder']}:runDevserver", [], OUT, server=True))
         sheet = contact_sheet(version, version_rows)
         if sheet:
             print(f"contact sheet: {sheet}", flush=True)

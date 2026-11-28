@@ -1,0 +1,148 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
+    id 'idea'
+}
+
+// Jar: stockframe-<mod version>+<minecraft version>-forge.jar (1.20.1 is also planned for Fabric, so the loader is in the
+// name; the NeoForge folders keep their old names).
+version = "${mod_version}+${minecraft_version}-forge"
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+sourceSets {
+    // The shared plain-Java code and its tests (../common), compiled into THIS version's jar and run against it.
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        // Shared resources: the StockFrame Guide's pages (one copy for every version and both readers).
+        resources.srcDir rootProject.file('common/src/main/resources')
+    }
+    test {
+        java.srcDir rootProject.file('common/src/test/java')
+    }
+    // DEV ONLY: the screenshot harness (src/devtools). Not part of the jar task, so it never ships.
+    devtools {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+
+    // Parchment gives the decompiled 1.20.1 sources real parameter names.
+    parchment {
+        minecraftVersion = '1.20.1'
+        mappingsVersion = '2023.09.03'
+    }
+
+    addModdingDependenciesTo(sourceSets.devtools)
+    addModdingDependenciesTo(sourceSets.test)
+
+    runs {
+        client {
+            client()
+        }
+        // gradlew :forge-1.20.1:runDevshot -Pscene=NAME: opens (or first creates) the dev test world, builds a scene,
+        // screenshots to run/screenshots/, quits.
+        devshot {
+            client()
+            sourceSet = sourceSets.devtools
+            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('m2'))
+        }
+        // gradlew :forge-1.20.1:runDevserver: a REAL dedicated server in run-server/ that checks a linked screen and a
+        // note screen server-side and stops (devtools DevServerCheck).
+        devserver {
+            server()
+            sourceSet = sourceSets.devtools
+            gameDirectory = project.file('run-server')
+            programArguments.add('--nogui')
+            systemProperty('stockframe.servercheck', 'true')
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.devtools)
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    // Dev-only mods copied from the All the Mods 9 Expert instance (libs-dev/, never committed, never shipped). A flat
+    // directory makes them module dependencies, which the mod* configurations remap from SRG to Mojang names.
+    flatDir {
+        dirs 'libs-dev'
+    }
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Dev runs only: Functional Storage (+ Titanium) so the dev client has a real Storage Controller to link to.
+    modRuntimeOnly "blank:${dev_functionalstorage}"
+    modRuntimeOnly "blank:${dev_titanium}"
+}
+
+// Dev runs start SILENT even in a brand-new run folder (Kryptx, 2026-11-27: the first-launch narrator spoke on the first
+// 1.20.1 run, before the harness could switch it off): seed options.txt before any client run, if it is missing.
+def devOptionsFile = file('run/options.txt')
+def seedDevOptions = tasks.register('seedDevOptions') {
+    outputs.upToDateWhen { devOptionsFile.exists() }
+    doLast {
+        if (!devOptionsFile.exists()) {
+            devOptionsFile.parentFile.mkdirs()
+            devOptionsFile.text = "narrator:0\nonboardAccessibility:false\nsoundCategory_master:0.0\nsoundCategory_music:0.0\n"
+        }
+    }
+}
+tasks.matching { it.name in ['runClient', 'runDevshot'] }.configureEach { dependsOn seedDevOptions }
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            forge_version_range    : forge_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+legacyForge.ideSyncTask generateModMetadata
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xmaxerrs', '2000']
+}
+
+// Both license texts ship inside the jar under META-INF with the mod id in the name: LICENSE (code, MIT) and
+// LICENSE-ASSETS (textures, ARR).
+tasks.named('jar', Jar) {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+    from(rootProject.file('LICENSE-ASSETS')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+}

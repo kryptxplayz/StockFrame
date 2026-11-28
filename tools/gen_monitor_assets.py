@@ -20,9 +20,10 @@ The look (v0.0.32, Kryptx's pick "B with the night fix" from output/look-concept
   joined, so a wall of screens reads as one unit from the top, sides and back. Vents only on the back.
 * Flat panels: their edges take the bezel colour.
 
-The two versions differ in only two ways: how an element is made to glow (26.1: vanilla "light_emission"; 1.21.1:
-NeoForge's "neoforge_data" block/sky light, since 1.21.1's vanilla models have no light_emission) and how an item gets
-its model (26.1: an items/<id>.json definition; 1.21.1: a models/item/<id>.json parent).
+The versions differ in only two ways: how an element is made to glow (26.1: vanilla "light_emission"; 1.21.1:
+NeoForge's "neoforge_data" and Forge 1.20.1's "forge_data" block/sky light, since their vanilla models have no
+light_emission) and how an item gets its model (26.1: an items/<id>.json definition; 1.21.1 and 1.20.1: a
+models/item/<id>.json parent).
 """
 import json
 from pathlib import Path
@@ -35,6 +36,7 @@ REPO = Path(__file__).resolve().parent.parent
 VERSIONS = {
     "neoforge-26.1.2": ({"light_emission": 15}, "definition"),
     "neoforge-1.21.1": ({"neoforge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
+    "forge-1.20.1": ({"forge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
 }
 
 SCREEN = (0x10, 0x1A, 0x26, 255)      # dark navy: reads as a lit panel at full brightness

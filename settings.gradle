@@ -14,3 +14,4 @@ rootProject.name = 'stock-frame'
 // (see common/README.md), so shared logic is written and tested once and used by every version.
 include 'neoforge-26.1.2'
 include 'neoforge-1.21.1'
+include 'forge-1.20.1'
