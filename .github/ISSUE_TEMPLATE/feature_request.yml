@@ -1,0 +1,29 @@
+name: Feature request
+description: An idea for something new in StockFrame, or a mod it should read.
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: For a storage mod StockFrame should read, name the mod and its Minecraft version and loader.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How would you use it?
+      description: What you're building or trying to do. This helps get the idea right.
+  - type: input
+    id: version
+    attributes:
+      label: Your Minecraft version and loader
+      placeholder: "1.21.1 NeoForge"
+  - type: checkboxes
+    id: searched
+    attributes:
+      label: Checked first
+      options:
+        - label: I searched the existing issues and this idea is new.
+          required: true
