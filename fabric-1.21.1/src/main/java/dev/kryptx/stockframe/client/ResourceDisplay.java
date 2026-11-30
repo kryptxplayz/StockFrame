@@ -29,8 +29,8 @@ public final class ResourceDisplay {
 
     public static String name(ResourceKind kind, ResourceLocation id) {
         return switch (kind) {
-            case ITEM -> new ItemStack(BuiltInRegistries.ITEM.get(id)).getHoverName().getString();
-            case FLUID -> FluidVariantAttributes.getName(FluidVariant.of(BuiltInRegistries.FLUID.get(id))).getString();
+            case ITEM -> DisplayNames.readable(new ItemStack(BuiltInRegistries.ITEM.get(id)).getHoverName().getString(), id.getPath());
+            case FLUID -> DisplayNames.readable(FluidVariantAttributes.getName(FluidVariant.of(BuiltInRegistries.FLUID.get(id))).getString(), id.getPath());
             case ENERGY -> Component.translatable("screen.stockframe.energy").getString();
             case CHEMICAL -> chemicalName(id);
             case SOURCE -> Component.translatable("screen.stockframe.source").getString();
