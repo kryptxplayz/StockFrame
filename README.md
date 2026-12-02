@@ -1,67 +1,70 @@
 # StockFrame
 
-Digital wall screens for Minecraft (NeoForge) that link wirelessly to your storage and show what you choose as text
-rows with amounts. Built for Potter's FTB Evolution 2 base; planned for public release on CurseForge.
+Wall screens for Minecraft that show what's in your storage. Link a screen to a chest, a drawer controller, a tank or
+a whole storage network, pick what it shows, and read your stock from across the room. Plus signs and to-do boards for
+the rest of your base.
 
-## What it does
+**Download:** [StockFrame on CurseForge](https://www.curseforge.com/minecraft/mc-mods/stockframe)
 
-- **Display Monitors** link to a storage block with the Monitor Linker and show its contents as rows: name and amount.
-  Monitors placed side by side merge into one big screen (up to 16x16); the text sizes itself to fit. Sneak while
-  placing and the screen stays on its own (like crouch-placing a chest), so neighbours can show different storage.
-- **Pick what shows:** an empty-hand click opens a menu to choose rows, order them, label them and set the number
-  style. Nothing picked = everything, largest first. Picks show even at 0, so you can plan before you produce.
-- **Colours:** each screen picks a background and a name colour from the 16 dye colours (or Default), with a live
-  preview in the menu. Amounts keep their own colours and are shaded darker on light backgrounds so they stay readable.
-  Note Screens pick a background and a text colour in the editor; `&` colour codes in the text still win. The
-  **casing** (full blocks) and the **bezel** (every screen) take any dye colour too: in the menu's colour tabs, or by
-  right-clicking the screen with a dye (front = bezel, other sides = casing; uses one dye).
-- **Sign sizes:** Note Screen text is as big as the screen allows by default (Fit, no limit: doorway signs with big
-  letters), or capped at Small, Medium, Large or Huge. Centred notes sit in the middle of the screen.
-- **Sign styles:** bold, underline, a drop shadow, and the default font or Unifont.
-- **In-game guide:** the StockFrame Guide (a book and a Display Monitor) explains every block. With GuideME installed
-  it opens as a GuideME guide (and holding G over a StockFrame item jumps to its page); without GuideME it opens the same
-  pages in a built-in reader.
-- **Flat Monitors** (2-pixel panels) for walls, floors and ceilings.
-- **Note Screens** for signs and to-do lists: a title, colours, and a Checklist switch so players just type one item
-  per line; click an item in the world to tick it.
-- Backlit faces that read in the dark; server-side refresh at most once a second, only sending changes.
+This repository holds StockFrame's source code and its issue tracker.
 
-## What it can read
+## Report a bug
 
-| Source | How | 26.1.2 | 1.21.1 |
-| --- | --- | --- | --- |
-| Items, fluids (mB), energy (FE) | NeoForge's standard storage: chests, drawers, tanks, batteries and the many mods that expose them | yes | yes |
-| Items in plain containers without standard storage (e.g. Nautec's crates) | read like a hopper does, through vanilla's container | yes | yes |
-| Whole AE2 networks | link any ME block | yes | yes |
-| Whole Refined Storage networks (+ network energy) | link any RS block | yes | yes |
-| Mekanism chemicals (mB) | chemical tanks and machines | no Mekanism 26.x | yes |
-| Ars Nouveau source | Source Jars and source machines | no Ars 26.x | yes |
+1. Check the [open issues](../../issues) first: someone may have reported it already.
+2. Open a **new issue** and pick **Bug report**. The form asks for everything needed to find the problem:
+   - your StockFrame version, Minecraft version and loader (NeoForge, Forge or Fabric)
+   - the modpack you play (or your mod list)
+   - what happened, what you expected, and the steps to make it happen again
+3. Attach your log. Upload `logs/latest.log` (or the crash report from `crash-reports/`) to
+   [mclo.gs](https://mclo.gs) and paste the link into the form.
 
-Every integration is optional: StockFrame loads and works without any of them.
+## Suggest an idea
+
+Open a new issue and pick **Feature request**.
 
 ## Versions
 
-| Minecraft | NeoForge | Folder |
+| Minecraft | Loader | Needs |
 | --- | --- | --- |
-| 26.1.2 (FTB Evolution 2) | 26.1.2.126 | `neoforge-26.1.2/` |
-| 1.21.1 | 21.1.251 | `neoforge-1.21.1/` |
+| 26.1.2 | NeoForge 26.1.2.126 or newer | Nothing else |
+| 26.1.2 | Fabric Loader 0.18.4 or newer | Fabric API |
+| 1.21.1 | NeoForge 21.1.251 or newer | Nothing else |
+| 1.21.1 | Fabric Loader 0.15.11 or newer | Fabric API |
+| 1.20.1 | Forge 47 or newer, or NeoForge for 1.20.1 (same file) | Nothing else |
+| 1.20.1 | Fabric Loader 0.14.21 or newer | Fabric API |
 
-Shared plain-Java code lives in `common/` and is compiled into both.
+Every release is tagged here (`v1.0.0`, `v1.0.1`, ...), so you can read exactly the code inside the jar you run. The
+`main` branch may already hold work toward the next version.
+
+## How StockFrame is made
+
+I design StockFrame, decide what goes in, and test every release in game. The code is written with Claude, an AI coding
+assistant, under my direction. The full source is here so anyone can check it.
+
+## Source layout
+
+| Folder | What's in it |
+| --- | --- |
+| `common/` | Plain Java shared by every version (no Minecraft classes), written and tested once |
+| `neoforge-26.1.2/`, `neoforge-1.21.1/`, `forge-1.20.1/`, `fabric-1.20.1/`, `fabric-1.21.1/`, `fabric-26.1.2/` | One folder per Minecraft version and loader. Each compiles its own code plus `common/` |
+| `tools/` | The scripts that draw the textures and models, and the in-game test runner (`check_all.py`) |
+| `docs/` | Design notes and the development log |
+| `CLAUDE.md` | The working notes the AI assistant reads: project rules, known pitfalls, build steps |
+
+## Building
+
+Needs JDK 25 (26.1.2), JDK 21 (1.21.1) and JDK 17 (1.20.1). Gradle downloads any it can't find.
+
+```
+./gradlew build                     # all six versions and the tests; jars land in each folder's build/libs/
+./gradlew :fabric-1.20.1:build      # one version
+```
 
 ## License
 
 - **Code: MIT** ([LICENSE](LICENSE)). Use it, learn from it, fork it or port it; keep the copyright notice.
 - **Textures: All Rights Reserved** ([LICENSE-ASSETS](LICENSE-ASSETS)), together with the scripts that draw them, and
-  so is the logo and banner art in `branding/`.
-  Play the mod, run it on servers, put it in modpacks and show it in videos; reusing the art anywhere else needs
-  permission.
+  so is the logo and banner art in `branding/`. Play the mod, run it on servers, put it in modpacks and show it in
+  videos; reusing the art anywhere else needs permission.
 
-## Build and check
-
-```powershell
-.\gradlew build                         # both jars: neoforge-<mc>/build/libs/stockframe-<version>+<mc>.jar
-py -X utf8 tools\check_all.py           # every scene, every without-a-mod boot, a real dedicated server: both versions
-```
-
-The check writes `build/check/summary.md` plus each run's log, screenshots and a contact sheet. Details for working on
-the code are in `CLAUDE.md`; the plan is [docs/plan-V2.md](docs/plan-V2.md).
+Made by **KryptxPlayz**.
