@@ -6,6 +6,9 @@ the rest of your base.
 
 **Download:** [StockFrame on CurseForge](https://www.curseforge.com/minecraft/mc-mods/stockframe)
 
+**How to use it:** the [StockFrame wiki](https://github.com/kryptxplayz/StockFrame/wiki) has every page of the in-game
+guide.
+
 This repository holds StockFrame's source code and its issue tracker.
 
 ## Report a bug
