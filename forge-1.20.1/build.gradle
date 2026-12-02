@@ -78,7 +78,13 @@ legacyForge {
 
 repositories {
     mavenCentral()
-    // Dev-only mods copied from the All the Mods 9 Expert instance (libs-dev/, never committed, never shipped). A flat
+    // Optional integrations compile against these mods' public builds on Modrinth's Maven, pinned by version ID (one ID
+    // is one exact file; several of these mods reuse a version number across loaders). Never shipped.
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    // Dev-RUN-only mods copied from the All the Mods 9 Expert instance (libs-dev/, never committed, never shipped). A flat
     // directory makes them module dependencies, which the mod* configurations remap from SRG to Mojang names.
     flatDir {
         dirs 'libs-dev'
@@ -86,47 +92,59 @@ repositories {
 }
 
 dependencies {
+    // Compile-time mods come from Modrinth (public), so a fresh clone builds without libs-dev/. Dev RUNS still load
+    // the libs-dev/ copies below (never committed), exactly as before.
+    // A dev-run jar missing from libs-dev/ (a fresh clone) is skipped instead of failing the build.
+    def devJar = { String name -> file("libs-dev/${name}.jar").exists() }
+    def modrinth = [
+            ae2     : 'maven.modrinth:ae2:QRpVsqDI',   // AE2 15.4.12
+            guideme : 'maven.modrinth:guideme:i7Tp1AHw',   // GuideME 20.1.15
+            gtceu   : 'maven.modrinth:gregtechceu-modern:yLwvjuvy',   // GregTech CEu 7.5.3
+            mekanism: 'maven.modrinth:mekanism:uxe1WQp4',   // Mekanism 10.4.16.80
+            ars     : 'maven.modrinth:ars-nouveau:Hw2aD01e',   // Ars Nouveau 4.12.7
+    ]
+
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     // Dev runs only: Functional Storage (+ Titanium) so the dev client has a real Storage Controller to link to.
-    modRuntimeOnly "blank:${dev_functionalstorage}"
-    modRuntimeOnly "blank:${dev_titanium}"
+    if (devJar(dev_functionalstorage)) modRuntimeOnly "blank:${dev_functionalstorage}"
+    if (devJar(dev_titanium)) modRuntimeOnly "blank:${dev_titanium}"
 
     // AE2 integration: compiled against the real AE2 jar, OPTIONAL at runtime (registered only when AE2 is loaded).
     // -PnoAe2 leaves it out of dev runs, to prove StockFrame still loads without it.
-    modCompileOnly "blank:${dev_ae2}"
+    modCompileOnly modrinth.ae2
     // GuideME 20.1.x: AE2 15 needs it to load (so it comes with AE2 in dev runs, as on the newer versions), and the
     // guide book can open StockFrame's GuideME guide when it is installed.
-    modCompileOnly "blank:${dev_guideme}"
+    modCompileOnly modrinth.guideme
     if (!providers.gradleProperty('noAe2').isPresent()) {
-        modRuntimeOnly "blank:${dev_ae2}"
-        modRuntimeOnly "blank:${dev_guideme}"
+        if (devJar(dev_ae2)) modRuntimeOnly "blank:${dev_ae2}"
+        if (devJar(dev_guideme)) modRuntimeOnly "blank:${dev_guideme}"
     }
 
     // GregTech CEu integration (EU energy): same pattern; GregTech needs LDLib + Configuration to load. -PnoGt leaves
     // all three out of dev runs.
-    modCompileOnly "blank:${dev_gtceu}"
+    modCompileOnly modrinth.gtceu
     if (!providers.gradleProperty('noGt').isPresent()) {
-        modRuntimeOnly "blank:${dev_gtceu}"
-        modRuntimeOnly "blank:${dev_ldlib}"
-        modRuntimeOnly "blank:${dev_configuration}"
+        if (devJar(dev_gtceu)) modRuntimeOnly "blank:${dev_gtceu}"
+        if (devJar(dev_ldlib)) modRuntimeOnly "blank:${dev_ldlib}"
+        if (devJar(dev_configuration)) modRuntimeOnly "blank:${dev_configuration}"
     }
 
     // Mekanism integration (chemicals): same pattern. -PnoMek leaves it out of dev runs.
-    modCompileOnly "blank:${dev_mekanism}"
+    modCompileOnly modrinth.mekanism
     if (!providers.gradleProperty('noMek').isPresent()) {
-        modRuntimeOnly "blank:${dev_mekanism}"
+        if (devJar(dev_mekanism)) modRuntimeOnly "blank:${dev_mekanism}"
     }
 
     // Ars Nouveau integration (source): same pattern; Ars needs Curios + GeckoLib to load. -PnoArs leaves all three
     // out of dev runs.
-    modCompileOnly "blank:${dev_ars}"
+    modCompileOnly modrinth.ars
     if (!providers.gradleProperty('noArs').isPresent()) {
-        modRuntimeOnly "blank:${dev_ars}"
-        modRuntimeOnly "blank:${dev_curios}"
-        modRuntimeOnly "blank:${dev_geckolib}"
+        if (devJar(dev_ars)) modRuntimeOnly "blank:${dev_ars}"
+        if (devJar(dev_curios)) modRuntimeOnly "blank:${dev_curios}"
+        if (devJar(dev_geckolib)) modRuntimeOnly "blank:${dev_geckolib}"
     }
 }
 

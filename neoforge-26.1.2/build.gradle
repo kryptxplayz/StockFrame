@@ -78,9 +78,23 @@ neoForge {
 
 repositories {
     mavenCentral()
+    // Optional integrations compile against these mods' public builds on Modrinth's Maven, pinned by version ID (one ID
+    // is one exact file; several of these mods reuse a version number across loaders). Never shipped.
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
 }
 
 dependencies {
+    // Compile-time mods come from Modrinth (public), so a fresh clone builds without libs-dev/. Dev RUNS still load
+    // the libs-dev/ copies below (never committed), exactly as before.
+    def modrinth = [
+            ae2    : 'maven.modrinth:ae2:nVSxZcom',   // AE2 26.1.13-beta
+            guideme: 'maven.modrinth:guideme:OTeLaTlN',   // GuideME 26.1.17-beta
+            rs     : 'maven.modrinth:refined-storage:P12kjgPK',   // Refined Storage 3.2.1
+    ]
+
     // Unit tests for the pure-Java rules (number styles, screen splitting): plain JUnit, no Minecraft needed.
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -95,20 +109,20 @@ dependencies {
     // AE2 integration (phase B): compiled against the real AE2 jar, but OPTIONAL at runtime: the adapter is only
     // registered when AE2 is installed. AE2 needs GuideME to load. Both jars are dev-only, never shipped.
     // -PnoAe2 leaves AE2 out of dev runs, to prove StockFrame still loads without it.
-    compileOnly files(project.dev_ae2_jar)
-    devtoolsCompileOnly files(project.dev_ae2_jar)
+    compileOnly modrinth.ae2
+    devtoolsCompileOnly modrinth.ae2
     // GuideME (optional; in dev it comes with AE2): the guide book opens StockFrame's GuideME guide when it is
     // installed. Only compat/guideme/GuideMeCompat and devtools/DevGuideMeScene name its classes.
-    compileOnly files(project.dev_guideme_jar)
-    devtoolsCompileOnly files(project.dev_guideme_jar)
+    compileOnly modrinth.guideme
+    devtoolsCompileOnly modrinth.guideme
     if (!providers.gradleProperty('noAe2').isPresent()) {
         runtimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
         devtoolsRuntimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
     }
 
     // Refined Storage integration (phase C): same pattern. -PnoRs leaves it out of dev runs.
-    compileOnly files(project.dev_rs_jar)
-    devtoolsCompileOnly files(project.dev_rs_jar)
+    compileOnly modrinth.rs
+    devtoolsCompileOnly modrinth.rs
     if (!providers.gradleProperty('noRs').isPresent()) {
         runtimeOnly files(project.dev_rs_jar)
         devtoolsRuntimeOnly files(project.dev_rs_jar)

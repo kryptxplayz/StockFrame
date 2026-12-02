@@ -53,7 +53,9 @@ assistant, under my direction. The full source is here so anyone can check it.
 
 ## Building
 
-Needs JDK 25 (26.1.2), JDK 21 (1.21.1) and JDK 17 (1.20.1). Gradle downloads any it can't find.
+Needs JDK 25 (26.1.2), JDK 21 (1.21.1) and JDK 17 (1.20.1). Gradle downloads any it can't find, and the mods StockFrame
+integrates with (AE2, Refined Storage, Mekanism and others) come from public Maven repositories. Dev runs that load those
+mods into the game use local copies in each folder's `libs-dev/` (not in this repository); building doesn't need them.
 
 ```
 ./gradlew build                     # all six versions and the tests; jars land in each folder's build/libs/
