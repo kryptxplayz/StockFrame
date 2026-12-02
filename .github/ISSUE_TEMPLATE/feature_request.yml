@@ -25,5 +25,5 @@ body:
     attributes:
       label: Checked first
       options:
-        - label: I searched the existing issues and this idea is new.
+        - label: I checked the [roadmap](https://github.com/kryptxplayz/StockFrame/blob/main/ROADMAP.md) and the existing issues, and this idea is new.
           required: true

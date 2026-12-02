@@ -23,7 +23,8 @@ This repository holds StockFrame's source code and its issue tracker.
 
 ## Suggest an idea
 
-Open a new issue and pick **Feature request**.
+Check the [roadmap](ROADMAP.md) first: it lists what's planned and every idea already looked at. Then open a new issue
+and pick **Feature request**.
 
 ## Versions
 

@@ -61,6 +61,7 @@ HOME_NOTE = ("These pages cover every version of StockFrame: NeoForge, Forge and
 
 SIDEBAR_LINKS = [
     ("Download on CurseForge", "https://www.curseforge.com/minecraft/mc-mods/stockframe"),
+    ("Roadmap: what's planned", f"{REPO}/blob/main/ROADMAP.md"),
     ("Report a bug or suggest an idea", f"{REPO}/issues"),
     ("Source code", REPO),
 ]
@@ -195,7 +196,7 @@ def check(out, pages):
         text = path.read_text(encoding="utf-8")
         if re.search(r"<[A-Z][A-Za-z]+", text):
             fail(f"{path.name}: a GuideME tag is left")
-        if re.search(r"\]\([^)]*\.md[)#]", text):
+        if re.search(r"\]\((?!https?://)[^)]*\.md[)#]", text):  # a full URL (the roadmap) is fine
             fail(f"{path.name}: a .md link is left")
         for target in re.findall(r"\]\(([A-Za-z0-9-]+)(?:#[^)]*)?\)", text):
             if target not in names:
