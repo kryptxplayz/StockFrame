@@ -1,4 +1,4 @@
-"""Draws StockFrame's 16x16 item textures that are not hand-made, into EVERY version folder.
+"""Draws StockFrame's 16x16 item textures that are not hand-made, for EVERY Minecraft version (tools/layout.py).
 
 Run from the repo root with any Python that has Pillow: py -X utf8 tools/gen_item_textures.py
 
@@ -10,12 +10,11 @@ a framed screen showing a tiny list, a status light and a brass button. Two text
 off) and link_tool_linked (holding a storage: white names, cyan amounts, green light); the item model picks one.
 Like the textures it draws, this script is All Rights Reserved (see LICENSE-ASSETS), not MIT.
 """
-from pathlib import Path
+import io
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent
-FOLDERS = ["neoforge-26.1.2", "neoforge-1.21.1", "forge-1.20.1", "fabric-1.20.1", "fabric-1.21.1", "fabric-26.1.2"]
+from layout import VERSIONS, place
 
 CLEAR = (0, 0, 0, 0)
 OUTLINE = (27, 31, 39, 255)
@@ -111,16 +110,19 @@ def link_tool(linked: bool) -> Image.Image:
     return img
 
 
+def png(image):
+    data = io.BytesIO()
+    image.save(data, format="PNG")
+    return data.getvalue()
+
+
 def main():
-    for folder in FOLDERS:
-        out = ROOT / folder / "src/main/resources/assets/stockframe/textures/item/guide_book.png"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        guide_book().save(out)
-        print("wrote", out.relative_to(ROOT))
-        for linked, name in ((False, "link_tool"), (True, "link_tool_linked")):
-            out = out.with_name(f"{name}.png")
-            link_tool(linked).save(out)
-            print("wrote", out.relative_to(ROOT))
+    folder = "assets/stockframe/textures/item/"
+    textures = {folder + "guide_book.png": png(guide_book()), folder + "link_tool.png": png(link_tool(False)),
+                folder + "link_tool_linked.png": png(link_tool(True))}
+    for mc, (_, loaders) in VERSIONS.items():
+        written = place(mc, {loader: textures for loader in loaders})
+        print(f"Minecraft {mc}: {written} of {len(textures)} textures changed")
 
 
 if __name__ == "__main__":

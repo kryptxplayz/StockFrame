@@ -1,11 +1,12 @@
-"""Runs every StockFrame check for every version folder and writes one report.
+"""Runs every StockFrame check for every Minecraft version and loader and writes one report.
 
 For each version: every devshot scene, a boot WITHOUT each optional mod (and without all of them), and the
 dedicated-server check. Each run's log and screenshots are kept in build/check/<version>/, with a contact sheet of all
-screenshots (if Pillow is installed) and build/check/summary.md. Run from the repo root (takes ~25 minutes for both):
+screenshots (if Pillow is installed) and build/check/summary.md. Each Minecraft version runs in its own branch's
+checkout (tools/layout.py finds them). Run from main's checkout:
 
-    py -X utf8 tools/check_all.py                      # everything, both versions
-    py -X utf8 tools/check_all.py --version 1.21.1     # one version
+    py -X utf8 tools/check_all.py                      # everything, all six jars
+    py -X utf8 tools/check_all.py --version 1.21.1     # one (the keys of VERSIONS below)
     py -X utf8 tools/check_all.py --part server        # only the server checks (parts: scenes, without, server)
 
 A run PASSes when it finishes, StockFrame logs no error, no class is missing, and exactly the expected optional mods
@@ -22,6 +23,8 @@ import sys
 import time
 from pathlib import Path
 
+import layout
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "check"
 # The Gradle daemon runs on JDK 21 (the toolchains are separate: see the root gradle.properties).
@@ -35,33 +38,37 @@ INTEGRATIONS = {  # -P flag that removes the mod -> the line StockFrame logs whe
     "noGt": "GregTech CEu found",
     "noEnergy": "Team Reborn Energy found",
 }
-# Per version: its folder, the scenes, the boots without optional mods, which integrations it has (their -P flag must
+# Per jar: its Minecraft version and loader folder, the scenes, the boots without optional mods, which integrations it has (their -P flag must
 # be absent from the log exactly when the flag is given) and whether GuideME exists there (then the guide book is also
 # checked WITHOUT it). 1.20.1-forge (v0.0.35+): the Forge 1.20.1 port; its integrations come in a later step.
 VERSIONS = {
     "26.1.2": {
-        "folder": "neoforge-26.1.2",
+        "mc": "26.1.2",
+        "loader": "neoforge",
         "integrations": ["noAe2", "noRs"],
         "guideme": True,
         "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noAe2"], ["noRs"], ["noAe2", "noRs"]],
     },
     "1.21.1": {
-        "folder": "neoforge-1.21.1",
+        "mc": "1.21.1",
+        "loader": "neoforge",
         "integrations": ["noAe2", "noRs", "noMek", "noArs"],
         "guideme": True,
         "scenes": ["m2", "m3", "m4", "a", "b", "c", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noAe2"], ["noRs"], ["noMek"], ["noArs"], ["noAe2", "noRs", "noMek", "noArs"]],
     },
     "1.20.1-forge": {
-        "folder": "forge-1.20.1",
+        "mc": "1.20.1",
+        "loader": "forge",
         "integrations": ["noAe2", "noGt", "noMek", "noArs"],
         "guideme": True,
         "scenes": ["m2", "m3", "m4", "a", "b", "d", "e", "f3", "f4", "g1", "g2", "g3", "g4", "g5", "h1", "i1", "j1", "j2", "k1", "t1"],
         "without": [["noAe2"], ["noGt"], ["noMek"], ["noArs"], ["noAe2", "noGt", "noMek", "noArs"]],
     },
     "1.20.1-fabric": {
-        "folder": "fabric-1.20.1",
+        "mc": "1.20.1",
+        "loader": "fabric",
         # AE2 Fabric bundles Team Reborn Energy, so "no energy" is only booted together with "no AE2".
         "integrations": ["noAe2", "noEnergy"],
         "guideme": False,
@@ -69,7 +76,8 @@ VERSIONS = {
         "without": [["noAe2", "noEnergy"]],
     },
     "1.21.1-fabric": {
-        "folder": "fabric-1.21.1",
+        "mc": "1.21.1",
+        "loader": "fabric",
         # Fabric 1.21.1 has Refined Storage and Team Reborn Energy (no AE2, Mekanism, Ars Nouveau or GuideME release).
         "integrations": ["noRs", "noEnergy"],
         "guideme": False,
@@ -77,7 +85,8 @@ VERSIONS = {
         "without": [["noRs", "noEnergy"]],
     },
     "26.1.2-fabric": {
-        "folder": "fabric-26.1.2",
+        "mc": "26.1.2",
+        "loader": "fabric",
         # Fabric 26.1.2 has Refined Storage and Team Reborn Energy (no AE2, GuideME, Mekanism or Ars Nouveau release).
         "integrations": ["noRs", "noEnergy"],
         "guideme": False,
@@ -104,26 +113,29 @@ OURS = re.compile(r"stockframe|NoClassDefFound|ClassNotFoundException", re.IGNOR
 TIMEOUT = 400
 
 
-def gradle(task, flags):
+def gradle(mc, task, flags):
+    """Runs a Gradle task in Minecraft version mc's checkout."""
     env = dict(os.environ)
     if Path(GRADLE_JDK).exists():
         env["JAVA_HOME"] = GRADLE_JDK
-    wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    checkout = layout.checkout(mc)
+    wrapper = checkout / ("gradlew.bat" if os.name == "nt" else "gradlew")
     cmd = [str(wrapper), task, "--console=plain"] + [f"-P{flag}" for flag in flags]
     try:
-        done = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=TIMEOUT)
+        done = subprocess.run(cmd, cwd=checkout, env=env, capture_output=True, text=True, timeout=TIMEOUT)
         return done.returncode, done.stdout + done.stderr
     except subprocess.TimeoutExpired:
         return -1, f"TIMEOUT after {TIMEOUT}s"
 
 
 def one_run(version, name, task, flags, run_dir, server=False):
-    folder = ROOT / VERSIONS[version]["folder"]
+    plan = VERSIONS[version]
+    folder = layout.checkout(plan["mc"]) / plan["loader"]
     log = folder / ("run-server" if server else "run") / "logs" / "latest.log"
     shots_dir = folder / "run" / "screenshots"
     log.unlink(missing_ok=True)
     started = time.time()
-    code, gradle_out = gradle(task, flags)
+    code, gradle_out = gradle(plan["mc"], task, flags)
     target = OUT / version / name
     target.mkdir(parents=True, exist_ok=True)
     (target / "gradle.txt").write_text(gradle_out, encoding="utf-8")
@@ -218,7 +230,7 @@ def main():
         shutil.rmtree(OUT / version, ignore_errors=True)  # this script's own previous report for this version
         plan = VERSIONS[version]
         version_rows = []
-        task = f":{plan['folder']}:runDevshot"
+        task = f":{plan['loader']}:runDevshot"
         if "scenes" in parts:
             for scene in plan["scenes"]:
                 version_rows.append(one_run(version, f"scene-{scene}", task, [f"scene={scene}"], OUT))
@@ -230,7 +242,7 @@ def main():
                 version_rows.append(one_run(version, "without-" + "-".join(f[2:] for f in flags) + "-scene-a", task,
                                             ["scene=a"] + flags, OUT))
         if "server" in parts:
-            version_rows.append(one_run(version, "dedicated-server", f":{plan['folder']}:runDevserver", [], OUT, server=True))
+            version_rows.append(one_run(version, "dedicated-server", f":{plan['loader']}:runDevserver", [], OUT, server=True))
         sheet = contact_sheet(version, version_rows)
         if sheet:
             print(f"contact sheet: {sheet}", flush=True)

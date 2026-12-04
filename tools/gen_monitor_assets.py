@@ -4,8 +4,9 @@ Four blocks share one scheme: display_monitor (full block) and flat_monitor (1-p
 note_screen / flat_note_screen with a brass bezel so note boards read differently at a glance.
 
 For every combination of joined edges (up/down/left/right = 16 masks) it writes a block model whose frame and casing
-edges appear only where the screen is NOT joined, each block's blockstate and its item model. It writes EVERY version
-folder (VERSIONS below), so the versions cannot drift apart. Run from the repo root with any Python that has Pillow:
+edges appear only where the screen is NOT joined, each block's blockstate and its item model. It writes EVERY Minecraft
+version and loader (VERSIONS below; tools/layout.py finds each version's checkout and puts a file both loaders share in
+common/), so the versions cannot drift apart. Run from the repo root with any Python that has Pillow:
 
     <python with Pillow> tools/gen_monitor_assets.py
 
@@ -26,23 +27,24 @@ light_emission) and how an item gets its model (26.1: an items/<id>.json definit
 models/item/<id>.json parent).
 """
 import json
+import tempfile
 from pathlib import Path
 
 from PIL import Image
 
-REPO = Path(__file__).resolve().parent.parent
+import layout
 
-# version folder -> (keys that make an element glow, item model style)
+# (Minecraft version, loader folder) -> (keys that make an element glow, item model style)
 VERSIONS = {
-    "neoforge-26.1.2": ({"light_emission": 15}, "definition"),
-    "neoforge-1.21.1": ({"neoforge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
-    "forge-1.20.1": ({"forge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
+    ("26.1.2", "neoforge"): ({"light_emission": 15}, "definition"),
+    ("1.21.1", "neoforge"): ({"neoforge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
+    ("1.20.1", "forge"): ({"forge_data": {"block_light": 15, "sky_light": 15}}, "parent"),
     # Fabric 1.20.1 and 1.21.1 models have no per-element light (vanilla adds it in 1.21.2): the screen renderer draws
     # the face and frame full-bright.
-    "fabric-1.20.1": ({}, "parent"),
-    "fabric-1.21.1": ({}, "parent"),
+    ("1.20.1", "fabric"): ({}, "parent"),
+    ("1.21.1", "fabric"): ({}, "parent"),
     # Vanilla 26.1 models glow per element, so Fabric 26.1.2 uses the same models as NeoForge 26.1.2.
-    "fabric-26.1.2": ({"light_emission": 15}, "definition"),
+    ("26.1.2", "fabric"): ({"light_emission": 15}, "definition"),
 }
 
 SCREEN = (0x10, 0x1A, 0x26, 255)      # dark navy: reads as a lit panel at full brightness
@@ -265,9 +267,17 @@ def write_item_model(root: Path, block: str, style: str, bezel_rgb: int) -> None
 
 
 def main() -> None:
-    for version, (glow, item_style) in VERSIONS.items():
-        print(f"== {version}")
-        generate(REPO / version / "src" / "main" / "resources" / "assets" / "stockframe", glow, item_style)
+    for mc in layout.VERSIONS:
+        files = {}
+        for loader in layout.VERSIONS[mc][1]:
+            glow, item_style = VERSIONS[(mc, loader)]
+            print(f"== {mc} {loader}")
+            # Generate into a scratch folder, then layout.place() writes each file where it belongs.
+            with tempfile.TemporaryDirectory() as scratch:
+                generate(Path(scratch) / "assets" / "stockframe", glow, item_style)
+                files[loader] = {p.relative_to(scratch).as_posix(): p.read_bytes()
+                                 for p in Path(scratch).rglob("*") if p.is_file()}
+        print(f"Minecraft {mc}: {layout.place(mc, files)} files changed")
 
 
 def generate(root: Path, glow: dict, item_style: str) -> None:

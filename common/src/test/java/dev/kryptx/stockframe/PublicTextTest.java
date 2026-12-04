@@ -13,22 +13,26 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * The repository's public pages (README, ROADMAP, CHANGELOG, the GitHub issue forms) follow the public text rules: no
- * em or en dashes and no emoji. A written rule is not enforcement; this test is.
+ * The repository's public pages follow the public text rules: no em or en dashes and no emoji. Every branch has a
+ * README and common/README.md; main (the branch with the ROADMAP) also has the CHANGELOG and the GitHub issue forms.
+ * A written rule is not enforcement; this test is.
  */
 class PublicTextTest {
 
-    /** The repository root: tests run in a version folder, one level below it. */
+    /** The repository root: tests run in a loader folder, one level below it. */
     private static final Path ROOT = Path.of(System.getProperty("user.dir")).getParent();
 
     @Test
     void publicPagesUseNoDashesOrEmoji() throws IOException {
-        List<Path> files = new ArrayList<>(
-                List.of(ROOT.resolve("README.md"), ROOT.resolve("ROADMAP.md"), ROOT.resolve("CHANGELOG.md")));
-        try (Stream<Path> forms = Files.list(ROOT.resolve(".github/ISSUE_TEMPLATE"))) {
-            forms.filter(p -> p.toString().endsWith(".yml")).sorted().forEach(files::add);
+        List<Path> files = new ArrayList<>(List.of(ROOT.resolve("README.md"), ROOT.resolve("common/README.md")));
+        if (Files.exists(ROOT.resolve("ROADMAP.md"))) {
+            files.add(ROOT.resolve("ROADMAP.md"));
+            files.add(ROOT.resolve("CHANGELOG.md"));
+            try (Stream<Path> forms = Files.list(ROOT.resolve(".github/ISSUE_TEMPLATE"))) {
+                forms.filter(p -> p.toString().endsWith(".yml")).sorted().forEach(files::add);
+            }
+            assertTrue(files.size() >= 6, "public pages found: " + files);
         }
-        assertTrue(files.size() >= 5, "public pages found: " + files);
         for (Path file : files) {
             assertTrue(Files.exists(file), file + " is missing");
             List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);

@@ -3,7 +3,7 @@
 The render comes from the devshot scene `logo` (26.1.2): a "MAIN STORAGE" Note Screen sign on a Display Monitor that
 lists Iron 92,732, Gold 4,210 and Lava 32,000 mB, in front of a magenta concrete wall:
 
-    gradlew :neoforge-26.1.2:runDevshot -Pscene=logo -PwindowSize=1920x1080
+    gradlew :neoforge:runDevshot -Pscene=logo -PwindowSize=1920x1080
     py -X utf8 tools/make_logo.py [shot name, default logo-1-right] [version, default V1]
 
 This script keys out the magenta (sampled from the frame's corners; no StockFrame colour is magenta), crops to the
@@ -22,7 +22,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-SHOTS = ROOT / "neoforge-26.1.2" / "run" / "screenshots"
+SHOTS = ROOT / "neoforge" / "run" / "screenshots"
 SIZE = 1024
 MARGIN = 0.07          # empty border around the block, as a share of the logo's side
 KEY_DISTANCE = 70      # RGB distance from the sampled wall colour that still counts as wall

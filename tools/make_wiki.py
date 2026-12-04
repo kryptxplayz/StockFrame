@@ -11,10 +11,12 @@ What it does to each page:
   - the frontmatter title names the page ("Monitor Linker" -> Monitor-Linker.md); index.md becomes Home.md
   - the page's own "# Title" line is dropped (the wiki shows the page name as its title)
   - links to other pages ("monitor-linker.md") become wiki links ("Monitor-Linker")
-  - <RecipeFor id="..."/> becomes the recipe, read from the version folders' recipe files (all six must agree)
+  - <RecipeFor id="..."/> becomes the recipe, read from every version's recipe files (all six jars must agree;
+    tools/layout.py finds each Minecraft version's checkout)
   - <BlockImage>, <ItemImage> and <Row> are dropped: the pages already say everything in words
 It also writes _Sidebar.md (every page in guide order, plus links) and _Footer.md, then checks the result: no GuideME
-tags or .md links left, every link resolves, no em or en dashes.
+tags or .md links left, every link resolves, no em or en dashes. The guide pages must be the same on every Minecraft
+version's branch, since the wiki describes them all.
 
 Publishing: clone
 https://github.com/kryptxplayz/StockFrame.wiki.git, replace its .md files with build/wiki/*.md, commit, push.
@@ -26,10 +28,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-GUIDE = ROOT / "common/src/main/resources/assets/stockframe/guides/stockframe/stockframe_guide"
-LANG = ROOT / "neoforge-26.1.2/src/main/resources/assets/stockframe/lang/en_us.json"
-VERSIONS = ["neoforge-26.1.2", "neoforge-1.21.1", "forge-1.20.1", "fabric-1.20.1", "fabric-1.21.1", "fabric-26.1.2"]
+import layout
+
+ROOT = layout.ROOT
+GUIDE_PATH = "common/src/main/resources/assets/stockframe/guides/stockframe/stockframe_guide"
+GUIDE = ROOT / GUIDE_PATH
+LANG = layout.shipped("26.1.2", "neoforge", "assets/stockframe/lang/en_us.json")
+VERSIONS = layout.loaders()  # (Minecraft version, loader) for all six jars
 REPO = "https://github.com/kryptxplayz/StockFrame"
 
 # Names for the vanilla items and common tags the recipes use. A recipe with anything else stops the script, so a new
@@ -69,6 +74,11 @@ SIDEBAR_LINKS = [
 
 def fail(message):
     sys.exit(f"make_wiki: {message}")
+
+
+def guide_pages(paths):
+    """file name -> contents, line endings ignored (git checks text out with CRLF on Windows)."""
+    return {p.name: p.read_bytes().replace(b"\r\n", b"\n") for p in paths}
 
 
 def latest_release():
@@ -112,12 +122,13 @@ def normalise(ingredient):
 
 
 def load_recipe(version, recipe_id):
-    """(shape, result id, count) where shape is ("shaped", rows of ingredient-or-None) or ("shapeless", list)."""
-    folder = ROOT / version / "src/main/resources/data/stockframe"
-    path = next((p for p in (folder / "recipe" / f"{recipe_id}.json", folder / "recipes" / f"{recipe_id}.json")
-                 if p.exists()), None)
+    """(shape, result id, count) where shape is ("shaped", rows of ingredient-or-None) or ("shapeless", list).
+    version is (Minecraft version, loader); 26.1 keeps recipes in data/<ns>/recipe/, older versions in recipes/."""
+    mc, loader = version
+    path = next((p for p in (layout.shipped(mc, loader, f"data/stockframe/{folder}/{recipe_id}.json")
+                             for folder in ("recipe", "recipes")) if p.exists()), None)
     if path is None:
-        fail(f"{version}: no recipe file for {recipe_id}")
+        fail(f"{mc} {loader}: no recipe file for {recipe_id}")
     data = json.loads(path.read_text(encoding="utf-8"))
     result = data["result"]
     result_id, count = result.get("id") or result.get("item"), result.get("count", 1)
@@ -135,7 +146,7 @@ def recipe_markdown(recipe_id, names):
     first = recipes[VERSIONS[0]]
     for version, recipe in recipes.items():
         if recipe != first:
-            fail(f"recipe {recipe_id} differs in {version}: the wiki shows one recipe for every version")
+            fail(f"recipe {recipe_id} differs in {' '.join(version)}: the wiki shows one recipe for every version")
     (kind, parts), result_id, count = first
 
     def name(ingredient):
@@ -213,6 +224,10 @@ def main():
     version = args.version or latest_release()
 
     sources = sorted(GUIDE.glob("*.md"))
+    for mc in layout.VERSIONS:  # one guide for every version: each branch must ship the same pages
+        other = layout.checkout(mc) / GUIDE_PATH
+        if other != GUIDE and guide_pages(other.glob("*.md")) != guide_pages(sources):
+            fail(f"the guide pages on the {mc} branch differ from main's: the wiki describes every version")
     parsed = {p.stem: read_page(p) for p in sources}
     pages = {pid: wiki_name(pid, title) for pid, (title, _, _) in parsed.items()}
     if "index" not in pages:

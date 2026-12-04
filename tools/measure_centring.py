@@ -1,6 +1,6 @@
 """Measures how centred note text is in scene j2's screenshots (red text area, white text).
 
-    py -X utf8 tools/measure_centring.py neoforge-26.1.2/run/screenshots
+    py -X utf8 tools/measure_centring.py neoforge/run/screenshots
 
 For every j2-*.png: finds the red background sheet (exactly the text area) and the white letters inside it, and prints
 the gaps on each side in pixels plus how far the letters sit off centre (positive = right / down). A centred note is
@@ -71,7 +71,7 @@ def measure(path):
 
 
 def main():
-    folder = Path(sys.argv[1] if len(sys.argv) > 1 else "neoforge-26.1.2/run/screenshots")
+    folder = Path(sys.argv[1] if len(sys.argv) > 1 else "neoforge/run/screenshots")
     for path in sorted(folder.glob("j2-*.png")):
         print(measure(path))
 

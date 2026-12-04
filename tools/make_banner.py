@@ -5,7 +5,7 @@ Logo C (channel orange) and a wordmark banner to match. Inputs:
   - the devshot scene `logo` shots banner-1-wordmark and banner-2-tagline: "StockFrame" (bold) and the tagline,
     written in black by the GAME's own font on Note Screens with a magenta dye background.
 
-    gradlew :neoforge-26.1.2:runDevshot -Pscene=logo -PwindowSize=1920x1080
+    gradlew :neoforge:runDevshot -Pscene=logo -PwindowSize=1920x1080
     py -X utf8 tools/make_banner.py [version, default V1]
 
 Only the letter SHAPES are taken from the shots (dark pixels inside the magenta face); this script colours them. Writes
@@ -20,7 +20,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-SHOTS = ROOT / "neoforge-26.1.2" / "run" / "screenshots"
+SHOTS = ROOT / "neoforge" / "run" / "screenshots"
 CUTOUT = ROOT / "branding" / "logo-V1" / "stockframe-block-cutout-V1.png"
 W, H = 1920, 480
 ORANGE = (255, 92, 32)     # channel orange #FF5C20, same as logo C
