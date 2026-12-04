@@ -1,6 +1,7 @@
 package dev.kryptx.stockframe.client;
 
 import dev.kryptx.stockframe.storage.ResourceKind;
+import dev.kryptx.stockframe.platform.Services;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -9,7 +10,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.fluids.FluidStack;
 
 /** How each kind of resource looks to the player: name (in their language), menu icon and amount colour. */
 public final class ResourceDisplay {
@@ -29,7 +29,7 @@ public final class ResourceDisplay {
     public static String name(ResourceKind kind, ResourceLocation id) {
         return switch (kind) {
             case ITEM -> DisplayNames.readable(new ItemStack(BuiltInRegistries.ITEM.get(id)).getHoverName().getString(), id.getPath());
-            case FLUID -> DisplayNames.readable(new FluidStack(BuiltInRegistries.FLUID.get(id), 1000).getDisplayName().getString(), id.getPath());
+            case FLUID -> DisplayNames.readable(Services.PLATFORM.fluidName(BuiltInRegistries.FLUID.get(id)).getString(), id.getPath());
             case ENERGY -> Component.translatable("screen.stockframe.energy").getString();
             case CHEMICAL -> chemicalName(id);
             case SOURCE -> Component.translatable("screen.stockframe.source").getString();

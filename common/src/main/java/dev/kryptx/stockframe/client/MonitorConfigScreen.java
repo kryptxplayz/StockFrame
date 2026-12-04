@@ -9,6 +9,7 @@ import dev.kryptx.stockframe.storage.ResourceKind;
 import dev.kryptx.stockframe.storage.SelectedItem;
 import dev.kryptx.stockframe.storage.StockEntry;
 import dev.kryptx.stockframe.storage.StorageReader;
+import dev.kryptx.stockframe.platform.Services;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +28,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import dev.kryptx.stockframe.network.ModNetwork;
 
 /**
  * The picking menu. Left: what can be added (what the linked storage holds now, or everything in the game: every item,
@@ -437,7 +437,7 @@ public class MonitorConfigScreen extends Screen {
         for (Pick pick : picks) {
             selection.add(new SelectedItem(pick.kind, pick.id, pick.label.strip()));
         }
-        ModNetwork.sendToServer(new SaveMonitorConfigPayload(pos, selection, style, look));
+        Services.PLATFORM.sendToServer(new SaveMonitorConfigPayload(pos, selection, style, look));
         onClose();
     }
 
@@ -475,10 +475,10 @@ public class MonitorConfigScreen extends Screen {
         if (everythingCache == null) {
             List<Candidate> all = new ArrayList<>();
             all.add(candidate(ResourceKind.ENERGY, StorageReader.ENERGY_ID));
-            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(StorageReader.GTCEU)) {
+            if (Services.PLATFORM.isModLoaded(StorageReader.GTCEU)) {
                 all.add(candidate(ResourceKind.EU, StorageReader.EU_ID));
             }
-            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(StorageReader.ARS_NOUVEAU)) {
+            if (Services.PLATFORM.isModLoaded(StorageReader.ARS_NOUVEAU)) {
                 all.add(candidate(ResourceKind.SOURCE, StorageReader.SOURCE_ID));
             }
             List<Candidate> fluids = new ArrayList<>();

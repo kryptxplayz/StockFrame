@@ -1,33 +1,21 @@
 package dev.kryptx.stockframe.storage;
 
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import dev.kryptx.stockframe.Config;
 import dev.kryptx.stockframe.StockFrame;
+import dev.kryptx.stockframe.platform.Services;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.Container;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.item.ItemStack;
 
 /**
- * Reads a storage block through NeoForge's STANDARD capabilities: items, fluids and energy. Anything that exposes them
- * works with no extra code: Functional Storage drawers and fluid drawers (via a Storage Controller or Controller Access
+ * Reads a storage block: its network through an adapter (AE2...), else the loader's STANDARD storage (items, fluids,
+ * energy: Forge's capabilities or Fabric's Transfer API, see PlatformHelper), plus any contributors (Mekanism
+ * chemicals...). Anything that exposes standard storage works with no extra code: Functional Storage drawers and fluid drawers (via a Storage Controller or Controller Access
  * Point), Sophisticated Storage, chests, tanks, cauldrons, batteries and energy cells. Storage NETWORKS (AE2, Refined
  * Storage) and special resources (Mekanism chemicals, Ars Nouveau source) get dedicated adapters in later phases.
  */
@@ -55,8 +43,9 @@ public final class StorageReader {
     /**
      * Mekanism 10.4 (the 1.20.1 version) keeps FOUR chemical registries, not 10.7's one: gases, infusion types, pigments
      * and slurries, and a gas and an infusion type can share a name ("carbon"). So a chemical row's id carries its type:
-     * {@code mekanism:gas/hydrogen}, {@code mekanism:infuse_type/carbon}. The registries are found BY NAME through Forge,
-     * so validating, naming and listing chemicals needs no Mekanism class (empty without Mekanism).
+     * {@code mekanism:gas/hydrogen}, {@code mekanism:infuse_type/carbon}. The registries are found BY NAME through
+     * the loader (PlatformHelper.mekanismChemicals), so validating, naming and listing chemicals needs no Mekanism
+     * class (empty without Mekanism).
      */
     public static final List<String> CHEMICAL_TYPES = List.of("gas", "infuse_type", "pigment", "slurry");
     private static final ResourceLocation EMPTY_CHEMICAL_ID = new ResourceLocation("mekanism", "empty");
@@ -71,19 +60,33 @@ public final class StorageReader {
         CONTRIBUTORS.add(contributor);
     }
 
-    /** A chemical row's id (Mekanism; it has no Fabric 1.20.1 release, so nothing makes one here). */
+    /** A chemical row's id: the chemical's registry name with its type in front of the path. */
     public static ResourceLocation chemicalId(String type, ResourceLocation chemical) {
         return new ResourceLocation(chemical.getNamespace(), type + "/" + chemical.getPath());
     }
 
-    /** Mekanism chemicals: none on Fabric 1.20.1 (Mekanism has no Fabric release). */
+    /** True for a real (non-empty) Mekanism chemical id ({@code mekanism:gas/hydrogen}); false without Mekanism. */
     public static boolean isChemical(ResourceLocation id) {
-        return false;
+        int slash = id.getPath().indexOf('/');
+        if (slash <= 0 || !CHEMICAL_TYPES.contains(id.getPath().substring(0, slash))) {
+            return false;
+        }
+        ResourceLocation chemical = new ResourceLocation(id.getNamespace(), id.getPath().substring(slash + 1));
+        return !EMPTY_CHEMICAL_ID.equals(chemical)
+                && Services.PLATFORM.mekanismChemicals(id.getPath().substring(0, slash)).contains(chemical);
     }
 
-    /** Every chemical id: none on Fabric 1.20.1. */
+    /** Every chemical id of every type, for the menu's "everything" list (empty without Mekanism). */
     public static List<ResourceLocation> chemicalIds() {
-        return List.of();
+        List<ResourceLocation> ids = new ArrayList<>();
+        for (String type : CHEMICAL_TYPES) {
+            for (ResourceLocation key : Services.PLATFORM.mekanismChemicals(type)) {
+                if (!EMPTY_CHEMICAL_ID.equals(key)) {
+                    ids.add(chemicalId(type, key));
+                }
+            }
+        }
+        return ids;
     }
 
     /** True if the block is part of a known network or exposes items, fluids or energy: what the Linker accepts. */
@@ -98,15 +101,7 @@ public final class StorageReader {
                 return true;
             }
         }
-        if (findItems(level, pos) != null || findFluids(level, pos) != null) {
-            return true;
-        }
-        for (ResourceContributor contributor : CONTRIBUTORS) {
-            if (contributor.handles(level, pos)) {
-                return true;
-            }
-        }
-        return false;
+        return Services.PLATFORM.hasStandardStorage(level, pos);
     }
 
     /**
@@ -198,13 +193,7 @@ public final class StorageReader {
                 }
             }
         }
-        Storage<ItemVariant> items = findItems(level, pos);
-        Storage<FluidVariant> fluids = findFluids(level, pos);
-        // Energy has no Fabric API standard: it is a contributor (Team Reborn Energy, when installed).
-        StorageSnapshot snapshot = items == null && fluids == null ? null : new StorageSnapshot(
-                items == null ? Map.of() : itemTotals(items),
-                fluids == null ? Map.of() : fluidTotals(fluids),
-                false, 0, 0);
+        StorageSnapshot snapshot = Services.PLATFORM.readStandardStorage(level, pos);
         for (ResourceContributor contributor : CONTRIBUTORS) {
             if (contributor.handles(level, pos)) {
                 StorageSnapshot extra = contributor.read(level, pos);
@@ -214,58 +203,5 @@ public final class StorageReader {
             }
         }
         return snapshot;
-    }
-
-    /**
-     * Items. A plain container (a vanilla chest, or a mod's crate with nothing registered, like Nautec's) is read with
-     * EVERY slot ({@link InventoryStorage} with no side, as Forge's unsided view). Anything else: Fabric's item lookup,
-     * first side that answers (on 1.20.1 the lookup's side may not be null; a storage block answers the same on every
-     * side). Read only, never moved. A loot container that was never opened fills its loot when first read.
-     */
-    private static Storage<ItemVariant> findItems(Level level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof Container container) {
-            return InventoryStorage.of(container, null);
-        }
-        for (Direction side : Direction.values()) {
-            Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, pos, side);
-            if (storage != null) {
-                return storage;
-            }
-        }
-        return null;
-    }
-
-    /** Fluids: Fabric's fluid lookup, first side that answers (summing sides would count the same tanks twice). */
-    private static Storage<FluidVariant> findFluids(Level level, BlockPos pos) {
-        for (Direction side : Direction.values()) {
-            Storage<FluidVariant> storage = FluidStorage.SIDED.find(level, pos, side);
-            if (storage != null) {
-                return storage;
-            }
-        }
-        return null;
-    }
-
-    /** Per item type across every view (one drawer can be several views; the same item in several drawers is summed). */
-    private static Map<Item, Long> itemTotals(Storage<ItemVariant> storage) {
-        Map<Item, Long> totals = new HashMap<>();
-        for (StorageView<ItemVariant> view : storage) {
-            if (!view.isResourceBlank() && view.getAmount() > 0) {
-                totals.merge(view.getResource().getItem(), view.getAmount(), Long::sum);
-            }
-        }
-        return totals;
-    }
-
-    /** Per fluid across every tank, in mB (Fabric counts droplets: 81,000 per bucket, so 81 per mB). */
-    private static Map<Fluid, Long> fluidTotals(Storage<FluidVariant> storage) {
-        Map<Fluid, Long> totals = new HashMap<>();
-        long dropletsPerMb = FluidConstants.BUCKET / 1000;
-        for (StorageView<FluidVariant> view : storage) {
-            if (!view.isResourceBlank() && view.getAmount() > 0) {
-                totals.merge(view.getResource().getFluid(), view.getAmount() / dropletsPerMb, Long::sum);
-            }
-        }
-        return totals;
     }
 }

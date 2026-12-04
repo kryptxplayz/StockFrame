@@ -19,6 +19,7 @@ import net.minecraft.core.Direction;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import dev.kryptx.stockframe.StockFrame;
+import dev.kryptx.stockframe.platform.Services;
 import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -32,7 +33,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import dev.kryptx.stockframe.network.ModNetwork;
 
 /**
  * One monitor block. Every monitor knows its place in its screen (column, row, screen width and height) and keeps a
@@ -200,7 +200,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
                 available = snapshot.rows(OpenMonitorConfigPayload.MAX_AVAILABLE);
             }
         }
-        ModNetwork.sendToPlayer(player, new OpenMonitorConfigPayload(
+        Services.PLATFORM.sendToPlayer(player, new OpenMonitorConfigPayload(
                 origin.worldPosition,
                 origin.linkedPos != null,
                 origin.linkedPos != null ? origin.linkedPos : BlockPos.ZERO,
@@ -427,6 +427,15 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
         }
         return codec.parse(ops, tag.get(key))
                 .resultOrPartial(error -> StockFrame.LOGGER.warn("[{}] could not load {}: {}", StockFrame.MODID, key, error));
+    }
+
+    /**
+     * Forge 1.20.1 culls block entity renderers by this box: the whole screen, so a big screen keeps drawing while its
+     * origin block is out of view (1.21 asks the renderer instead). No @Override: this is Forge's own block entity
+     * method (IForgeBlockEntity), which plain Minecraft lacks. Forge calls it; on Fabric nothing does.
+     */
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return screenBounds();
     }
 
     @Override

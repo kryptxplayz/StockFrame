@@ -4,9 +4,10 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
  * Server config ({@code <world>/serverconfig/stockframe-server.toml}, synced to players). A server owner can tune
- * these without touching the mod; in single player they are editable from the Mods list.
+ * these without touching the mod; in single player they are editable from the Mods list. Shared code reads these
+ * through {@link Config}. (Not "ForgeConfig": Forge has a class of that name.)
  */
-public final class Config {
+public final class ForgeServerConfig {
 
     public static final ForgeConfigSpec SPEC;
 
@@ -31,7 +32,7 @@ public final class Config {
         SPEC = builder.build();
     }
 
-    private Config() {}
+    private ForgeServerConfig() {}
 
     public static int linkRange() {
         return read(LINK_RANGE, 64);

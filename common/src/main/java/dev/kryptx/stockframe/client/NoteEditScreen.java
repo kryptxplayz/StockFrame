@@ -8,6 +8,7 @@ import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.notes.NoteSize;
 import dev.kryptx.stockframe.notes.NoteStyle;
 import dev.kryptx.stockframe.notes.NoteText;
+import dev.kryptx.stockframe.platform.Services;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -21,7 +22,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import dev.kryptx.stockframe.network.ModNetwork;
 
 /**
  * The note editor: one text box in the format of {@link NoteText}, made friendly for to-do lists:
@@ -254,7 +254,7 @@ public class NoteEditScreen extends Screen {
     }
 
     private void save() {
-        ModNetwork.sendToServer(new SaveNotesPayload(pos, NoteText.parse(text, centered, checklist).withSize(size).withStyle(style), look));
+        Services.PLATFORM.sendToServer(new SaveNotesPayload(pos, NoteText.parse(text, centered, checklist).withSize(size).withStyle(style), look));
         onClose();
     }
 

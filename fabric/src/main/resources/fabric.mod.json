@@ -9,7 +9,7 @@
   "accessWidener": "stockframe.accesswidener",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.kryptx.stockframe.StockFrame"],
+    "main": ["dev.kryptx.stockframe.StockFrameFabric"],
     "client": ["dev.kryptx.stockframe.client.StockFrameClient"]
   },
   "depends": {

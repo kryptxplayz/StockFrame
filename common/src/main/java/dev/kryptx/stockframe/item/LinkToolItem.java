@@ -25,8 +25,8 @@ import org.jetbrains.annotations.Nullable;
  * Right-click a storage block (Storage Controller, Controller Access Point, chest...) to record it, then right-click
  * a Display Monitor to link that monitor to it. Sneak-right-click in the air clears the tool.
  *
- * <p>Uses {@code onItemUseFirst} so it acts BEFORE the clicked block reacts: a storage controller that handles
- * right-clicks itself would otherwise swallow the click.
+ * <p>Acts BEFORE the clicked block reacts ({@link #useFirst}): a storage controller that handles right-clicks itself
+ * would otherwise swallow the click. Each loader hooks that moment its own way (see PlatformHelper.newLinkTool).
  *
  * <p>1.20.1 has no data components: the recorded storage is the stack tag {@value #TAG} (dimension + position, the
  * same GlobalPos codec 1.21's {@code linked_storage} component uses), and the glint comes from {@link #isFoil}.
@@ -62,8 +62,8 @@ public class LinkToolItem extends Item {
     }
 
     /**
-     * Called from Fabric's UseBlockCallback (StockFrame), so it runs BEFORE the clicked block reacts, as Forge's
-     * onItemUseFirst does. PASS lets the click go on to the block as normal.
+     * Runs BEFORE the clicked block reacts: Forge calls it from onItemUseFirst (ForgeLinkToolItem), Fabric from
+     * UseBlockCallback (StockFrameFabric). PASS lets the click go on to the block as normal.
      */
     public InteractionResult useFirst(ItemStack stack, UseOnContext context) {
         Level level = context.getLevel();

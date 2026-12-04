@@ -5,13 +5,13 @@ import dev.kryptx.stockframe.block.ScreenFrame;
 import dev.kryptx.stockframe.network.ToggleTodoPayload;
 import dev.kryptx.stockframe.notes.NoteContent;
 import dev.kryptx.stockframe.notes.NoteInteractions;
+import dev.kryptx.stockframe.platform.Services;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import dev.kryptx.stockframe.network.ModNetwork;
 
 /**
  * Client side of an empty-hand click on a note screen: a click on a to-do line ticks it; sneaking, or clicking anything
@@ -30,7 +30,7 @@ public final class ClientNoteInteractions implements NoteInteractions.ClientHand
         if (!sneaking && hit.getDirection() == origin.frame().front()) {
             int line = lineAt(origin, hit.getLocation(), notes);
             if (line >= 0 && line < notes.lines().size() && notes.lines().get(line).todo()) {
-                ModNetwork.sendToServer(new ToggleTodoPayload(pos, line));
+                Services.PLATFORM.sendToServer(new ToggleTodoPayload(pos, line));
                 return;
             }
         }

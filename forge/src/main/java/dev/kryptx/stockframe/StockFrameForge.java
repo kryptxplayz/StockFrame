@@ -1,7 +1,7 @@
 package dev.kryptx.stockframe;
 
-import com.mojang.logging.LogUtils;
 import dev.kryptx.stockframe.network.ModNetwork;
+import dev.kryptx.stockframe.platform.ForgeRegistrationHelper;
 import dev.kryptx.stockframe.storage.StorageReader;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
@@ -14,25 +14,21 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import org.slf4j.Logger;
 
 /**
- * Common entry point (both sides), Forge 1.20.1. Client-only setup lives in {@code client.StockFrameClient}, reached
- * through {@link DistExecutor} so a dedicated server never loads it (Forge 1.20.1 has no client-only {@code @Mod}).
+ * Forge entry point (both sides). The mod id and log are in {@link StockFrame}. Client-only setup lives in
+ * {@code client.StockFrameClient}, reached through {@link DistExecutor} so a dedicated server never loads it (Forge
+ * 1.20.1 has no client-only {@code @Mod}).
  */
 @Mod(StockFrame.MODID)
-public class StockFrame {
-
-    /** Final mod id. Never change it once a jar is in a player's world: every placed block would be deleted. */
-    public static final String MODID = "stockframe";
-
-    public static final Logger LOGGER = LogUtils.getLogger();
+public class StockFrameForge {
 
     @SuppressWarnings("removal") // FMLJavaModLoadingContext.get() is how Forge 47 hands out the mod bus
-    public StockFrame() {
+    public StockFrameForge() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
-        ModRegistry.register(modEventBus);
-        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        ModRegistry.init(); // fills the deferred registers...
+        ForgeRegistrationHelper.register(modEventBus); // ...and hands them to Forge
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ForgeServerConfig.SPEC);
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(ModNetwork::register));
         MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> StorageReader.clearShared());
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> StorageReader.forgetLevel(event.getLevel()));

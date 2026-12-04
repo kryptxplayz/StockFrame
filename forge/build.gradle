@@ -15,16 +15,6 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
 
 sourceSets {
-    // The code both loaders share (../common, see common/README.md), compiled into THIS loader's jar; its tests run
-    // here too.
-    main {
-        java.srcDir rootProject.file('common/src/main/java')
-        // Shared resources: everything both loaders ship the same (models, textures, recipes, the Guide's pages).
-        resources.srcDir rootProject.file('common/src/main/resources')
-    }
-    test {
-        java.srcDir rootProject.file('common/src/test/java')
-    }
     // DEV ONLY: the screenshot harness (src/devtools). Not part of the jar task, so it never ships.
     devtools {
         java.srcDir rootProject.file('common/src/devtools/java')
@@ -46,7 +36,6 @@ legacyForge {
     }
 
     addModdingDependenciesTo(sourceSets.devtools)
-    addModdingDependenciesTo(sourceSets.test)
 
     runs {
         client {
@@ -106,10 +95,6 @@ dependencies {
             ars     : 'maven.modrinth:ars-nouveau:Hw2aD01e',   // Ars Nouveau 4.12.7
     ]
 
-    testImplementation platform('org.junit:junit-bom:5.11.3')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
     // Dev runs only: Functional Storage (+ Titanium) so the dev client has a real Storage Controller to link to.
     if (devJar(dev_functionalstorage)) modRuntimeOnly "blank:${dev_functionalstorage}"
     if (devJar(dev_titanium)) modRuntimeOnly "blank:${dev_titanium}"
@@ -164,6 +149,36 @@ def seedDevOptions = tasks.register('seedDevOptions') {
 }
 tasks.matching { it.name in ['runClient', 'runDevshot'] }.configureEach { dependsOn seedDevOptions }
 
+// The shared code (../common, see common/README.md): its sources and resources are compiled and packed into THIS
+// loader's jar (the MultiLoader Template's hand-off). The compileOnly line only lets IDEs see common as its own project.
+// common's unit tests run in common (gradlew :common:test).
+configurations {
+    commonJava {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    commonResources {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+}
+
+dependencies {
+    compileOnly project(':common')
+    commonJava project(path: ':common', configuration: 'commonJava')
+    commonResources project(path: ':common', configuration: 'commonResources')
+}
+
+tasks.named('compileJava', JavaCompile) {
+    dependsOn configurations.commonJava
+    source configurations.commonJava
+}
+
+tasks.named('processResources', ProcessResources) {
+    dependsOn configurations.commonResources
+    from configurations.commonResources
+}
+
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [
             minecraft_version_range: minecraft_version_range,
@@ -181,10 +196,6 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 }
 sourceSets.main.resources.srcDir generateModMetadata
 legacyForge.ideSyncTask generateModMetadata
-
-tasks.named('test', Test) {
-    useJUnitPlatform()
-}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'

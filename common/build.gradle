@@ -1,0 +1,59 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
+}
+
+// The code both loaders share (see README.md here). It compiles against PLAIN Minecraft (MCP: the game alone, no
+// loader), which proves it names no Forge or Fabric class; what differs per loader goes through platform.Services.
+// It is not a mod and ships no jar of its own: each loader compiles these sources into its jar (the MultiLoader
+// Template's commonJava / commonResources hand-off below). The unit tests run here, once.
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = "${mod_id}-common"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+legacyForge {
+    mcpVersion = minecraft_version
+    // Parchment: real parameter names in the decompiled game (the forge project uses the same).
+    parchment {
+        minecraftVersion = '1.20.1'
+        mappingsVersion = '2023.09.03'
+    }
+    // Unit tests may use plain Minecraft value types (Direction, BlockPos) that need no running game.
+    addModdingDependenciesTo(sourceSets.test)
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// What the loaders take: these source and resource folders, compiled and packed into each loader's own jar.
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    commonJava sourceSets.main.java.sourceDirectories.singleFile
+    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+}

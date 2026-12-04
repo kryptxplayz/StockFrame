@@ -5,6 +5,7 @@ import dev.kryptx.stockframe.StockFrame;
 import dev.kryptx.stockframe.item.LinkToolItem;
 import dev.kryptx.stockframe.notes.NoteInteractions;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.client.model.FabricModelPredicateProviderRegistry;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.resources.ResourceLocation;
@@ -15,7 +16,10 @@ public final class StockFrameClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BlockEntityRenderers.register(ModRegistry.DISPLAY_MONITOR_BE.get(), DisplayMonitorRenderer::new);
-        ScreenTints.register(); // casing + bezel colours (v0.0.28)
+        // Casing + bezel colours (v0.0.28).
+        ColorProviderRegistry.BLOCK.register(ScreenTints::block, ScreenTints.blocks());
+        ColorProviderRegistry.ITEM.register((stack, tintIndex) -> ScreenTints.item(tintIndex, false), ScreenTints.items(false));
+        ColorProviderRegistry.ITEM.register((stack, tintIndex) -> ScreenTints.item(tintIndex, true), ScreenTints.items(true));
         ClientNetwork.init();   // the menu packet, sending, and the protocol hello
         // Clicks on note screens are decided here on the client (the layout needs the font).
         NoteInteractions.setClientHandler(new ClientNoteInteractions());

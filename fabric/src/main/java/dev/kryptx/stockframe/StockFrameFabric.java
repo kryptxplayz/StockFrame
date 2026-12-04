@@ -1,6 +1,5 @@
 package dev.kryptx.stockframe;
 
-import com.mojang.logging.LogUtils;
 import dev.kryptx.stockframe.item.LinkToolItem;
 import dev.kryptx.stockframe.network.ModNetwork;
 import dev.kryptx.stockframe.storage.StorageReader;
@@ -11,24 +10,21 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
-import org.slf4j.Logger;
 
-/** Common entry point (both sides), Fabric 1.20.1. Client-only setup lives in {@code client.StockFrameClient}. */
-public class StockFrame implements ModInitializer {
-
-    /** Final mod id. Never change it once a jar is in a player's world: every placed block would be deleted. */
-    public static final String MODID = "stockframe";
-
-    public static final Logger LOGGER = LogUtils.getLogger();
+/**
+ * Fabric entry point (both sides). The mod id and log are in {@link StockFrame}; client-only setup lives in
+ * {@code client.StockFrameClient}.
+ */
+public class StockFrameFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        ModRegistry.register();
+        ModRegistry.init(); // registers every block and item (Fabric registers at once, not deferred)
         ModNetwork.register();
-        ServerLifecycleEvents.SERVER_STARTING.register(Config::load);
+        ServerLifecycleEvents.SERVER_STARTING.register(FabricConfig::load);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             StorageReader.clearShared();
-            Config.reset();
+            FabricConfig.reset();
         });
         ServerWorldEvents.UNLOAD.register((server, level) -> StorageReader.forgetLevel(level));
         // The Monitor Linker acts BEFORE the clicked block reacts (Forge's onItemUseFirst): a storage controller that

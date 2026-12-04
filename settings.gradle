@@ -13,6 +13,8 @@ plugins {
 rootProject.name = 'stock-frame'
 
 // Minecraft 1.20.1. Each Minecraft version has its own branch (main is the newest); see README.md.
-// common/ is not a project of its own: both loaders compile it into their jar (see common/README.md).
+// common/ is the code both loaders share, compiled against plain Minecraft; each loader compiles it into its own jar
+// (see common/README.md).
+include 'common'
 include 'forge'
 include 'fabric'

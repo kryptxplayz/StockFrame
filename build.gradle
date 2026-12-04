@@ -1,5 +1,7 @@
-// Root project: holds no mod code. One project per loader (see settings.gradle):
-//   gradlew :forge:build   -> forge/build/libs/stockframe-<version>+1.20.1-forge.jar
+// Root project: holds no mod code. common/ (the shared code) and one project per loader (see settings.gradle):
+//   gradlew :forge:build    -> forge/build/libs/stockframe-<version>+1.20.1-forge.jar
+//   gradlew :fabric:build   -> fabric/build/libs/stockframe-<version>+1.20.1-fabric.jar
+//   gradlew :common:test    -> the unit tests
 tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }

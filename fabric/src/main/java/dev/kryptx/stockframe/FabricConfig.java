@@ -8,12 +8,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
- * Server config, Fabric 1.20.1: {@code <world>/serverconfig/stockframe-server.toml}, the same file name, place and keys as
+ * Server config, Fabric: {@code <world>/serverconfig/stockframe-server.toml}, the same file name, place and keys as
  * Forge's server config (so the guide's Server Settings page is right on every loader). Read when the server starts;
  * written with the defaults and comments when missing. Simple {@code key = value} lines; out-of-range values are clamped,
- * unreadable ones fall back to the default.
+ * unreadable ones fall back to the default. Shared code reads these through {@link Config}.
  */
-public final class Config {
+public final class FabricConfig {
 
     private static final int LINK_RANGE_DEFAULT = 64;
     private static final int REFRESH_TICKS_DEFAULT = 20;
@@ -23,7 +23,7 @@ public final class Config {
     private static volatile int refreshTicks = REFRESH_TICKS_DEFAULT;
     private static volatile int maxScreenSize = MAX_SCREEN_SIZE_DEFAULT;
 
-    private Config() {}
+    private FabricConfig() {}
 
     public static int linkRange() {
         return linkRange;
