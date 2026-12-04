@@ -36,7 +36,7 @@ class NoteTextTest {
 
     @Test
     void anExplicitWhiteCodeIsNotTheDefault() {
-        // Phase G2: uncoded text takes the screen's text colour, "&f" stays white, and both survive a re-format.
+        // Uncoded text takes the screen's text colour, "&f" stays white, and both survive a re-format.
         NoteContent content = NoteText.parse("# Title\n&fWhite\nPlain\n&eYellow", false, false);
         assertEquals(D, content.titleColor());
         assertEquals(List.of(line(false, false, 15, "White"), line(false, false, D, "Plain"), line(false, false, 14, "Yellow")),

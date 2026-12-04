@@ -18,7 +18,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * Performance (v0.0.29, Kryptx: "I don't want this to cause heavy resource load"): everything a screen's text needs
+ * Performance (v0.0.29): everything a screen's text needs
  * (localized names, formatted amounts, order, fitted text, the layout and every position) worked out ONCE and reused
  * every frame until the screen's content, size, colours, number style or language change. Before, every visible screen
  * redid all of it every frame (scene p1: 100 screens of a 2,355-item storage took the client from 1,447 to 122 FPS).
@@ -208,7 +208,7 @@ public final class ScreenPlans {
         float scale = layout.scale();
         float widthUnits = areaWidth / scale;
         int maxText = (int) (widthUnits - 2 * NoteLayout.PADDING + 0.01F); // exact fits must not lose a unit
-        Style base = NoteFonts.style(notes.style()); // bold, underline, font (Phase G4)
+        Style base = NoteFonts.style(notes.style()); // bold, underline, font
         boolean shadow = notes.style().shadow();
         boolean bold = notes.style().bold();
         // Centred (sign style): the capitals sit in the middle of the rows, not the font line (NoteLayout).

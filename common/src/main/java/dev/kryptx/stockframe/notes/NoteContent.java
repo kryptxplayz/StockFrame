@@ -5,9 +5,9 @@ import java.util.List;
 /**
  * What a Note Screen shows: an optional title, a list of lines (plain text or to-do items), whether text is centred
  * (sign style), whether the note is a checklist (every line a to-do, so the editor needs no "[ ]" markers) and how big
- * the text may get ({@link NoteSize}, Phase G3) and how it is drawn ({@link NoteStyle}, Phase G4).
+ * the text may get ({@link NoteSize}) and how it is drawn ({@link NoteStyle}).
  * Colours are Minecraft's 16 chat colours by index (0-15, as in "&0".."&f"), or {@link #DEFAULT_COLOR} for text with no
- * colour code, which is drawn in the screen's text colour (Phase G2). Pure Java, so parsing and limits are unit-tested
+ * colour code, which is drawn in the screen's text colour. Pure Java, so parsing and limits are unit-tested
  * directly.
  */
 public record NoteContent(String title, int titleColor, boolean centered, boolean checklist, List<Line> lines, NoteSize size,

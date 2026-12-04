@@ -9,7 +9,7 @@ folder (VERSIONS below), so the versions cannot drift apart. Run from the repo r
 
     <python with Pillow> tools/gen_monitor_assets.py
 
-The look (v0.0.32, Kryptx's pick "B with the night fix" from output/look-concepts/look-concepts-V1.png, scene v1):
+The look (v0.0.32, scene v1):
 
 * Screen face: its own element at full light with no shading, so the screen glows like a backlit panel at night. Flat
   fill, so joined blocks tile without seams.
@@ -62,7 +62,7 @@ FLAT_ROTATIONS = {
 
 # Colours come from the block's ScreenLook at render time (client BlockTintSource / BlockColor): tint index 0 = casing
 # (full blocks), 1 = bezel; an undyed screen gets slate / brass. Strip width = BEZEL model units = 1/32 block, Java's
-# ScreenGeometry.BEZEL (halved in v0.0.27, Kryptx).
+# ScreenGeometry.BEZEL (halved in v0.0.27).
 BEZEL = 0.5
 LIP = 0.5                  # how far the frame stands in front of the face, model units (1/32 block)
 SEAL = 0.005               # the lip's outer sides overlap the front by this much (see front_elements)
@@ -137,7 +137,7 @@ def front_elements(mask: int, z0: float, glow: dict, cull: bool) -> list:
     bezel = {"texture": "#bezel", "tintindex": 1}
     bottom = {"texture": "#bezel_bottom", "tintindex": 1}
 
-    # WATERTIGHT (Kryptx, 2026-11-27: with a shader pack a dashed crack of sky showed along the bezel). Two faces that
+    # WATERTIGHT (with a shader pack a dashed crack of sky showed along the bezel). Two faces that
     # share an edge must share BOTH its corners: where one face's edge ran past a corner of the other (a "T-junction"),
     # rounding opened hairline gaps that a shader pack's per-frame jitter made visible. So: each outer side of the lip is
     # ONE face over the block's whole side (it meets the casing's or panel's side face corner to corner), each inner side
@@ -160,7 +160,7 @@ def front_elements(mask: int, z0: float, glow: dict, cull: bool) -> list:
         """Explicit UVs inside the texture. Left to Minecraft, a side face's UV follows its z, and on a full block the lip
         sits at z -0.5..0: a NEGATIVE u (or v) samples outside the sprite, into the atlas's transparent padding. Without
         shaders that hid in a sub-pixel sliver; shader packs discard transparent pixels, so the sky showed through as a
-        dashed crack along the bezel (Kryptx, 2026-11-27)."""
+        dashed crack along the bezel."""
         depth = LIP
         if side in ("west", "east"):
             return [0, 16 - to[1], depth, 16 - frm[1]]

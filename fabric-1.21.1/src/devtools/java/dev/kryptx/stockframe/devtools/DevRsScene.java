@@ -22,7 +22,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * DEV ONLY. Phase C harness scene (Refined Storage), in its own class for the same reason as {@link DevAe2Scene}: RS
+ * DEV ONLY. Refined Storage harness scene, in its own class for the same reason as {@link DevAe2Scene}: RS
  * types must never appear in {@link DevShots}, or dev runs without RS fail to load.
  *
  * <p>Builds an RS network (creative controller + 64k item storage block + 256-bucket fluid storage block + a cable),

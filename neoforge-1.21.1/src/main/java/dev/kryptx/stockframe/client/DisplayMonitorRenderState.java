@@ -15,7 +15,7 @@ public class DisplayMonitorRenderState {
     public boolean origin = true;
     public int screenWidth = 1;
     public int screenHeight = 1;
-    /** Phase G: the face colour, drawn only when one was chosen. */
+    /** The face colour, drawn only when one was chosen. */
     public boolean customBackground;
     public int background = LookColors.DEFAULT_FACE;
     /** The screen's text (origin only; null for the other blocks of a screen). */

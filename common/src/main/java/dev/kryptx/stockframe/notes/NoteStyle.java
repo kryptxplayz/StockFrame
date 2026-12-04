@@ -3,9 +3,9 @@ package dev.kryptx.stockframe.notes;
 import java.util.Locale;
 
 /**
- * How a note screen's text is drawn (Phase G4, Kryptx's picks): bold, underline, a drop shadow and a
+ * How a note screen's text is drawn: bold, underline, a drop shadow and a
  * {@link Typeface}. One style for the whole note; the title stays underlined and ticked to-dos struck through on top of
- * it. (A glow outline, italic and the enchanting runes were tried and dropped on Kryptx's call: the screen is lit
+ * it. (A glow outline, italic and the enchanting runes were tried and dropped: the screen is lit
  * already, italic did not come out clean, the runes are unreadable.) Pure Java; each version
  * folder maps it to Minecraft's text style ({@code client/NoteFonts}). The typeface is saved by name and sent by
  * ordinal, so values are APPENDED only.

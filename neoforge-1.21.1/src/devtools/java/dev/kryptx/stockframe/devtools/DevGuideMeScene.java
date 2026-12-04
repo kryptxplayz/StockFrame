@@ -34,7 +34,7 @@ final class DevGuideMeScene {
      * Moves the mouse onto GuideME's page list at the screen's left edge, as a player does: GuideME slides the list open
      * over the page with its own dark background (the shots must show the list: Kryptx wants it text-only). Pinning it
      * from code (setPinned) skipped GuideME's re-layout and drew the background-less pinned list ON the page, and
-     * running that private re-layout by hand collapsed it again (Kryptx saw the overlap in a check run, 2026-11-27).
+     * running that private re-layout by hand collapsed it again (the overlap showed in a check run).
      */
     private static void hoverSidebar() {
         var window = Minecraft.getInstance().getWindow();

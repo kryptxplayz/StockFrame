@@ -5,7 +5,7 @@ Run from the repo root with any Python that has Pillow: py -X utf8 tools/gen_ite
 The StockFrame Guide book: a navy cover with a brass spine and corners and a small lit screen on the front (the mod's own
 colours: the navy face, the cyan of item amounts, the brass of Note Screens), cream page edges on the right.
 
-The Monitor Linker (v0.0.33, Kryptx's pick from output/look-concepts/linker-concepts-V1.png): a slate handheld remote with
+The Monitor Linker (v0.0.33): a slate handheld remote with
 a framed screen showing a tiny list, a status light and a brass button. Two textures: link_tool (empty: dim list, light
 off) and link_tool_linked (holding a storage: white names, cyan amounts, green light); the item model picks one.
 Like the textures it draws, this script is All Rights Reserved (see LICENSE-ASSETS), not MIT.

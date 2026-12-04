@@ -72,7 +72,7 @@ public class DisplayMonitorBlockEntity extends BlockEntity {
     private BlockPos linkedPos;
     private List<SelectedItem> selection = List.of();
     private CountStyle countStyle = CountStyle.EXACT;
-    /** Background and text colours (Phase G); storage screens colour item names with the text colour. */
+    /** Background and text colours; storage screens colour item names with the text colour. */
     private ScreenLook look = ScreenLook.DEFAULT_LOOK;
     /** Note Screens only: the player-written content (title, text, to-dos). */
     private NoteContent notes = NoteContent.EMPTY;

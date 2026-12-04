@@ -148,7 +148,7 @@ dependencies {
     }
 }
 
-// Dev runs start SILENT even in a brand-new run folder (Kryptx, 2026-11-27: the first-launch narrator spoke on the first
+// Dev runs start SILENT even in a brand-new run folder (the first-launch narrator spoke on the first
 // 1.20.1 run, before the harness could switch it off): seed options.txt before any client run, if it is missing.
 def devOptionsFile = file('run/options.txt')
 def seedDevOptions = tasks.register('seedDevOptions') {

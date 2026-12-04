@@ -8,8 +8,8 @@ import dev.kryptx.stockframe.notes.NoteText;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scene {@code s1}: screens under a SHADER PACK (Kryptx, 2026-11-27: with Complementary Reimagined + Euphoria
- * Patches in Homestead the bezel's inner edge "tears" and the face turns brown; fine with shaders off). On Fabric 1.21.1 a plain visual check only: COBBLEVERSE's Sodium and Iris need a newer
+ * DEV ONLY. Scene {@code s1}: screens under a SHADER PACK (with Complementary Reimagined + Euphoria
+ * Patches the bezel's inner edge "tears" and the face turns brown; fine with shaders off). On Fabric 1.21.1 a plain visual check only: COBBLEVERSE's Sodium and Iris need a newer
  * Loom than this build's (1.15.5, the newest on Gradle 9.2.1), so shaders are checked on Fabric 1.20.1 ({@code -Piris}). Builds what
  * his screenshots show: a 4x3 bold cyan "MOUNTAIN SIDE" sign, a 2x3 to-do list with an orange bezel and a 3x2 Display
  * Monitor on the dev storage, then shoots a close-up up at the sign's corner (two frames, so the shader's per-frame

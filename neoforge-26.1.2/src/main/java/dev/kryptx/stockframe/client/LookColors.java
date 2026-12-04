@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.DyeColor;
 
 /**
- * The colours behind {@link ScreenLook}'s dye ids (Phase G): backgrounds use the dye's own colour (wool, concrete),
+ * The colours behind {@link ScreenLook}'s dye ids: backgrounds use the dye's own colour (wool, concrete),
  * text uses the dye's sign-text colour, both from vanilla's {@link DyeColor}. Identical in every version folder.
  */
 public final class LookColors {
@@ -30,7 +30,7 @@ public final class LookColors {
     }
 
     /**
-     * Note screens: the colour of text with no "&" code. The default is white (as before Phase G2), or dark on a light
+     * Note screens: the colour of text with no "&" code. The default is white (the original colour), or dark on a light
      * background.
      */
     public static int noteText(int dye, int background) {

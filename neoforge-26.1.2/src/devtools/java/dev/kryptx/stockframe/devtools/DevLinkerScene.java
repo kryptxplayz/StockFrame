@@ -5,8 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scene {@code v2}: the Monitor Linker's LOOK, for comparing item designs (Kryptx, 2026-11-27: "remodel the
- * link tool, it also needs an overhaul"). In front of a stone brick wall: held in first person (empty, then holding a
+ * DEV ONLY. Scene {@code v2}: the Monitor Linker's LOOK, for comparing item designs.
+ * In front of a stone brick wall: held in first person (empty, then holding a
  * storage, the other one in the next hotbar slot so both icons show), held in third person, in two item frames (empty
  * and linked) and dropped on the floor. Both version folders
  * (1.21.1: Inventory.selected); it makes art and checks nothing, so it is not in check_all.

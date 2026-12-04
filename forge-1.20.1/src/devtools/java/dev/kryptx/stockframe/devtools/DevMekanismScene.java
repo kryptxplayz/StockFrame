@@ -88,7 +88,7 @@ final class DevMekanismScene {
         shots.shot("f3-3-menu-everything");
         shots.closeScreen();
 
-        // QIO (Kryptx, 2026-11-28: his QIO Dashboard read "Empty"): a drive array (with a drive) and a dashboard tuned to one
+        // QIO (a screen on a QIO Dashboard used to read "Empty"): a drive array (with a drive) and a dashboard tuned to one
         // frequency, items inserted through the frequency. Screens on the dashboard and on the drive array must both show
         // the whole frequency. Frequency first, then the drive, so the array hands the drive to that frequency.
         BlockPos driveArray = new BlockPos(x + 14, y, z - 2);

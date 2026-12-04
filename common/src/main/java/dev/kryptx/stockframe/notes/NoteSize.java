@@ -3,7 +3,7 @@ package dev.kryptx.stockframe.notes;
 import java.util.Locale;
 
 /**
- * How big a note screen's text may get (Phase G3, Kryptx's pick: "Fit + size steps"). {@link #FIT} (the default) makes
+ * How big a note screen's text may get. {@link #FIT} (the default) makes
  * the text as large as the screen allows with NO upper limit, so a doorway sign's letters fill the board. The others
  * are a largest row height; text still shrinks when the note would not fit at that size, so nothing is cut that Fit
  * would show. Saved by name; packets carry the ordinal, so new sizes are APPENDED, never inserted. Pure Java.

@@ -9,7 +9,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Phase F4 scene (Ars Nouveau source), in its OWN class like the other mod scenes: every Ars type the scene
+ * DEV ONLY. Ars Nouveau source scene, in its OWN class like the other mod scenes: every Ars type the scene
  * needs lives here, so {@link DevShots} never mentions one (it calls {@link #plan} only when Ars Nouveau is loaded).
  *
  * <p>Two Source Jars: one at 4,200 and one full. Screens: A (jar 1, auto) must read "Source 4200 / 10000 Source";

@@ -15,7 +15,7 @@ public class DisplayMonitorRenderState {
     public boolean origin = true;
     public int screenWidth = 1;
     public int screenHeight = 1;
-    /** Phase G: the face colour (on Fabric always drawn: it is what makes the face glow, navy when none was chosen). */
+    /** The face colour (on Fabric always drawn: it is what makes the face glow, navy when none was chosen). */
     public boolean customBackground;
     public int background = LookColors.DEFAULT_FACE;
     /** The bezel colour, for the glowing frame strips (Fabric only; the other loaders' models glow by themselves). */

@@ -98,11 +98,11 @@ public record StorageSnapshot(
             .thenComparing(c -> c.id().getNamespace()).thenComparing(c -> c.id().getPath());
 
     /**
-     * Appends the largest entries of one kind, only as many as still fit under {@code max}. Performance (v0.0.29,
-     * Kryptx: "I don't want this to drop TPS"): a bounded heap keeps the {@code room} best, so a huge network costs
+     * Appends the largest entries of one kind, only as many as still fit under {@code max}. Performance (v0.0.29):
+     * a bounded heap keeps the {@code room} best, so a huge network costs
      * n log(room) and an id lookup only for entries that can still make the cut, instead of a StockEntry, an id string
-     * and a full sort for every entry (scene p1, 2,355 item types: one refresh went from 958 us to the number in
-     * CLAUDE.md).
+     * and a full sort for every entry (scene p1, 2,355 item types: one refresh went from 958 us to 305
+     * us).
      */
     private static <K> void addLargest(List<StockEntry> rows, int max, Map<K, Long> amounts, ResourceKind kind,
                                        java.util.function.Function<K, ResourceLocation> idOf) {

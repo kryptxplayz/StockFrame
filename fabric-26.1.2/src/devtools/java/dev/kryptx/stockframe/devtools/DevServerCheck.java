@@ -43,9 +43,9 @@ public final class DevServerCheck implements net.fabricmc.api.DedicatedServerMod
     private static final int CHECK_AFTER_TICKS = 70;
     /** Black background, yellow names. */
     private static final ScreenLook LOOK = new ScreenLook(15, 4);
-    /** The note screen's colours (Phase G2): green background, white text. */
+    /** The note screen's colours: green background, white text. */
     private static final ScreenLook NOTE_LOOK = new ScreenLook(13, 0);
-    /** The note's text style (Phase G4): bold, shadow, Unifont. */
+    /** The note's text style: bold, shadow, Unifont. */
     private static final dev.kryptx.stockframe.notes.NoteStyle NOTE_STYLE = dev.kryptx.stockframe.notes.NoteStyle.PLAIN
             .withBold(true).withShadow(true)
             .withTypeface(dev.kryptx.stockframe.notes.NoteStyle.Typeface.UNIFORM);
@@ -74,7 +74,7 @@ public final class DevServerCheck implements net.fabricmc.api.DedicatedServerMod
         level.setBlockAndUpdate(RIGHT, monitor); // touching, same facing: must join into one 2x1 screen
         if (level.getBlockEntity(LEFT) instanceof DisplayMonitorBlockEntity screen) {
             screen.linkScreen(CHEST);
-            screen.configureScreen(List.of(), CountStyle.EXACT, LOOK); // Phase G colours: must reach every block
+            screen.configureScreen(List.of(), CountStyle.EXACT, LOOK); // Colours: must reach every block
         }
         level.setBlockAndUpdate(NOTE, ModRegistry.NOTE_SCREEN.get().defaultBlockState().setValue(DisplayMonitorBlock.FACING, Direction.SOUTH));
         if (level.getBlockEntity(NOTE) instanceof DisplayMonitorBlockEntity note) {

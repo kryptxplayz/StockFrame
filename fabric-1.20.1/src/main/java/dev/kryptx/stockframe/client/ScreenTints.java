@@ -10,7 +10,7 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * v0.0.28 (Kryptx: casing and bezel "fully customizable" with dyes): the colours of a screen block's casing (tint index 0,
+ * v0.0.28 (casing and bezel colours from dyes): the colours of a screen block's casing (tint index 0,
  * full blocks only) and bezel strips (tint index 1), read from the block's {@link ScreenLook} while its chunk section is
  * meshed. The models (tools/gen_monitor_assets.py) draw both in grey; an undyed screen tints them back to the original
  * slate (and brass for note bezels). 1.21.1 has no data-driven item tints, so items get the same defaults here.

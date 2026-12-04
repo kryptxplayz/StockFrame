@@ -5,7 +5,7 @@ out/
 run/
 runs/
 run-server/
-# Release jars handed out (to Potter, later CurseForge): kept out of build/ so a clean never deletes them.
+# Release jars: kept out of build/ so a clean never deletes them.
 output/
 repo/
 bin/
@@ -19,6 +19,7 @@ bin/
 .classpath
 .project
 .settings/
+.eclipse/
 
 # Dev-only runtime mods (Functional Storage, Titanium, AE2, RS, Mekanism, Ars...). Third-party binaries: NEVER commit
 # or ship them. "**/" so it matches inside every version folder (a bare "libs-dev/*.jar" only matches the repo root).
@@ -41,3 +42,8 @@ token.json
 *.pem
 *.key
 service-account*.json
+
+# Working notes and the development log live in a separate private repository.
+/CLAUDE.md
+/CLAUDE.local.md
+/docs/

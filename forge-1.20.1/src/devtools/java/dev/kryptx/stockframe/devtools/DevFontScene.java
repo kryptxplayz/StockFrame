@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Style;
 import net.minecraftforge.fml.ModList;
 
 /**
- * DEV ONLY. Scene {@code j1}: Kryptx's sign from Potter's server (2026-11-27), a 7x1 Note Screen reading "MOUNTAIN SIDE",
- * centred, Fit. On his client the bold Default version overflowed the board and the bold Uniform one sat small and left
+ * DEV ONLY. Scene {@code j1}: a real sign from a server, a 7x1 Note Screen reading "MOUNTAIN SIDE",
+ * centred, Fit. On one client the bold Default version overflowed the board and the bold Uniform one sat small and left
  * of centre. Four boards: Default bold, Uniform bold (top row), Default plain, Uniform plain (bottom row). For each style
  * it logs the width the layout measures ({@code Font.width(Component)}) and the width of what is drawn
  * ({@code Font.width(FormattedCharSequence)}): they must match. Run with and without {@code -Pemojiful}.

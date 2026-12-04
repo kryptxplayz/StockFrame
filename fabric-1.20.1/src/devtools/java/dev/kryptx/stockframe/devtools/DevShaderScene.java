@@ -8,9 +8,9 @@ import dev.kryptx.stockframe.notes.NoteText;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scene {@code s1}: screens under a SHADER PACK (Kryptx, 2026-11-27: with Complementary Reimagined + Euphoria
- * Patches in Homestead the bezel's inner edge "tears" and the face turns brown; fine with shaders off). Run with
- * {@code -Piris} (Sodium + Iris + his pack from libs-dev and run/shaderpacks) and once without, to compare. Builds what
+ * DEV ONLY. Scene {@code s1}: screens under a SHADER PACK (with Complementary Reimagined + Euphoria
+ * Patches the bezel's inner edge "tears" and the face turns brown; fine with shaders off). Run with
+ * {@code -Piris} (Sodium + Iris + a shader pack from libs-dev and run/shaderpacks) and once without, to compare. Builds what
  * his screenshots show: a 4x3 bold cyan "MOUNTAIN SIDE" sign, a 2x3 to-do list with an orange bezel and a 3x2 Display
  * Monitor on the dev storage, then shoots a close-up up at the sign's corner (two frames, so the shader's per-frame
  * jitter shows), the front by day, and both again at night.

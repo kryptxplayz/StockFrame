@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class CountStyleTest {
 
     @Test
-    void exactWritesPlainDigitsLikePottersExample() {
+    void exactWritesPlainDigits() {
         assertEquals("0", CountStyle.EXACT.format(0));
         assertEquals("5048", CountStyle.EXACT.format(5048));
         assertEquals("92732", CountStyle.EXACT.format(92_732));

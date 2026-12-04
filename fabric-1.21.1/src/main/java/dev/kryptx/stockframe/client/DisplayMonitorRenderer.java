@@ -187,7 +187,7 @@ public class DisplayMonitorRenderer implements BlockEntityRenderer<DisplayMonito
     /**
      * One full-bright frame strip, (left, top) to (right, bottom), drawn the way Minecraft draws a text background: the
      * font's white glyph in the text render type, with polygon offset. Shader packs (Iris) then light and layer it like
-     * the text itself (Kryptx, 2026-11-27, Complementary Reimagined + Euphoria Patches: as plain coloured quads the
+     * the text itself (with Complementary Reimagined + Euphoria Patches, as plain coloured quads the
      * strips came out dull and could flicker against the model's own frame).
      */
     private void fill(MultiBufferSource buffers, Matrix4f matrix, float left, float top, float right, float bottom, float z, int color) {

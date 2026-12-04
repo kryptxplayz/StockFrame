@@ -1,6 +1,6 @@
 """StockFrame banner: the wide header image for the CurseForge description. All Rights Reserved (LICENSE-ASSETS).
 
-Kryptx's pick (2026-11-26): logo C (channel orange) and a wordmark banner to match. Inputs:
+Logo C (channel orange) and a wordmark banner to match. Inputs:
   - the block cutout of the chosen logo (branding/logo-V1/stockframe-block-cutout-V1.png, by tools/make_logo.py)
   - the devshot scene `logo` shots banner-1-wordmark and banner-2-tagline: "StockFrame" (bold) and the tagline,
     written in black by the GAME's own font on Note Screens with a magenta dye background.

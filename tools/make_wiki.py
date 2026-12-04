@@ -2,7 +2,7 @@
 
 The guide (common/src/main/resources/assets/stockframe/guides/stockframe/stockframe_guide/*.md) is the ONE source.
 This script never adds facts of its own beyond a few wiki-only wording swaps (WIKI_SWAPS), so the wiki can only say
-what the game's guide says. Kryptx's call (2026-12-01): a generated mirror, never a hand-edited wiki.
+what the game's guide says: a generated mirror, never a hand-edited wiki.
 
     py -X utf8 tools/make_wiki.py              # writes build/wiki/ for the latest release tag's version number
     py -X utf8 tools/make_wiki.py --version 1.1.0
@@ -16,7 +16,7 @@ What it does to each page:
 It also writes _Sidebar.md (every page in guide order, plus links) and _Footer.md, then checks the result: no GuideME
 tags or .md links left, every link resolves, no em or en dashes.
 
-Publishing (each push needs Kryptx's OK, like every GitHub push): clone
+Publishing: clone
 https://github.com/kryptxplayz/StockFrame.wiki.git, replace its .md files with build/wiki/*.md, commit, push.
 """
 import argparse

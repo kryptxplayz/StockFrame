@@ -23,8 +23,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scenes {@code g1} (Phase G1: storage-screen colours), {@code g2} (Phase G2: note-screen colours),
- * {@code g3} (Phase G3: note text sizes) and {@code g4} (Phase G4: note text styles), identical in every version folder.
+ * DEV ONLY. Scenes {@code g1} (storage-screen colours), {@code g2} (note-screen colours),
+ * {@code g3} (note text sizes) and {@code g4} (note text styles), identical in every version folder.
  *
  * <p>Four storage screens on the dev storage (items, fluids, energy) in different colours, day and night: black with
  * yellow names, white with default names (must turn dark; amounts darkened to stay readable), light blue with white
@@ -299,7 +299,7 @@ final class DevLookScene {
      * Uniform font), an 8x2 bold "STORAGE" doorway banner (yellow on black) and a 6x1 bold "MAIN
      * STORAGE" (black on brown). Day and night. Then a real click on the bold board's second to-do, and the editor on
      * the Underline board: B, Shadow and Font once (Uniform) with real clicks, Done, and the board must carry that
-     * style. (A glow outline, italic and the enchanting runes were tried and dropped on Kryptx's call.)
+     * style. (A glow outline, italic and the enchanting runes were tried and dropped.)
      */
     static void planStyles(DevShots shots, BlockPos player) {
         int x = player.getX() - 10;

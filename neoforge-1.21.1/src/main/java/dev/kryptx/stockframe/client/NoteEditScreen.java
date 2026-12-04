@@ -31,9 +31,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *   <li><b>+ Add to-do</b>: starts a new item line and puts the cursor there.</li>
  *   <li><b>Clear done</b>: removes ticked items.</li>
  *   <li><b>Centre text</b>: sign style.</li>
- *   <li><b>Size</b> (Phase G3): Fit (as big as the screen allows, no limit), Small, Medium, Large, Huge.</li>
- *   <li><b>B / U, Shadow, Font</b> (Phase G4): bold, underline, a drop shadow; the default font or Unifont.</li>
- *   <li><b>Background / Text</b> swatches (Phase G2): the screen's colours, with a preview; an "&amp;" code in the
+ *   <li><b>Size</b>: Fit (as big as the screen allows, no limit), Small, Medium, Large, Huge.</li>
+ *   <li><b>B / U, Shadow, Font</b>: bold, underline, a drop shadow; the default font or Unifont.</li>
+ *   <li><b>Background / Text</b> swatches: the screen's colours, with a preview; an "&amp;" code in the
  *       text still wins over the text colour.</li>
  * </ul>
  * Done sends the parsed content to the server, which sanitizes it.
@@ -160,7 +160,7 @@ public class NoteEditScreen extends Screen {
                 .onValueChange((box, value) -> centered = value)
                 .build());
 
-        // Style row: Size (Phase G3), then B / U, Shadow and Font (Phase G4). Each hands the keyboard back.
+        // Style row: Size, then B / U, Shadow and Font. Each hands the keyboard back.
         int styleY = top + STYLE_TOP;
         int styleX = left + 8;
         addRenderableWidget(Button.builder(sizeLabel(), button -> {

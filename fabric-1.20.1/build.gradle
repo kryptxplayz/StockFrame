@@ -30,7 +30,7 @@ sourceSets {
 
 repositories {
     maven { url = 'https://maven.parchmentmc.org' }
-    // Optional integrations, compiled against and loaded in dev runs only (never shipped; Kryptx OK'd, 2026-11-27).
+    // Optional integrations, compiled against and loaded in dev runs only (never shipped).
     maven {
         url = 'https://modmaven.dev/'
         content { includeGroup 'appeng' }
@@ -103,9 +103,9 @@ dependencies {
         modRuntimeOnly "teamreborn:energy:${tr_energy_version}"
     }
 
-    // -Piris adds Sodium + Iris (+ Indium) to a dev run, OPT-IN, with Kryptx's shader pack switched on (scene s1: screens
-    // under shaders; 2026-11-27 he saw the bezel tear and the face turn brown with Complementary Reimagined + Euphoria
-    // Patches in Homestead). Jars copied from his Homestead instance into libs-dev/, the pack into run/shaderpacks/
+    // -Piris adds Sodium + Iris (+ Indium) to a dev run, OPT-IN, with a shader pack switched on (scene s1: screens
+    // under shaders; the bezel once tore and the face turned brown with Complementary Reimagined + Euphoria
+    // Patches). Jars copied from a modpack instance into libs-dev/, the pack into run/shaderpacks/
     // (neither is committed).
     if (providers.gradleProperty('iris').isPresent()) {
         modRuntimeOnly 'blank:sodium-fabric-0.5.13+mc1.20.1'
@@ -136,7 +136,7 @@ processResources {
     }
 }
 
-// Dev runs start SILENT even in a brand-new run folder (Kryptx, 2026-11-27: the first-launch narrator): seed
+// Dev runs start SILENT even in a brand-new run folder (no title music or first-launch narrator): seed
 // options.txt before any client run, if it is missing.
 def devOptionsFile = file('run/options.txt')
 def seedDevOptions = tasks.register('seedDevOptions') {
@@ -150,7 +150,7 @@ def seedDevOptions = tasks.register('seedDevOptions') {
 }
 tasks.matching { it.name in ['runClient', 'runDevshot'] }.configureEach { dependsOn seedDevOptions }
 
-// -Piris: switch Iris on with his pack (the file is only read when Iris is loaded, so other runs ignore it).
+// -Piris: switch Iris on with the shader pack (the file is only read when Iris is loaded, so other runs ignore it).
 // Read at configuration time (the configuration cache forbids touching the project while a task runs).
 def irisShaderPack = providers.gradleProperty('irisPack').getOrElse('EXTREME ComplementaryReimagined_r5.9.3 + EuphoriaPatches_1.10.5')
 def irisOn = providers.gradleProperty('iris').isPresent()

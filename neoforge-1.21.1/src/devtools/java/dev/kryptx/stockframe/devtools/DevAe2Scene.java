@@ -21,7 +21,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * DEV ONLY. Phase B harness scene (AE2), kept in its OWN class on purpose: every AE2 type the scene needs lives here, so
+ * DEV ONLY. AE2 harness scene, kept in its OWN class on purpose: every AE2 type the scene needs lives here, so
  * {@link DevShots} never mentions one. The JVM loads the types a class's methods use when it links that class; when
  * DevShots held this code, a dev run without AE2 failed with "NoClassDefFoundError: appeng/api/stacks/AEKey" even
  * though the scene never ran. DevShots only calls {@link #plan} after checking that AE2 is loaded.

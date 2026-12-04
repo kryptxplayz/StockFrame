@@ -13,7 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scene {@code logo}: the renders behind the CurseForge logo and banner (Kryptx's picks, 2026-11-26: the
+ * DEV ONLY. Scene {@code logo}: the renders behind the CurseForge logo and banner (the
  * Display Monitor itself, with "MAIN STORAGE" above the list). A Display Monitor has no title line, so the title is
  * what a real base would use: a 2x1 Note Screen sign (black, yellow, bold, centred) placed ON TOP of a 2x1 Display
  * Monitor that lists Iron 92,732, Gold 4,210 and Lava 32,000 mB (grouped numbers, one style per screen) from the dev

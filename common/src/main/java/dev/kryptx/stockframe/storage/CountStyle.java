@@ -9,7 +9,7 @@ import java.util.Locale;
  * unit-tested directly.
  *
  * <ul>
- *   <li>{@link #EXACT}: {@code 92732} (Potter's example), then {@code 1.25M} / {@code 3.4B} from a million.</li>
+ *   <li>{@link #EXACT}: {@code 92732}, then {@code 1.25M} / {@code 3.4B} from a million.</li>
  *   <li>{@link #GROUPED}: {@code 92,732}, then the same millions/billions.</li>
  *   <li>{@link #SHORT}: {@code 92.7K}, {@code 1.25M}; exact below 1,000.</li>
  * </ul>

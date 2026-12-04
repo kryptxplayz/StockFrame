@@ -39,7 +39,7 @@ public abstract class AbstractScreenBlock extends BaseEntityBlock {
     public static final BooleanProperty LEFT = BooleanProperty.create("left");
     public static final BooleanProperty RIGHT = BooleanProperty.create("right");
     /**
-     * Placed while sneaking (Kryptx's ask, 2026-11-27, "like crouch-placing a chest"): this screen stays on its own
+     * Placed while sneaking (like crouch-placing a chest): this screen stays on its own
      * and never joins its neighbours, so two screens side by side can show different storage. Kept in the block state,
      * not only at placement, because screens regroup whenever a neighbour changes: a later normal placement next to it
      * must not pull it in. Blocks saved before this existed load as false (they join, as before). The blockstate files
@@ -101,7 +101,7 @@ public abstract class AbstractScreenBlock extends BaseEntityBlock {
         }
     }
 
-    /** Full blocks have a casing to dye; a flat panel only has a bezel (Kryptx, v0.0.28). */
+    /** Full blocks have a casing to dye; a flat panel only has a bezel. */
     public boolean hasCasing() {
         return true;
     }

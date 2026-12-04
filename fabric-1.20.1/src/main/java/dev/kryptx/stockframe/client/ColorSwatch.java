@@ -9,7 +9,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 
 /**
- * One colour in a row of swatches (Phase G): a click picks it, the picked one has a white ring, hovering names the
+ * One colour in a row of swatches: a click picks it, the picked one has a white ring, hovering names the
  * colour. "Default" is drawn as its actual default colour with a slash through it. Swatches sit edge to edge, so a row
  * has no gaps between click targets.
  */

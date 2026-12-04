@@ -28,15 +28,15 @@ public class FlatMonitorBlock extends AbstractScreenBlock {
 
     public static final EnumProperty<FrontAndTop> ORIENTATION = BlockStateProperties.ORIENTATION;
 
-    /** A flat panel has no casing to dye, only a bezel (Kryptx, v0.0.28). */
+    /** A flat panel has no casing to dye, only a bezel. */
     @Override
     public boolean hasCasing() {
         return false;
     }
 
     /**
-     * Panel thickness in pixels; the panel occupies the side of the block it is mounted on. 2 until v0.0.34, halved on
-     * Kryptx's ask (tools/gen_monitor_assets.py FLAT_THICKNESS must match: the models are drawn from it).
+     * Panel thickness in pixels; the panel occupies the side of the block it is mounted on. 2 until v0.0.34, then halved
+     * (tools/gen_monitor_assets.py FLAT_THICKNESS must match: the models are drawn from it).
      */
     public static final int THICKNESS = 1;
 

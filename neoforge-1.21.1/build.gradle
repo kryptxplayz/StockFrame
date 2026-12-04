@@ -56,8 +56,8 @@ neoForge {
             // Pick the scene with -Pscene=m2 (default: the newest scene).
             systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('e'))
         }
-        // gradlew :<folder>:runDevserver: a REAL dedicated server in run-server/ (Mojang EULA accepted there by Kryptx,
-        // 2026-11-26) that builds a chest + linked screen + note screen, checks them server-side, logs
+        // gradlew :<folder>:runDevserver: a REAL dedicated server in run-server/ (its Mojang EULA accepted in eula.txt there)
+        // that builds a chest + linked screen + note screen, checks them server-side, logs
         // "[servercheck] PASS" or "FAIL" and stops (devtools DevServerCheck). Catches client-only code on a server.
         devserver {
             server()
@@ -129,7 +129,7 @@ dependencies {
         devtoolsRuntimeOnly files(project.dev_rs_jar)
     }
 
-    // Mekanism integration (phase F3, chemicals): same pattern. -PnoMek leaves it out of dev runs.
+    // Mekanism integration (chemicals): same pattern. -PnoMek leaves it out of dev runs.
     compileOnly modrinth.mekanism
     devtoolsCompileOnly modrinth.mekanism
     if (!providers.gradleProperty('noMek').isPresent()) {
@@ -137,7 +137,7 @@ dependencies {
         devtoolsRuntimeOnly files(project.dev_mekanism_jar)
     }
 
-    // Ars Nouveau integration (phase F4, source): same pattern; Ars needs Curios + GeckoLib to load. -PnoArs leaves
+    // Ars Nouveau integration (source): same pattern; Ars needs Curios + GeckoLib to load. -PnoArs leaves
     // all three out of dev runs.
     compileOnly modrinth.ars
     devtoolsCompileOnly modrinth.ars

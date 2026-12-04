@@ -9,8 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scene {@code p1}: performance (Kryptx, 2026-11-27: "I don't want this to cause heavy resource load or drop
- * TPS"). Logs numbers, checks nothing ("[devshot] p1 ..." lines):
+ * DEV ONLY. Scene {@code p1}: performance (no heavy resource load, no TPS drop).
+ * Logs numbers, checks nothing ("[devshot] p1 ..." lines):
  * <ol>
  *   <li>The dev storage holds one stack of EVERY registered item (thousands of types, like a huge network).</li>
  *   <li>Server: the cost of one screen refresh on it (read + rows, after a warm-up), and the server's smoothed tick time

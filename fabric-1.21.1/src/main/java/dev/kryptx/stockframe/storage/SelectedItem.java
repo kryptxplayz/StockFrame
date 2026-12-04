@@ -18,7 +18,7 @@ public record SelectedItem(ResourceKind kind, ResourceLocation item, String labe
     public static final int MAX_LABEL_LENGTH = 32;
     public static final int MAX_SELECTED = 64;
 
-    /** An item pick (the only kind before phase A). */
+    /** An item pick (the only kind before fluids and energy). */
     public SelectedItem(ResourceLocation item, String label) {
         this(ResourceKind.ITEM, item, label);
     }

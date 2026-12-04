@@ -20,7 +20,7 @@ public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, f
     public static final int ROW_HEIGHT = 10;
     /**
      * Extra font units between the rows of an UNDERLINED note: an underline sits on the row's bottom edge, right against
-     * the next row's to-do box (Kryptx saw the lines touch in scene g4).
+     * the next row's to-do box (the lines touched in scene g4).
      */
     public static final int UNDERLINE_GAP = 2;
     public static final int PADDING = 2;
@@ -41,7 +41,7 @@ public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, f
 
     /**
      * The to-do box in front of a line, in the line's own style AND font. One font per line: a default-font box in front
-     * of Unifont text, underlined, drew the underline as big white bars past the screen's edge (scene g4, Kryptx saw it).
+     * of Unifont text, underlined, drew the underline as big white bars past the screen's edge (seen in scene g4).
      */
     public static MutableComponent prefixOf(NoteContent.Line line, Style style) {
         return styled(prefix(line), style);
@@ -50,8 +50,8 @@ public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, f
     /**
      * The width of {@code text} as it is DRAWN: measured on its visual-order form, the form the renderer submits.
      * Never measure styled note text with {@code font.width(Component)}: Emojiful (in FTB Evolution 2) mixes into that
-     * overload and measures every style as plain default text, so on Kryptx's client a bold sign overflowed its board
-     * and a Uniform one shrank and sat left of centre (Potter's server, 2026-11-27). Scene j1 with -Pemojiful logged
+     * overload and measures every style as plain default text, so a bold sign overflowed its board
+     * and a Uniform one shrank and sat left of centre. Scene j1 with -Pemojiful logged
      * "measured 72" for drawn widths of 85, 57 and 50. Without Emojiful both forms agree, so this changes nothing there.
      */
     public static int drawnWidth(Font font, Component text) {
@@ -61,7 +61,7 @@ public record NoteLayout(float scale, boolean hasTitle, int rows, int rowsFit, f
     /**
      * The width of {@code text}'s letters, for centring: the drawn width less the 1-unit gap every glyph's advance
      * leaves after it, which is empty after the last letter. Centring on the drawn width put every centred line half
-     * a unit left of centre (Kryptx's sign, 2026-11-27; measured with scene j2 in every style).
+     * a unit left of centre (measured with scene j2 in every style).
      */
     public static int letterWidth(Font font, Component text) {
         return Math.max(0, drawnWidth(font, text) - 1);

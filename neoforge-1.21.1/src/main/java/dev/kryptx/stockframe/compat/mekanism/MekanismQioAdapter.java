@@ -11,7 +11,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
 /**
- * Mekanism QIO (Kryptx, 2026-11-28: a screen on his ATM10 QIO Dashboard read "Empty"). QIO keeps its items in a
+ * Mekanism QIO (a screen on a QIO Dashboard used to read "Empty"). QIO keeps its items in a
  * FREQUENCY shared by every QIO block tuned to it, not behind the standard item capability. Link ANY QIO block
  * (dashboard, drive array, importer, exporter, redstone adapter) and the screen shows everything stored on its frequency.
  * A QIO block with no frequency set is not a network: the standard reading handles it. Only loaded when Mekanism is

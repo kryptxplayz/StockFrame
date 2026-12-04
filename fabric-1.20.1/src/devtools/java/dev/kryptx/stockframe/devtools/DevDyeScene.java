@@ -19,7 +19,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * DEV ONLY. Scene {@code k1} (v0.0.28, Kryptx: casing and bezel "fully customizable" with dyes), identical in every
+ * DEV ONLY. Scene {@code k1} (v0.0.28: casing and bezel colours from dyes), identical in every
  * version folder. Every check logs "[devshot] k1 PASS ..." or "[devshot] k1 FAIL ...".
  *
  * <ol>

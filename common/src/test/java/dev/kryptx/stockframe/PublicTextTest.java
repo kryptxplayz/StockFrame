@@ -13,8 +13,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * The repository's public pages (README, ROADMAP, the GitHub issue forms) follow the public text rules: no em or en
- * dashes and no emoji. A rule in CLAUDE.md is not enforcement; this test is.
+ * The repository's public pages (README, ROADMAP, CHANGELOG, the GitHub issue forms) follow the public text rules: no
+ * em or en dashes and no emoji. A written rule is not enforcement; this test is.
  */
 class PublicTextTest {
 
@@ -23,11 +23,12 @@ class PublicTextTest {
 
     @Test
     void publicPagesUseNoDashesOrEmoji() throws IOException {
-        List<Path> files = new ArrayList<>(List.of(ROOT.resolve("README.md"), ROOT.resolve("ROADMAP.md")));
+        List<Path> files = new ArrayList<>(
+                List.of(ROOT.resolve("README.md"), ROOT.resolve("ROADMAP.md"), ROOT.resolve("CHANGELOG.md")));
         try (Stream<Path> forms = Files.list(ROOT.resolve(".github/ISSUE_TEMPLATE"))) {
             forms.filter(p -> p.toString().endsWith(".yml")).sorted().forEach(files::add);
         }
-        assertTrue(files.size() >= 4, "public pages found: " + files);
+        assertTrue(files.size() >= 5, "public pages found: " + files);
         for (Path file : files) {
             assertTrue(Files.exists(file), file + " is missing");
             List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);

@@ -129,7 +129,7 @@ def preview(logos: dict, out: Path) -> None:
             sheet.paste(small(logo, side), (x, top + 40))
             d.text((x, top + 50 + side), f"{side} px", font=font(16), fill=(150, 150, 150))
             x += side + 30
-        # Mock CurseForge search row (colours and sizes read from Kryptx's screenshot of the list).
+        # Mock CurseForge search row (colours and sizes read from a screenshot of the list).
         rx, ry = 640, top + 40
         d.rectangle((rx, ry, rx + 1030, ry + 124), fill=row_bg)
         sheet.paste(small(logo, 108), (rx + 8, ry + 8))

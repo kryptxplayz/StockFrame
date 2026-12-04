@@ -92,7 +92,7 @@ public final class DevShots implements net.fabricmc.api.ClientModInitializer {
     }
 
     /**
-     * Dev runs are SILENT (Kryptx's ask, 2026-11-26: the title music and the first-launch narrator every run): master
+     * Dev runs are SILENT (no title music or first-launch narrator on every run): master
      * volume and music 0, narrator off, the first-launch accessibility screen skipped. Saved to the run folder's
      * options.txt, so the next run starts silent before this code runs. Dev runs only: devtools never ships.
      */
@@ -227,7 +227,7 @@ public final class DevShots implements net.fabricmc.api.ClientModInitializer {
     }
 
     /**
-     * Phase D: flat panels on a wall, a floor and a ceiling, each merged from several blocks (so a wrong orientation
+     * Flat panels on a wall, a floor and a ceiling, each merged from several blocks (so a wrong orientation
      * shows as seams, a misplaced face or mirrored text), plus a full monitor touching the wall panel (they must stay
      * separate screens). One screenshot per surface, taken from where a player would read it.
      */
@@ -272,7 +272,7 @@ public final class DevShots implements net.fabricmc.api.ClientModInitializer {
     }
 
     /**
-     * Phase E: note screens. A 3x2 to-do board with a coloured title, a centred 2x1 sign, a flat 2x2 to-do panel and an
+     * Note screens. A 3x2 to-do board with a coloured title, a centred 2x1 sign, a flat 2x2 to-do panel and an
      * empty one. Then a real click on the first to-do of the board, built exactly like a player's: a hit point on that
      * row (on a NON-origin block of the screen), passed through the actual client click handler, the packet, the server
      * and the renderer. Then a sneak-click, which must open the editor.
@@ -421,7 +421,7 @@ public final class DevShots implements net.fabricmc.api.ClientModInitializer {
     }
 
     /**
-     * Phase A: fluids and energy. The dev storage block exposes items, fluids and energy at once. A: auto mode (energy
+     * Fluids and energy. The dev storage block exposes items, fluids and energy at once. A: auto mode (energy
      * first, lava summed across two tanks, iron across two slots). B: picks mixing all three kinds, with labels and a
      * fluid that is absent (0 mB). C: a vanilla lava cauldron (NeoForge's cauldron wrapper). Then the menu.
      */

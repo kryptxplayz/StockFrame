@@ -53,7 +53,7 @@ class ScreenLookTest {
 
     @Test
     void amountsKeepTheirColourWhenAlreadyReadable() {
-        // The default screen must look exactly as before Phase G.
+        // The default screen must look exactly as before colours could be picked.
         assertEquals(ITEM_AMOUNT, ScreenLook.readableOn(ITEM_AMOUNT, DEFAULT_FACE));
         assertEquals(ENERGY_AMOUNT, ScreenLook.readableOn(ENERGY_AMOUNT, BLACK_BG));
     }

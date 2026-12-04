@@ -16,12 +16,12 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record StockEntry(ResourceKind kind, ResourceLocation id, long amount, long capacity, String label) {
 
-    /** An item row without label (the only kind before phase A). */
+    /** An item row without label (the only kind before fluids and energy). */
     public StockEntry(ResourceLocation item, long amount) {
         this(ResourceKind.ITEM, item, amount, 0, "");
     }
 
-    // Saved keys "item" and "count" are kept from before phase A so older saves still load.
+    // Saved keys "item" and "count" are kept from the first versions so older saves still load.
     public static final Codec<StockEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codecs.RESOURCE_KIND.optionalFieldOf("kind", ResourceKind.ITEM).forGetter(StockEntry::kind),
                     ResourceLocation.CODEC.fieldOf("item").forGetter(StockEntry::id),

@@ -3,9 +3,9 @@ package dev.kryptx.stockframe.block;
 import java.util.List;
 
 /**
- * A screen's colours (Phase G): a background and a text colour, each {@link #DEFAULT} or one of Minecraft's 16 dye
+ * A screen's colours: a background and a text colour, each {@link #DEFAULT} or one of Minecraft's 16 dye
  * colours, by dye id (0 white ... 15 black: the order of vanilla's {@code DyeColor}, which never changes). Storage
- * screens colour item NAMES with the text colour; amounts keep their kind's colour (Kryptx's call, 2026-11-26).
+ * screens colour item NAMES with the text colour; amounts keep their kind's colour.
  *
  * <p>Pure Java so the readability rules are unit-tested; the actual RGB values come from vanilla's {@code DyeColor} in
  * each version folder. Any out-of-range colour becomes {@link #DEFAULT}, so a record built from a packet is already
@@ -55,7 +55,7 @@ public record ScreenLook(int background, int text, int casing, int bezel) {
     }
 
     /**
-     * The block's casing (v0.0.28, Kryptx: "fully customizable"): full blocks only, a flat panel has no casing to
+     * The block's casing (v0.0.28): full blocks only, a flat panel has no casing to
      * colour. Drawn as a tint over a grey casing texture; {@link #DEFAULT} is the original slate.
      */
     public ScreenLook withCasing(int color) {

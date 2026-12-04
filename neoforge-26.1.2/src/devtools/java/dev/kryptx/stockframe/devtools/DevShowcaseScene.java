@@ -11,8 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
 /**
- * DEV ONLY. Scene {@code v1}: the blocks' LOOK, for comparing model and texture designs (Kryptx, 2026-11-27: "make the
- * models look cleaner / sleeker / modern"). On a smooth stone floor: a 3x2 Display Monitor wall with a 3x1 Note Screen
+ * DEV ONLY. Scene {@code v1}: the blocks' LOOK, for comparing model and texture designs.
+ * On a smooth stone floor: a 3x2 Display Monitor wall with a 3x1 Note Screen
  * sign on top, a single Display Monitor, a dyed one (white casing, blue bezel) and a 2x1 Flat Monitor on a stone brick
  * wall, all linked to a dev storage hidden under the floor. Shots: front three-quarter, back three-quarter from above
  * (casing tops and backs, where joined blocks show seams), a close-up of the single monitor's corner, and the front at

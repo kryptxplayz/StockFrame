@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 /**
- * v0.0.28 (Kryptx: casing and bezel "fully customizable" with dyes): the colours of a screen block's casing (tint index 0,
+ * v0.0.28 (casing and bezel colours from dyes): the colours of a screen block's casing (tint index 0,
  * full blocks only) and bezel strips (tint index 1), read from the block's {@link ScreenLook} while its chunk section is
  * meshed. The models (tools/gen_monitor_assets.py) draw both in grey; an undyed screen tints them back to the original
  * slate (and brass for note bezels). Items get the same defaults from their model definitions' constant tints.

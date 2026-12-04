@@ -11,13 +11,13 @@ public final class NoteCodecs {
 
     private NoteCodecs() {}
 
-    /** Note text size (Phase G3), saved by name; unknown names read as FIT. Declared first: CONTENT uses it. */
+    /** Note text size, saved by name; unknown names read as FIT. Declared first: CONTENT uses it. */
     public static final Codec<NoteSize> SIZE = Codec.STRING.xmap(NoteSize::parse, NoteSize::serializedName);
 
     private static final StreamCodec<ByteBuf, NoteSize> SIZE_STREAM =
             ByteBufCodecs.VAR_INT.map(i -> NoteSize.values()[Math.floorMod(i, NoteSize.values().length)], NoteSize::ordinal);
 
-    /** Note text style (Phase G4), every part optional, so a plain note saves nothing extra. Declared before CONTENT. */
+    /** Note text style, every part optional, so a plain note saves nothing extra. Declared before CONTENT. */
     public static final Codec<NoteStyle> STYLE = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.BOOL.optionalFieldOf("bold", false).forGetter(NoteStyle::bold),
                     Codec.BOOL.optionalFieldOf("underline", false).forGetter(NoteStyle::underline),

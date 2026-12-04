@@ -38,7 +38,7 @@ and pick **Feature request**.
 | 1.20.1 | Fabric Loader 0.14.21 or newer | Fabric API |
 
 Every release is tagged here (`v1.0.0`, `v1.0.1`, ...), so you can read exactly the code inside the jar you run. The
-`main` branch may already hold work toward the next version.
+`main` branch may already hold work toward the next version. What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
 ## How StockFrame is made
 
@@ -51,9 +51,8 @@ assistant, under my direction. The full source is here so anyone can check it.
 | --- | --- |
 | `common/` | Plain Java shared by every version (no Minecraft classes), written and tested once |
 | `neoforge-26.1.2/`, `neoforge-1.21.1/`, `forge-1.20.1/`, `fabric-1.20.1/`, `fabric-1.21.1/`, `fabric-26.1.2/` | One folder per Minecraft version and loader. Each compiles its own code plus `common/` |
-| `tools/` | The scripts that draw the textures and models, and the in-game test runner (`check_all.py`) |
-| `docs/` | Design notes and the development log |
-| `CLAUDE.md` | The working notes the AI assistant reads: project rules, known pitfalls, build steps |
+| `tools/` | The scripts that draw the textures and models, the wiki generator, and the in-game test runner (`check_all.py`) |
+| `branding/` | The logo and banner |
 
 ## Building
 

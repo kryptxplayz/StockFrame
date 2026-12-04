@@ -32,7 +32,7 @@ import net.minecraft.world.level.material.Fluids;
 /**
  * The picking menu. Left: what can be added (what the linked storage holds now, or everything in the game: every item,
  * every fluid and energy). Right: what the screen shows, in order, with optional labels. Nothing picked = the screen
- * shows everything (energy, fluids, items; largest first). Bottom: the screen's background and name colours (Phase G),
+ * shows everything (energy, fluids, items; largest first). Bottom: the screen's background and name colours,
  * with a preview. Done sends it all to the server, which validates it.
  */
 public class MonitorConfigScreen extends Screen {
@@ -53,7 +53,7 @@ public class MonitorConfigScreen extends Screen {
 
     private enum Source { STORAGE, EVERYTHING }
 
-    /** The two swatch rows (Phase G), as {@link ColorSwatch#row()}. */
+    /** The two swatch rows, as {@link ColorSwatch#row()}. */
     public static final int ROW_BACKGROUND = 0;
     public static final int ROW_NAMES = 1;
     public static final int ROW_CASING = 2;

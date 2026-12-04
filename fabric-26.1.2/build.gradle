@@ -30,7 +30,7 @@ sourceSets {
 }
 
 repositories {
-    // Optional integrations, compiled against and loaded in dev runs only (never shipped; Kryptx OK'd, 2026-11-27).
+    // Optional integrations, compiled against and loaded in dev runs only (never shipped).
     maven {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
@@ -39,7 +39,7 @@ repositories {
         url = 'https://maven.modmuss50.me/'
         content { includeGroup 'teamreborn' }
     }
-    // Cloth Config: Refined Storage Fabric needs it to load (not listed on its Modrinth page; Kryptx OK'd, 2026-11-27).
+    // Cloth Config: Refined Storage Fabric needs it to load (not listed on its Modrinth page).
     maven {
         url = 'https://maven.shedaniel.me/'
         content { includeGroup 'me.shedaniel.cloth' }
@@ -122,7 +122,7 @@ processResources {
     }
 }
 
-// Dev runs start SILENT even in a brand-new run folder (Kryptx, 2026-11-27: the first-launch narrator): seed
+// Dev runs start SILENT even in a brand-new run folder (no title music or first-launch narrator): seed
 // options.txt before any client run, if it is missing.
 def devOptionsFile = file('run/options.txt')
 def seedDevOptions = tasks.register('seedDevOptions') {

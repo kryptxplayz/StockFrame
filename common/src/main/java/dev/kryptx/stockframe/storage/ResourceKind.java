@@ -49,7 +49,7 @@ public enum ResourceKind {
         return value + unit;
     }
 
-    /** Unknown or missing names (old saves, bad packets) fall back to ITEM, the only kind before phase A. */
+    /** Unknown or missing names (old saves, bad packets) fall back to ITEM, the only kind in the first versions. */
     public static ResourceKind parse(String name) {
         for (ResourceKind kind : values()) {
             if (kind.name().equals(name)) {
