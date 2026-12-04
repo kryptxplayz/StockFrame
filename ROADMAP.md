@@ -3,7 +3,7 @@
 What's being built, what comes next, and what happens to an idea once you send one. Plans can change: only the
 release in progress is being built, and nothing here has a date.
 
-Updated 2026-12-01.
+Updated 2026-12-03.
 
 ## In progress: 1.1.0
 
@@ -13,9 +13,13 @@ Updated 2026-12-01.
 
 ## Next, after 1.1.0
 
-- **Engineered Computation.** A screen shows a whole Engineered Computation network, from any of its five eras.
-  NeoForge 1.21.1 first. Today a screen linked to one of its drives only sees the storage cells plugged into it.
-  Suggested by Akihito_Midas on CurseForge (2026-12-01).
+- **A standard multiloader layout for the source code.** One branch per Minecraft version, each with shared code plus
+  a Fabric and a NeoForge (or Forge) part, built with Architectury Loom. Nothing changes in game and no extra mod is
+  needed, but a fix lands once per Minecraft version instead of once per loader. Suggested in reviews of the source
+  code (2026-12-03).
+- **Engineered Computation**, built on the new layout. A screen shows a whole Engineered Computation network, from
+  any of its five eras. NeoForge 1.21.1 first. Today a screen linked to one of its drives only sees the storage cells
+  plugged into it. Suggested by Akihito_Midas on CurseForge (2026-12-01).
 
 ## Later
 
