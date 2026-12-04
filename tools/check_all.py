@@ -222,8 +222,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", choices=["all"] + list(VERSIONS), default="all")
     parser.add_argument("--part", default="scenes,without,server", help="comma list of: scenes, without, server")
+    parser.add_argument("--scenes", help="comma list: run only these of each jar's scenes (a quick smoke test)")
     args = parser.parse_args()
     parts = set(args.part.split(","))
+    only = set(args.scenes.split(",")) if args.scenes else None
     versions = list(VERSIONS) if args.version == "all" else [args.version]
     rows = []
     for version in versions:
@@ -232,7 +234,7 @@ def main():
         version_rows = []
         task = f":{plan['loader']}:runDevshot"
         if "scenes" in parts:
-            for scene in plan["scenes"]:
+            for scene in [s for s in plan["scenes"] if only is None or s in only]:
                 version_rows.append(one_run(version, f"scene-{scene}", task, [f"scene={scene}"], OUT))
         if "scenes" in parts and plan["guideme"]:
             # The guide book WITHOUT GuideME (it comes with AE2 in dev): the built-in reader must open instead.
