@@ -1,0 +1,59 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+// The code both loaders share (see README.md here). It compiles against PLAIN Minecraft (NeoForm: the game alone, no
+// loader), which proves it names no NeoForge or Fabric class; what differs per loader goes through platform.Services.
+// It is not a mod and ships no jar of its own: each loader compiles these sources into its jar (the MultiLoader
+// Template's commonJava / commonResources hand-off below). The unit tests run here, once.
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = "${mod_id}-common"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+neoForge {
+    neoFormVersion = neo_form_version
+    // Parchment: real parameter names in the decompiled game (the neoforge project uses the same).
+    parchment {
+        minecraftVersion = '1.21.1'
+        mappingsVersion = '2024.11.17'
+    }
+    // Unit tests may use plain Minecraft value types (Direction, BlockPos) that need no running game.
+    addModdingDependenciesTo(sourceSets.test)
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// What the loaders take: these source and resource folders, compiled and packed into each loader's own jar.
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    commonJava sourceSets.main.java.sourceDirectories.singleFile
+    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+}

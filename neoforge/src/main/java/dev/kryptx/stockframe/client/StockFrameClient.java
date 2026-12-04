@@ -10,6 +10,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
@@ -19,8 +20,8 @@ public class StockFrameClient {
 
     public StockFrameClient(IEventBus modEventBus, ModContainer container) {
         modEventBus.addListener(StockFrameClient::registerRenderers);
-        modEventBus.addListener(ScreenTints::registerBlocks); // casing + bezel colours (v0.0.28)
-        modEventBus.addListener(ScreenTints::registerItems);
+        modEventBus.addListener(StockFrameClient::registerBlockTints); // casing + bezel colours (v0.0.28)
+        modEventBus.addListener(StockFrameClient::registerItemTints);
         modEventBus.addListener(StockFrameClient::setup);
         // The server's "open the item-picking menu" packet (registered in ModNetwork; 1.21.1 has no client-only event).
         ModNetwork.setOpenConfigHandler(payload -> Minecraft.getInstance().setScreen(new MonitorConfigScreen(payload)));
@@ -44,6 +45,15 @@ public class StockFrameClient {
                 ModRegistry.LINK_TOOL.get(),
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(StockFrame.MODID, "linked"),
                 (stack, level, entity, seed) -> stack.has(ModRegistry.LINKED_STORAGE.get()) ? 1F : 0F));
+    }
+
+    private static void registerBlockTints(RegisterColorHandlersEvent.Block event) {
+        event.register(ScreenTints::block, ScreenTints.blocks());
+    }
+
+    private static void registerItemTints(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tintIndex) -> ScreenTints.item(tintIndex, false), ScreenTints.items(false));
+        event.register((stack, tintIndex) -> ScreenTints.item(tintIndex, true), ScreenTints.items(true));
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
