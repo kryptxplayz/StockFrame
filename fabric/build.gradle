@@ -1,0 +1,169 @@
+plugins {
+    id 'fabric-loom' version '1.15.5'
+}
+
+// Jar: stockframe-<mod version>+<minecraft version>-fabric.jar
+version = "${mod_version}+${minecraft_version}-fabric"
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+sourceSets {
+    // The code both loaders share (../common, see common/README.md), compiled into THIS loader's jar; its tests run
+    // here too.
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        resources.srcDir rootProject.file('common/src/main/resources')
+    }
+    test {
+        java.srcDir rootProject.file('common/src/test/java')
+    }
+    // DEV ONLY: the screenshot harness (src/devtools), a separate dev mod ("stockframe_dev"). Never in the jar.
+    devtools {
+        java.srcDir rootProject.file('common/src/devtools/java')
+        resources.srcDir rootProject.file('common/src/devtools/resources')
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.parchmentmc.org' }
+    // Optional integrations, compiled against and loaded in dev runs only (never shipped).
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
+        url = 'https://maven.modmuss50.me/'
+        content { includeGroup 'teamreborn' }
+    }
+    // Cloth Config: Refined Storage Fabric needs it to load (not listed on its Modrinth page).
+    maven {
+        url = 'https://maven.shedaniel.me/'
+        content { includeGroup 'me.shedaniel.cloth' }
+    }
+    // Dev-only mods (libs-dev/, never committed, never shipped).
+    flatDir {
+        dirs 'libs-dev'
+    }
+}
+
+loom {
+    // Font.getFontSet, for the renderer's glowing face and frame (see the file).
+    accessWidenerPath = file('src/main/resources/stockframe.accesswidener')
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        stockframe_dev {
+            sourceSet sourceSets.devtools
+        }
+    }
+    runs {
+        // gradlew :fabric:runDevshot -Pscene=NAME: opens (or first creates) the dev test world, builds a scene,
+        // screenshots to run/screenshots/, quits.
+        devshot {
+            client()
+            name = 'Devshot'
+            source sourceSets.devtools
+            vmArg "-Dstockframe.devshot=${providers.gradleProperty('scene').getOrElse('m2')}"
+        }
+        // gradlew :fabric:runDevserver: a REAL dedicated server in run-server/ that checks a linked screen and a
+        // note screen server-side and stops (devtools DevServerCheck).
+        devserver {
+            server()
+            name = 'Devserver'
+            source sourceSets.devtools
+            runDir 'run-server'
+            vmArg '-Dstockframe.servercheck=true'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    // Mojang's names (as every other folder uses) with Parchment's parameter names.
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-1.21.1:2024.11.17@zip")
+    }
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // Refined Storage (Fabric) integration: OPTIONAL at runtime, registered only when RS is loaded. -PnoRs leaves it out
+    // of dev runs. Modrinth's maven names versions by id: ${rs_version} is Refined Storage 2.0.9 for Fabric 1.21.1.
+    modCompileOnly "maven.modrinth:refined-storage:${rs_version}"
+    if (!providers.gradleProperty('noRs').isPresent()) {
+        modRuntimeOnly "maven.modrinth:refined-storage:${rs_version}"
+        // RS Fabric will not load without Cloth Config; StockFrame itself never uses it.
+        modRuntimeOnly("me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version}") {
+            exclude group: 'net.fabricmc.fabric-api'
+        }
+    }
+    // Team Reborn Energy: Fabric's common energy API (Fabric API has none), for the Energy row. -PnoEnergy leaves it out.
+    modCompileOnly "teamreborn:energy:${tr_energy_version}"
+    if (!providers.gradleProperty('noEnergy').isPresent()) {
+        modRuntimeOnly "teamreborn:energy:${tr_energy_version}"
+    }
+
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+processResources {
+    var replaceProperties = [
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            minecraft_version_range: minecraft_version_range,
+            loader_version_range   : loader_version_range,
+    ]
+    inputs.properties replaceProperties
+    filesMatching('fabric.mod.json') {
+        expand replaceProperties
+    }
+}
+
+// Dev runs start SILENT even in a brand-new run folder (no title music or first-launch narrator): seed
+// options.txt before any client run, if it is missing.
+def devOptionsFile = file('run/options.txt')
+def seedDevOptions = tasks.register('seedDevOptions') {
+    outputs.upToDateWhen { devOptionsFile.exists() }
+    doLast {
+        if (!devOptionsFile.exists()) {
+            devOptionsFile.parentFile.mkdirs()
+            devOptionsFile.text = "narrator:0\nonboardAccessibility:false\nsoundCategory_master:0.0\nsoundCategory_music:0.0\n"
+        }
+    }
+}
+tasks.matching { it.name in ['runClient', 'runDevshot'] }.configureEach { dependsOn seedDevOptions }
+
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = java_version as int
+}
+
+// Both license texts ship inside the jar under META-INF with the mod id in the name.
+tasks.named('jar', Jar) {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+    from(rootProject.file('LICENSE-ASSETS')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+}

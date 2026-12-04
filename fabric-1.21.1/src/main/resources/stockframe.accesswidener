@@ -1,4 +1,0 @@
-accessWidener v2 named
-# The screen renderer draws its glowing face and frame with the font's white glyph, as a text background is drawn
-# (client/DisplayMonitorRenderer.fill): reaching it needs Font.getFontSet, package-private in vanilla.
-accessible method net/minecraft/client/gui/Font getFontSet (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/gui/font/FontSet;

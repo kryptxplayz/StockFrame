@@ -1,16 +1,20 @@
 # common/
 
-Code shared by every version folder (`neoforge-26.1.2/`, `neoforge-1.21.1/`). It is not a Gradle project of its own:
-each version folder adds `common/src/main/java` and `common/src/test/java` to its own source sets, so this code is
-compiled into each version's jar and its unit tests run once per version (`gradlew test` runs them all).
+Code and assets that both loaders of this Minecraft version share. It is not a Gradle project of its own: each loader
+project (`neoforge/` or `forge/`, and `fabric/`) adds the folders below to its own source sets, so everything here is
+compiled into both jars and the tests run once per loader (`gradlew test` runs them all).
+
+| Folder | What's in it |
+| --- | --- |
+| `src/main/` | Mod code and assets shipped in both jars: blocks, screens, notes, storage snapshots, textures, models, the guide pages |
+| `src/test/` | Unit tests, run against both loaders |
+| `src/devtools/` | The in-game test scenes both loaders share (dev runs only, never shipped) |
 
 ## The rule
 
-Code in here must compile, unchanged, against **every** Minecraft version we build. In practice:
+Code in here must compile, unchanged, against both loaders. It may use Minecraft's own classes, but nothing that only
+one loader has: no NeoForge or Forge events, capabilities or registries, and no Fabric API. A class that needs one
+loader's API lives in each loader folder under the same name (`ModRegistry`, `ModNetwork`, `Config`,
+`StorageReader` and a few more), so the code here can call it on either loader.
 
-- Plain Java is always fine (note parsing, number styles, screen packing, resource kinds).
-- No Minecraft or NeoForge type whose name or methods differ between versions (`Identifier` vs `ResourceLocation`,
-  the 26.1 transfer API vs `IItemHandler`, renderers, screens, block entity save/load). Those live in the version
-  folders, one copy each.
-
-If a change here breaks one version's build, the change belongs in the version folders instead.
+If a change here breaks one loader's build, the part that differs belongs in the loader folders.

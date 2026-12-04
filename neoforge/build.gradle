@@ -1,0 +1,191 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'idea'
+}
+
+// Jar: stockframe-<mod version>+<minecraft version>.jar, so no two Minecraft versions share a file name.
+version = "${mod_version}+${minecraft_version}"
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+sourceSets {
+    // The code both loaders share (../common, see common/README.md), compiled into THIS loader's jar; its tests run
+    // here too.
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        // Shared resources: everything both loaders ship the same (models, textures, recipes, the Guide's pages).
+        resources.srcDir rootProject.file('common/src/main/resources')
+    }
+    test {
+        java.srcDir rootProject.file('common/src/test/java')
+    }
+    // DEV ONLY: the screenshot harness (src/devtools). Not part of the jar task, so it never ships.
+    devtools {
+        java.srcDir rootProject.file('common/src/devtools/java')
+        resources.srcDir rootProject.file('common/src/devtools/resources')
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    // 1.21.1 is obfuscated in production; Parchment gives the decompiled sources real parameter names.
+    parchment {
+        minecraftVersion = '1.21.1'
+        mappingsVersion = '2024.11.17'
+    }
+
+    addModdingDependenciesTo(sourceSets.devtools)
+    // Unit tests may use plain Minecraft value types (Direction, BlockPos) that need no running game.
+    addModdingDependenciesTo(sourceSets.test)
+
+    runs {
+        client {
+            client()
+        }
+        // gradlew :neoforge:runDevshot: opens (or first creates) the dev test world, builds a scene,
+        // screenshots to run/screenshots/, quits.
+        devshot {
+            client()
+            sourceSet = sourceSets.devtools
+            // Pick the scene with -Pscene=m2 (default: the newest scene).
+            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('e'))
+        }
+        // gradlew :neoforge:runDevserver: a REAL dedicated server in run-server/ (its Mojang EULA accepted in eula.txt there)
+        // that builds a chest + linked screen + note screen, checks them server-side, logs
+        // "[servercheck] PASS" or "FAIL" and stops (devtools DevServerCheck). Catches client-only code on a server.
+        devserver {
+            server()
+            sourceSet = sourceSets.devtools
+            gameDirectory = project.file('run-server')
+            programArguments.add('--nogui')
+            systemProperty('stockframe.servercheck', 'true')
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.devtools)
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    // Optional integrations compile against these mods' public builds on Modrinth's Maven, pinned by version ID (one ID
+    // is one exact file; several of these mods reuse a version number across loaders). Never shipped.
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    // Compile-time mods come from Modrinth (public), so a fresh clone builds without libs-dev/. Dev RUNS still load
+    // the libs-dev/ copies below (never committed), exactly as before.
+    def modrinth = [
+            ae2     : 'maven.modrinth:ae2:kfyIqgJ6',   // AE2 19.2.17
+            guideme : 'maven.modrinth:guideme:hFpGwC6q',   // GuideME 21.1.19
+            rs      : 'maven.modrinth:refined-storage:lHHiI26k',   // Refined Storage 2.0.9
+            mekanism: 'maven.modrinth:mekanism:5KzzycBT',   // Mekanism 10.7.19.85
+            ars     : 'maven.modrinth:ars-nouveau:qEFs5RRw',   // Ars Nouveau 5.13.1
+    ]
+
+    // Unit tests for the pure-Java rules (number styles, screen splitting): plain JUnit, no Minecraft needed.
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Dev runs only: Functional Storage (+ its library Titanium) so the dev client has a real Storage Controller to
+    // link to. The mod reads NeoForge's standard capabilities and has NO compile-time dependency on it. Never shipped.
+    runtimeOnly files(project.dev_functionalstorage_jar, project.dev_titanium_jar)
+    devtoolsRuntimeOnly files(project.dev_functionalstorage_jar, project.dev_titanium_jar)
+
+    // AE2 integration: compiled against the real AE2 jar, but OPTIONAL at runtime: the adapter is only registered when
+    // AE2 is installed. AE2 needs GuideME to load. Both jars are dev-only, never shipped.
+    // -PnoAe2 leaves AE2 out of dev runs, to prove StockFrame still loads without it.
+    compileOnly modrinth.ae2
+    devtoolsCompileOnly modrinth.ae2
+    // GuideME (optional; in dev it comes with AE2): the guide book opens StockFrame's GuideME guide when it is
+    // installed. Only compat/guideme/GuideMeCompat and devtools/DevGuideMeScene name its classes.
+    compileOnly modrinth.guideme
+    devtoolsCompileOnly modrinth.guideme
+    if (!providers.gradleProperty('noAe2').isPresent()) {
+        runtimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
+        devtoolsRuntimeOnly files(project.dev_ae2_jar, project.dev_guideme_jar)
+    }
+
+    // Refined Storage integration: same pattern. -PnoRs leaves it out of dev runs.
+    compileOnly modrinth.rs
+    devtoolsCompileOnly modrinth.rs
+    if (!providers.gradleProperty('noRs').isPresent()) {
+        runtimeOnly files(project.dev_rs_jar)
+        devtoolsRuntimeOnly files(project.dev_rs_jar)
+    }
+
+    // Mekanism integration (chemicals): same pattern. -PnoMek leaves it out of dev runs.
+    compileOnly modrinth.mekanism
+    devtoolsCompileOnly modrinth.mekanism
+    if (!providers.gradleProperty('noMek').isPresent()) {
+        runtimeOnly files(project.dev_mekanism_jar)
+        devtoolsRuntimeOnly files(project.dev_mekanism_jar)
+    }
+
+    // Ars Nouveau integration (source): same pattern; Ars needs Curios + GeckoLib to load. -PnoArs leaves
+    // all three out of dev runs.
+    compileOnly modrinth.ars
+    devtoolsCompileOnly modrinth.ars
+    if (!providers.gradleProperty('noArs').isPresent()) {
+        runtimeOnly files(project.dev_ars_jar, project.dev_curios_jar, project.dev_geckolib_jar)
+        devtoolsRuntimeOnly files(project.dev_ars_jar, project.dev_curios_jar, project.dev_geckolib_jar)
+    }
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Both license texts ship inside the jar (MIT needs its notice in every copy), under META-INF with the mod id in the
+// name so they never clash with another mod's files: LICENSE (code, MIT) and LICENSE-ASSETS (textures, ARR).
+tasks.named('jar', Jar) {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+    from(rootProject.file('LICENSE-ASSETS')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+}
