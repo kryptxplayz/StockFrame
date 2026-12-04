@@ -12,11 +12,7 @@ plugins {
 
 rootProject.name = 'stock-frame'
 
-// One folder per Minecraft version. Each one compiles its own code PLUS the shared plain-Java code in common/
-// (see common/README.md), so shared logic is written and tested once and used by every version.
-include 'neoforge-26.1.2'
-include 'neoforge-1.21.1'
-include 'forge-1.20.1'
-include 'fabric-1.20.1'
-include 'fabric-1.21.1'
-include 'fabric-26.1.2'
+// Minecraft 1.20.1. Each Minecraft version has its own branch (main is the newest); see README.md.
+// common/ is not a project of its own: both loaders compile it into their jar (see common/README.md).
+include 'forge'
+include 'fabric'

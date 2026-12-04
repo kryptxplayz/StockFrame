@@ -1,0 +1,205 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
+    id 'idea'
+}
+
+// Jar: stockframe-<mod version>+<minecraft version>-forge.jar (the Fabric jar ends in -fabric).
+version = "${mod_version}+${minecraft_version}-forge"
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+sourceSets {
+    // The code both loaders share (../common, see common/README.md), compiled into THIS loader's jar; its tests run
+    // here too.
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        // Shared resources: everything both loaders ship the same (models, textures, recipes, the Guide's pages).
+        resources.srcDir rootProject.file('common/src/main/resources')
+    }
+    test {
+        java.srcDir rootProject.file('common/src/test/java')
+    }
+    // DEV ONLY: the screenshot harness (src/devtools). Not part of the jar task, so it never ships.
+    devtools {
+        java.srcDir rootProject.file('common/src/devtools/java')
+        resources.srcDir rootProject.file('common/src/devtools/resources')
+        // Main's full classpaths too: the remapped mod jars (AE2, Functional Storage...) are added to main by the
+        // mod* configurations, and the harness compiles against them and runs with them.
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+
+    // Parchment gives the decompiled 1.20.1 sources real parameter names.
+    parchment {
+        minecraftVersion = '1.20.1'
+        mappingsVersion = '2023.09.03'
+    }
+
+    addModdingDependenciesTo(sourceSets.devtools)
+    addModdingDependenciesTo(sourceSets.test)
+
+    runs {
+        client {
+            client()
+        }
+        // gradlew :forge:runDevshot -Pscene=NAME: opens (or first creates) the dev test world, builds a scene,
+        // screenshots to run/screenshots/, quits.
+        devshot {
+            client()
+            sourceSet = sourceSets.devtools
+            systemProperty('stockframe.devshot', providers.gradleProperty('scene').getOrElse('m2'))
+        }
+        // gradlew :forge:runDevserver: a REAL dedicated server in run-server/ that checks a linked screen and a
+        // note screen server-side and stops (devtools DevServerCheck).
+        devserver {
+            server()
+            sourceSet = sourceSets.devtools
+            gameDirectory = project.file('run-server')
+            programArguments.add('--nogui')
+            systemProperty('stockframe.servercheck', 'true')
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.devtools)
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    // Optional integrations compile against these mods' public builds on Modrinth's Maven, pinned by version ID (one ID
+    // is one exact file; several of these mods reuse a version number across loaders). Never shipped.
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    // Dev-RUN-only mods copied from the All the Mods 9 Expert instance (libs-dev/, never committed, never shipped). A flat
+    // directory makes them module dependencies, which the mod* configurations remap from SRG to Mojang names.
+    flatDir {
+        dirs 'libs-dev'
+    }
+}
+
+dependencies {
+    // Compile-time mods come from Modrinth (public), so a fresh clone builds without libs-dev/. Dev RUNS still load
+    // the libs-dev/ copies below (never committed), exactly as before.
+    // A dev-run jar missing from libs-dev/ (a fresh clone) is skipped instead of failing the build.
+    def devJar = { String name -> file("libs-dev/${name}.jar").exists() }
+    def modrinth = [
+            ae2     : 'maven.modrinth:ae2:QRpVsqDI',   // AE2 15.4.12
+            guideme : 'maven.modrinth:guideme:i7Tp1AHw',   // GuideME 20.1.15
+            gtceu   : 'maven.modrinth:gregtechceu-modern:yLwvjuvy',   // GregTech CEu 7.5.3
+            mekanism: 'maven.modrinth:mekanism:uxe1WQp4',   // Mekanism 10.4.16.80
+            ars     : 'maven.modrinth:ars-nouveau:Hw2aD01e',   // Ars Nouveau 4.12.7
+    ]
+
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Dev runs only: Functional Storage (+ Titanium) so the dev client has a real Storage Controller to link to.
+    if (devJar(dev_functionalstorage)) modRuntimeOnly "blank:${dev_functionalstorage}"
+    if (devJar(dev_titanium)) modRuntimeOnly "blank:${dev_titanium}"
+
+    // AE2 integration: compiled against the real AE2 jar, OPTIONAL at runtime (registered only when AE2 is loaded).
+    // -PnoAe2 leaves it out of dev runs, to prove StockFrame still loads without it.
+    modCompileOnly modrinth.ae2
+    // GuideME 20.1.x: AE2 15 needs it to load (so it comes with AE2 in dev runs, as on the newer versions), and the
+    // guide book can open StockFrame's GuideME guide when it is installed.
+    modCompileOnly modrinth.guideme
+    if (!providers.gradleProperty('noAe2').isPresent()) {
+        if (devJar(dev_ae2)) modRuntimeOnly "blank:${dev_ae2}"
+        if (devJar(dev_guideme)) modRuntimeOnly "blank:${dev_guideme}"
+    }
+
+    // GregTech CEu integration (EU energy): same pattern; GregTech needs LDLib + Configuration to load. -PnoGt leaves
+    // all three out of dev runs.
+    modCompileOnly modrinth.gtceu
+    if (!providers.gradleProperty('noGt').isPresent()) {
+        if (devJar(dev_gtceu)) modRuntimeOnly "blank:${dev_gtceu}"
+        if (devJar(dev_ldlib)) modRuntimeOnly "blank:${dev_ldlib}"
+        if (devJar(dev_configuration)) modRuntimeOnly "blank:${dev_configuration}"
+    }
+
+    // Mekanism integration (chemicals): same pattern. -PnoMek leaves it out of dev runs.
+    modCompileOnly modrinth.mekanism
+    if (!providers.gradleProperty('noMek').isPresent()) {
+        if (devJar(dev_mekanism)) modRuntimeOnly "blank:${dev_mekanism}"
+    }
+
+    // Ars Nouveau integration (source): same pattern; Ars needs Curios + GeckoLib to load. -PnoArs leaves all three
+    // out of dev runs.
+    modCompileOnly modrinth.ars
+    if (!providers.gradleProperty('noArs').isPresent()) {
+        if (devJar(dev_ars)) modRuntimeOnly "blank:${dev_ars}"
+        if (devJar(dev_curios)) modRuntimeOnly "blank:${dev_curios}"
+        if (devJar(dev_geckolib)) modRuntimeOnly "blank:${dev_geckolib}"
+    }
+}
+
+// Dev runs start SILENT even in a brand-new run folder (the first-launch narrator spoke on the first
+// 1.20.1 run, before the harness could switch it off): seed options.txt before any client run, if it is missing.
+def devOptionsFile = file('run/options.txt')
+def seedDevOptions = tasks.register('seedDevOptions') {
+    outputs.upToDateWhen { devOptionsFile.exists() }
+    doLast {
+        if (!devOptionsFile.exists()) {
+            devOptionsFile.parentFile.mkdirs()
+            devOptionsFile.text = "narrator:0\nonboardAccessibility:false\nsoundCategory_master:0.0\nsoundCategory_music:0.0\n"
+        }
+    }
+}
+tasks.matching { it.name in ['runClient', 'runDevshot'] }.configureEach { dependsOn seedDevOptions }
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            forge_version_range    : forge_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+legacyForge.ideSyncTask generateModMetadata
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xmaxerrs', '2000']
+}
+
+// Both license texts ship inside the jar under META-INF with the mod id in the name: LICENSE (code, MIT) and
+// LICENSE-ASSETS (textures, ARR).
+tasks.named('jar', Jar) {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+    from(rootProject.file('LICENSE-ASSETS')) {
+        into 'META-INF'
+        rename { String name -> "${name}_stockframe" }
+    }
+}

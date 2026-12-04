@@ -1,5 +1,5 @@
-// Root project: holds no mod code. Each Minecraft version is its own folder (see settings.gradle):
-//   gradlew :neoforge-26.1.2:build   -> neoforge-26.1.2/build/libs/stockframe-<version>+26.1.2.jar
+// Root project: holds no mod code. One project per loader (see settings.gradle):
+//   gradlew :forge:build   -> forge/build/libs/stockframe-<version>+1.20.1-forge.jar
 tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }
