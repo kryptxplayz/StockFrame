@@ -1,5 +1,7 @@
-// Root project: holds no mod code. One project per loader (see settings.gradle):
+// Root project: holds no mod code. common/ (the shared code) and one project per loader (see settings.gradle):
 //   gradlew :neoforge:build   -> neoforge/build/libs/stockframe-<version>+26.1.2.jar
+//   gradlew :fabric:build     -> fabric/build/libs/stockframe-<version>+26.1.2-fabric.jar
+//   gradlew :common:test      -> the unit tests
 tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }

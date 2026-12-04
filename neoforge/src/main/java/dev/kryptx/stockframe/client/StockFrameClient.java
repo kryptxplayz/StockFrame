@@ -10,6 +10,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
@@ -21,7 +22,7 @@ public class StockFrameClient {
     public StockFrameClient(IEventBus modEventBus, ModContainer container) {
         modEventBus.addListener(StockFrameClient::registerRenderers);
         modEventBus.addListener(StockFrameClient::registerPayloadHandlers);
-        modEventBus.addListener(ScreenTints::register); // casing + bezel colours (v0.0.28)
+        modEventBus.addListener(StockFrameClient::registerTints);
         // A "Config" button in the Mods list, generated from the config spec.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         // Clicks on note screens are decided here on the client (the layout needs the font).
@@ -35,6 +36,11 @@ public class StockFrameClient {
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModRegistry.DISPLAY_MONITOR_BE.get(), DisplayMonitorRenderer::new);
+    }
+
+    /** Casing + bezel colours (v0.0.28). */
+    private static void registerTints(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(ScreenTints.sources(), ScreenTints.blocks());
     }
 
     private static void registerPayloadHandlers(RegisterClientPayloadHandlersEvent event) {

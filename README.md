@@ -53,8 +53,8 @@ Each Minecraft version has its own branch, laid out the same way: `main` builds 
 
 | Folder | What's in it |
 | --- | --- |
-| `common/` | Everything both loaders share: most of the code, the textures and models, the recipes, the guide pages, the tests |
-| `neoforge/` | The NeoForge jar: NeoForge's own code (registration, networking, config, storage reading) and the NeoForge-only integrations. On the 1.20.1 branch this is `forge/` |
+| `common/` | Everything both loaders share, built against plain Minecraft: most of the code, the textures and models, the recipes, the guide pages, the tests ([more](common/README.md)) |
+| `neoforge/` | The NeoForge jar: the parts NeoForge does its own way (its entry point, registration, networking, config, storage reading) and the NeoForge-only integrations. On the 1.20.1 branch this is `forge/` |
 | `fabric/` | The Fabric jar: the same parts for Fabric |
 | `tools/` | The scripts that draw the textures and models, the wiki generator, and the in-game test runner (`check_all.py`), for every Minecraft version (main only) |
 | `branding/` | The logo and banner (main only) |
@@ -67,7 +67,7 @@ that load those mods into the game use local copies in each loader's `libs-dev/`
 doesn't need them.
 
 ```
-./gradlew build             # both jars and the tests; jars land in neoforge/build/libs/ and fabric/build/libs/
+./gradlew build             # both mod jars and the tests; jars land in neoforge/build/libs/ and fabric/build/libs/
 ./gradlew :fabric:build     # one loader
 ```
 

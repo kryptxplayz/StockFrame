@@ -8,7 +8,7 @@
   "license": "${mod_license}",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.kryptx.stockframe.StockFrame"],
+    "main": ["dev.kryptx.stockframe.StockFrameFabric"],
     "client": ["dev.kryptx.stockframe.client.StockFrameClient"]
   },
   "depends": {

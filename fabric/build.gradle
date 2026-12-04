@@ -14,15 +14,6 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
 
 sourceSets {
-    // The code both loaders share (../common, see common/README.md), compiled into THIS loader's jar; its tests run
-    // here too.
-    main {
-        java.srcDir rootProject.file('common/src/main/java')
-        resources.srcDir rootProject.file('common/src/main/resources')
-    }
-    test {
-        java.srcDir rootProject.file('common/src/test/java')
-    }
     // DEV ONLY: the screenshot harness (src/devtools), a separate dev mod ("stockframe_dev"). Never in the jar.
     devtools {
         java.srcDir rootProject.file('common/src/devtools/java')
@@ -103,10 +94,36 @@ dependencies {
     if (!providers.gradleProperty('noEnergy').isPresent()) {
         runtimeOnly "teamreborn:energy:${tr_energy_version}"
     }
+}
 
-    testImplementation platform('org.junit:junit-bom:5.11.3')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+// The shared code (../common, see common/README.md): its sources and resources are compiled and packed into THIS
+// loader's jar (the MultiLoader Template's hand-off). The compileOnly line only lets IDEs see common as its own project.
+// common's unit tests run in common (gradlew :common:test).
+configurations {
+    commonJava {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    commonResources {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+}
+
+dependencies {
+    compileOnly project(':common')
+    commonJava project(path: ':common', configuration: 'commonJava')
+    commonResources project(path: ':common', configuration: 'commonResources')
+}
+
+tasks.named('compileJava', JavaCompile) {
+    dependsOn configurations.commonJava
+    source configurations.commonJava
+}
+
+tasks.named('processResources', ProcessResources) {
+    dependsOn configurations.commonResources
+    from configurations.commonResources
 }
 
 processResources {
@@ -138,10 +155,6 @@ def seedDevOptions = tasks.register('seedDevOptions') {
     }
 }
 tasks.matching { it.name in ['runClient', 'runDevshot'] }.configureEach { dependsOn seedDevOptions }
-
-tasks.named('test', Test) {
-    useJUnitPlatform()
-}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
